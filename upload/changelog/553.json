@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"241",
+  "revision":"242",
   "status":"stable",
   "detail":[
     {
@@ -167,7 +167,6 @@
         ,"Fix thumbs deletion"
         ,"Fix possible duplicate configs"
         ,"Fix Readme"
-        ,"Fix docker image (<i>#781</i>, <i>#782</i>)"
         ,"Fix possible issue with failed redis connection"
         ,"Fix changelog"
         ,"Fix possible memory overflow while in dev mode"
@@ -193,6 +192,7 @@
         ,"Fix syntax error"
         ,"Fix SQL duplicate key error"
         ,"Fix possible thumbs migration issues"
+        ,"Fix docker images (<i>#781</i>, <i>#782</i>)"
       ]
     },
     {
