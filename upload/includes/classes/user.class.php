@@ -89,7 +89,7 @@ class User extends Objects
             $this->fields[] = 'mfa_code';
             $this->fields[] = 'mfa_date';
         }
-        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999')) {
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '245')) {
             $this->fields[] = 'password_reset_expires_at';
         }
 
@@ -1330,7 +1330,7 @@ class User extends Objects
         if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.2', '131') ) {
             $field = ['email_confirmed', 'avcode'];
             $value = ['|f|true', RandomString(10)];
-            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999')) {
+            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '245')) {
                 $field[] = 'password_reset_expires_at';
                 $value[] = 'NULL';
             }
@@ -1386,7 +1386,7 @@ class User extends Objects
         $avcode = RandomString(10);
         $fields = ['avcode'];
         $values = [$avcode];
-        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999')) {
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '245')) {
             $fields[] = 'password_reset_expires_at';
             $values[] = $password_reset ? time() + 15 * 60 : 'NULL';
         }
@@ -1396,7 +1396,7 @@ class User extends Objects
 
     public static function isPasswordResetTokenValid(array $user, $avcode): bool
     {
-        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999')) {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '245')) {
             return false;
         }
 
@@ -2572,7 +2572,7 @@ class userquery extends CBCategory
      */
     function reset_password($input, bool $check_is_connected = true): bool
     {
-        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999')) {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '245')) {
             e('Sorry, you cannot perform this action until the application has been fully updated by an administrator');
             return false;
         }
