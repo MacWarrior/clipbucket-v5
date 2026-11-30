@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"242",
+  "revision":"243",
   "status":"stable",
   "detail":[
     {
@@ -71,6 +71,7 @@
         ,"Fix possible SQL error on user edition page"
         ,"Fix SEO URLs"
         ,"Fix categories creation display"
+        ,"Fix settings display"
       ]
     },
     {
