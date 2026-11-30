@@ -1994,6 +1994,7 @@ VALUES ('noted_x'),
 INSERT INTO `{tbl_prefix}languages_keys` (`language_key`)
 VALUES ('theater_mode'),
        ('exit_theater_mode'),
-       ('remember_theater_mode'),
+       ('option_remember_theater_mode'),
        ('cookie_theater_mode'),
-       ('cookie_description_theater_mode');
+       ('cookie_description_theater_mode'),
+       ('option_enable_theater_mode');

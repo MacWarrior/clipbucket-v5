@@ -9,21 +9,23 @@
     var video_title = "{display_clean($vdata.title)}";
 </script>
 
-{if !empty($player_params.theater_mode)}
+{$theater_mode_enabled = !empty($player_params.theater_mode) && config('enable_theater_mode') === 'yes'}
+{if $theater_mode_enabled}
 <style>
     .video-js .vjs-theater-mode-control .vjs-icon-placeholder::before {
         content: '';
         position: absolute;
         inset: 0;
-        width: 1.5em;
-        height: .9em;
+        box-sizing: border-box;
+        width: 18px;
+        height: 11px;
         margin: auto;
-        border: 2px solid currentColor;
-        border-radius: 2px;
+        border: 1.5px solid currentColor;
+        border-radius: 1px;
     }
 
     .video-js .vjs-theater-mode-control.vjs-theater-mode-active .vjs-icon-placeholder::before {
-        width: 1.1em;
+        width: 13px;
     }
 </style>
 {/if}
@@ -141,7 +143,7 @@
         }
     };
 
-    {if !empty($player_params.theater_mode)}
+    {if $theater_mode_enabled}
     function initTheaterMode(player) {
         const layout = player.el().closest('[data-theater-layout]');
         if (!layout) {
@@ -229,7 +231,7 @@
         // PLUGIN : Clipbucket - Volume
         this.clipbucket_volume();
 
-        {if !empty($player_params.theater_mode)}
+        {if $theater_mode_enabled}
         initTheaterMode(this);
         {/if}
 

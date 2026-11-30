@@ -11,6 +11,7 @@ class MWIP extends \Migration
      */
     public function start()
     {
+        self::generateConfig('enable_theater_mode', 'no');
         self::generateConfig('remember_theater_mode', 'no');
 
         self::generateTranslation('theater_mode', [
@@ -21,7 +22,7 @@ class MWIP extends \Migration
             'fr'=>'Quitter le mode cinéma',
             'en'=>'Exit theater mode'
         ]);
-        self::generateTranslation('remember_theater_mode', [
+        self::generateTranslation('option_remember_theater_mode', [
             'fr'=>'Mémoriser le mode cinéma',
             'en'=>'Remember theater mode'
         ]);
@@ -32,6 +33,10 @@ class MWIP extends \Migration
         self::generateTranslation('cookie_description_theater_mode', [
             'fr'=>'Mémorise le dernier mode d’affichage choisi pour le lecteur vidéo.',
             'en'=>'Remembers the last display mode selected for the video player.'
+        ]);
+        self::generateTranslation('option_enable_theater_mode', [
+            'fr'=>'Activer le mode cinéma',
+            'en'=>'Enable theater mode'
         ]);
     }
 }

@@ -168,7 +168,6 @@ if (isset($_POST['update'])) {
         , 'collections_enable_fullwidth'
         , 'collection_enable_fullwidth'
         , 'autoplay_video'
-        , 'remember_theater_mode'
         , 'autoplay_embed'
         , 'contextual_menu_disabled'
         , 'control_bar_logo'
@@ -210,6 +209,8 @@ if (isset($_POST['update'])) {
         , 'enable_all_categ_for_photo'
         , 'enable_all_categ_for_collection'
         , 'enable_all_categ_for_channel'
+        , 'enable_theater_mode'
+        , 'remember_theater_mode'
     ];
 
     $config_booleans_to_refactor = [
@@ -512,6 +513,8 @@ if (isset($_POST['update'])) {
         , 'enable_all_categ_for_photo'
         , 'enable_all_categ_for_collection'
         , 'enable_all_categ_for_channel'
+        , 'enable_theater_mode'
+        , 'remember_theater_mode'
     ];
 
     //Numeric Array
@@ -580,7 +583,6 @@ if (isset($_POST['update'])) {
         ,'tmdb_search'
         ,'photo_other_limit'
         ,'comments_per_page'
-        ,'remember_theater_mode'
     ];
 
     $has_missing_config = false;
