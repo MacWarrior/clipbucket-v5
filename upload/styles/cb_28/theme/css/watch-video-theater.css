@@ -24,7 +24,7 @@
     }
 
     #main.theater-mode #cb_player {
-        max-height: none !important;
+        max-width: calc(max(0px, min(90vh, 100dvh - var(--theater-player-top, 0px))) * (var(--theater-player-ratio, 16 / 9)));
     }
 
     #main.theater-mode .watch-video-info {
