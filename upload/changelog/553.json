@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"243",
+  "revision":"244",
   "status":"stable",
   "detail":[
     {
@@ -142,6 +142,7 @@
         ,"Fix submit on multi video upload (<i>#907</i>)"
         ,"Fix personnal messages notification emails"
         ,"Fix possible empty login"
+        ,"Fix possible collection order display issue"
       ]
     },
     {
