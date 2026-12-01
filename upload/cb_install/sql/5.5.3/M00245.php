@@ -6,11 +6,6 @@ require_once \DirPath::get('classes') . DIRECTORY_SEPARATOR . 'migration' . DIRE
 
 class M00245 extends \Migration
 {
-    public function __construct()
-    {
-        // WIP migrations run without a numbered revision or version update.
-    }
-
     /**
      * @throws \Exception
      */
