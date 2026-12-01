@@ -6,6 +6,7 @@ INSERT INTO `{tbl_prefix}config` (`configid`, `name`, `value`, allow_stat, `desc
     (NULL, 'smtp_user', '', FALSE, 'settings_description_smtp_user'),
     (NULL, 'smtp_pass', '', FALSE, 'settings_description_smtp_pass'),
     (NULL, 'smtp_port', '', FALSE, 'settings_description_smtp_port'),
+    (NULL, 'smtp_secure', '', FALSE, 'settings_description_smtp_secure'),
     (NULL, 'proxy_url', '',FALSE, 'settings_description_proxy_url'),
     (NULL, 'proxy_port', '',FALSE, 'settings_description_proxy_port'),
     (NULL, 'proxy_username', '',FALSE, 'settings_description_proxy_username'),
