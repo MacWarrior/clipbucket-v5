@@ -6,16 +6,16 @@ on:
   workflow_dispatch:
     inputs:
       php_version:
-        description: 'PHP Version (8.1-8.5)'
+        description: 'PHP Version (8.2-8.6)'
         required: true
         default: '8.5'
         type: choice
         options:
-          - '8.1'
           - '8.2'
           - '8.3'
           - '8.4'
           - '8.5'
+          - '8.6'
       install_phpmyadmin:
         description: 'Install phpMyAdmin'
         required: true
@@ -89,6 +89,7 @@ jobs:
           tags: |
             ${{ env.IMAGE_NAME }}:latest
           build-args: |
+            PHP_APT_INSTALL_ATTEMPTS=3
             PHP_VERSION=8.5
             INSTALL_MARIADB=true
             INSTALL_PHPMYADMIN=false
@@ -132,6 +133,7 @@ jobs:
           tags: |
             ${{ env.IMAGE_NAME }}:lite
           build-args: |
+            PHP_APT_INSTALL_ATTEMPTS=3
             PHP_VERSION=8.5
             INSTALL_MARIADB=false
             INSTALL_PHPMYADMIN=false
@@ -157,7 +159,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php_version: ['8.1', '8.2', '8.3', '8.4', '8.5']
+        php_version: ['8.2', '8.3', '8.4', '8.5', '8.6']
 
     steps:
       - name: Checkout repository
@@ -180,6 +182,7 @@ jobs:
           tags: |
             ${{ env.IMAGE_NAME }}:dev-php${{ matrix.php_version }}
           build-args: |
+            PHP_APT_INSTALL_ATTEMPTS=3
             PHP_VERSION=${{ matrix.php_version }}
             INSTALL_MARIADB=true
             INSTALL_PHPMYADMIN=true
@@ -206,7 +209,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php_version: ['8.1', '8.2', '8.3', '8.4', '8.5']
+        php_version: ['8.2', '8.3', '8.4', '8.5', '8.6']
 
     steps:
       - name: Checkout repository
@@ -229,6 +232,7 @@ jobs:
           tags: |
             ${{ env.IMAGE_NAME }}:dev-php${{ matrix.php_version }}-xdebug
           build-args: |
+            PHP_APT_INSTALL_ATTEMPTS=3
             PHP_VERSION=${{ matrix.php_version }}
             INSTALL_MARIADB=true
             INSTALL_PHPMYADMIN=true
@@ -311,6 +315,7 @@ jobs:
           push: true
           tags: ${{ steps.tag.outputs.tag }}
           build-args: |
+            PHP_APT_INSTALL_ATTEMPTS=3
             PHP_VERSION=${{ inputs.php_version }}
             INSTALL_MARIADB=${{ inputs.install_mariadb }}
             INSTALL_PHPMYADMIN=${{ inputs.install_phpmyadmin }}
