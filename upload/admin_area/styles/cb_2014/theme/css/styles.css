@@ -1694,7 +1694,34 @@ li:has(.category-name){
     height: auto;
     min-height: 34px;
 }
-.settings-descriptions-visible #config_player .col-md-6 .row:has(> div > .settings-config-description) {
+.row > .settings-config-description {
+    padding: 0 15px;
+}
+@media (min-width: 992px) {
+    .settings-descriptions-visible .row:has(> .settings-config-description) {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        align-items: start;
+    }
+    .settings-descriptions-visible .row:has(> .settings-config-description)::before,
+    .settings-descriptions-visible .row:has(> .settings-config-description)::after {
+        display: none;
+    }
+    .settings-descriptions-visible .row:has(> .settings-config-description) > [class*="col-md-"] {
+        grid-column: var(--settings-grid-column);
+        grid-row: 1;
+        width: auto;
+        min-width: 0;
+    }
+    .settings-descriptions-visible .row > .settings-config-description {
+        grid-column: var(--settings-grid-column);
+        grid-row: 2;
+    }
+    .settings-descriptions-visible .row:has(> .settings-config-description) > .row {
+        grid-column: 1 / -1;
+    }
+}
+.settings-descriptions-visible #config_player .col-md-6 .row:has(> .settings-config-description, > div > .settings-config-description) {
     height: auto;
     min-height: 31px;
 }
@@ -1746,7 +1773,7 @@ li:has(.category-name){
     width: 100%;
     height: 100%;
     border: 1px solid #d9e2ec;
-    border-radius: inherit;
+    border-radius: inherit !important;
     background: transparent;
     padding: 0 122px 0 42px;
     color: #243b53;

@@ -435,12 +435,34 @@ function initSettingsSearch() {
         if (!label || !entry.description) return;
         const description = descriptionTemplate.content.firstElementChild.cloneNode(true);
         description.textContent = entry.description;
-        label.after(description);
-
         const labelColumn = label.parentElement;
+        const row = labelColumn.parentElement;
         const switchColumn = labelColumn.nextElementSibling;
-        if (labelColumn.parentElement.classList.contains('row') && entry.controls.some(control =>
-            control.type === 'checkbox' && control.parentElement === switchColumn)) {
+        label.after(description);
+        if (!row.classList.contains('row')) return;
+
+        let nextTrack = 1;
+        let descriptionStart;
+        let lastControlColumn;
+        let descriptionEnd;
+        for (const column of row.children) {
+            const width = column.className.match(/(?:^|\s)col-md-(\d+)(?:\s|$)/);
+            if (!width) continue;
+            const start = nextTrack;
+            nextTrack += Number(width[1]);
+            column.style.setProperty('--settings-grid-column', `${start} / ${nextTrack}`);
+            if (column === labelColumn) descriptionStart = start;
+            if (descriptionStart && entry.controls.some(control => column.contains(control))) {
+                lastControlColumn = column;
+                descriptionEnd = nextTrack;
+            }
+        }
+        if (lastControlColumn && lastControlColumn !== labelColumn) {
+            description.style.setProperty('--settings-grid-column', `${descriptionStart} / ${descriptionEnd}`);
+            lastControlColumn.after(description);
+        }
+
+        if (entry.controls.some(control => control.type === 'checkbox' && control.parentElement === switchColumn)) {
             labelColumn.classList.add('settings-switch-label');
             switchColumn.classList.add('settings-switch-control');
         }
