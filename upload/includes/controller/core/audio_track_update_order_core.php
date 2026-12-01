@@ -1,7 +1,5 @@
 <?php
 
-User::getInstance()->hasPermissionAjax('edit_video');
-
 $can_update = true;
 $title = $_POST['title'];
 if (empty($_POST['videoid']) || empty($_POST['lines'])) {

@@ -1994,4 +1994,5 @@ VALUES ('noted_x'),
        ('config_audio_api_notification_hint'),
        ('audio_api_notification'),
        ('video_audio_track_list_management'),
-       ('confirm_delete_audio_track');
+       ('confirm_delete_audio_track'),
+       ('confirm_delete');

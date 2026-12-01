@@ -52,6 +52,10 @@ class MWIP extends \Migration
             'fr'=>'Êtes-vous certains de vouloir supprimer la piste audio n°%s ?',
             'en'=>'Are you sure you want to delete audio track n°%s ?'
         ]);
+        self::generateTranslation('confirm_delete', [
+            'fr'=>'Êtes-vous certains de vouloir supprimer cet élément ?',
+            'en'=>'Are you sure you want to delete this ?'
+        ]);
 
 
         if (empty(Cbpage::getInstance()->get_pages(['page_name' => 'activate_audio_api']))) {

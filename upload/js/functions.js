@@ -4,7 +4,7 @@ var loading = loading_img+" Loading...";
 
 function Confirm_Delete(delUrl, lang) {
     if (typeof lang === 'undefined') {
-        lang = "Are you sure you want to delete";
+        lang = lang_confirm_delete;
     }
     if (confirm(lang)) {
         document.location = delUrl;

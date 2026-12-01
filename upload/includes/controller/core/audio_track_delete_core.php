@@ -1,7 +1,5 @@
 <?php
 
-User::getInstance()->hasPermissionAjax('edit_video');
-
 if (empty($_POST['videoid']) || !isset($_POST['track_number'])) {
     e(lang('missing_params'));
     echo json_encode(['success' => false, 'msg'=>getTemplateMsg()]);

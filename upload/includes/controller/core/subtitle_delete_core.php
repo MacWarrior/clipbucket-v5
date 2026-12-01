@@ -1,7 +1,5 @@
 <?php
 
-User::getInstance()->hasPermissionAjax('edit_video');
-
 $video = $_POST['videoid'];
 $number = $_POST['number'];
 $data = Video::getInstance()->getOne(['videoid' => $video]);
