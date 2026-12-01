@@ -1,7 +1,7 @@
 <?php
 
 $response['success'] = true;
-User::getInstance()->hasPermissionAjax('collection_moderation');
+
 $collection_id = (int)$_POST['collection_id'];
 $collection = $collection_id ? Collection::getInstance()->getOne([
     'collection_id'         => $collection_id,
