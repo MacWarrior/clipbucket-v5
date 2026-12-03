@@ -1990,4 +1990,10 @@ VALUES ('noted_x'),
        ('page_code'),
        ('page_title'),
        ('page_content'),
-       ('help_drag_and_drop');
+       ('help_drag_and_drop'),
+       ('config_audio_api_notification'),
+       ('config_audio_api_notification_hint'),
+       ('audio_api_notification'),
+       ('video_audio_track_list_management'),
+       ('confirm_delete_audio_track'),
+       ('confirm_delete');
