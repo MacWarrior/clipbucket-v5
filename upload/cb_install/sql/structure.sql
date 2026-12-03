@@ -441,6 +441,7 @@ ALTER TABLE `{tbl_prefix}user_levels_permissions_values`
 
 CREATE TABLE `{tbl_prefix}user_profile` (
   `user_profile_id` int(11) NOT NULL,
+  `selected_language` int(9) DEFAULT NULL,
   `show_my_collections` enum('yes','no') NOT NULL DEFAULT 'yes',
   `userid` bigint(20) NOT NULL UNIQUE,
   `profile_slogan` mediumtext NOT NULL,
@@ -1150,7 +1151,6 @@ CREATE TABLE IF NOT EXISTS `{tbl_prefix}email_template`
     code                   VARCHAR(32),
     is_default             BOOLEAN DEFAULT FALSE,
     is_deletable           BOOLEAN DEFAULT TRUE,
-    content                TEXT,
     disabled               BOOLEAN DEFAULT FALSE,
     code_unique_for_enable VARCHAR(32) GENERATED ALWAYS AS ( CASE WHEN disabled = FALSE THEN code ELSE NULL END ) UNIQUE
 ) ENGINE = InnoDB
@@ -1163,8 +1163,6 @@ CREATE TABLE IF NOT EXISTS `{tbl_prefix}email`
     code                   VARCHAR(32),
     id_email_template      INT,
     is_deletable           BOOLEAN DEFAULT TRUE,
-    title                  VARCHAR(256),
-    content                TEXT,
     disabled               BOOLEAN DEFAULT FALSE,
     code_unique_for_enable VARCHAR(32) GENERATED ALWAYS AS ( CASE WHEN disabled = FALSE THEN code ELSE NULL END ) UNIQUE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE utf8mb4_unicode_520_ci;
@@ -1457,3 +1455,28 @@ ALTER TABLE `{tbl_prefix}collections`
 ALTER TABLE `{tbl_prefix}collections`
     ADD CONSTRAINT `collection_default_backdrop_ibfk_1` FOREIGN KEY (default_backdrop) REFERENCES `{tbl_prefix}collection_image` (id_collection_image) ON DELETE SET NULL;
 
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}email_template_translations` (
+    id_email_template INT    NOT NULL,
+    id_language       INT(9) NOT NULL,
+    content           TEXT,
+    content_txt       TEXT,
+    PRIMARY KEY (id_email_template, id_language),
+    KEY (id_language),
+    FOREIGN KEY (id_email_template) REFERENCES `{tbl_prefix}email_template` (id_email_template) ON DELETE NO ACTION ON UPDATE NO ACTION,
+    FOREIGN KEY (id_language) REFERENCES `{tbl_prefix}languages` (language_id) ON DELETE NO ACTION ON UPDATE NO ACTION
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE utf8mb4_unicode_520_ci;
+
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}email_translations` (
+    id_email    INT    NOT NULL,
+    id_language INT(9) NOT NULL,
+    title       VARCHAR(256),
+    content     TEXT,
+    content_txt TEXT,
+    PRIMARY KEY (id_email, id_language),
+    KEY (id_language),
+    FOREIGN KEY (id_email) REFERENCES `{tbl_prefix}email` (id_email) ON DELETE NO ACTION ON UPDATE NO ACTION,
+    FOREIGN KEY (id_language) REFERENCES `{tbl_prefix}languages` (language_id) ON DELETE NO ACTION ON UPDATE NO ACTION
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE utf8mb4_unicode_520_ci;
+
+ALTER TABLE `{tbl_prefix}user_profile`
+    ADD CONSTRAINT `user_profile_selected_language_ibfk_1` FOREIGN KEY (selected_language) REFERENCES `{tbl_prefix}languages` (language_id) ON DELETE NO ACTION ON UPDATE NO ACTION;

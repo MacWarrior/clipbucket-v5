@@ -1,0 +1,15 @@
+{if $preview}
+<div data-email-preview>
+    <strong>{lang('title')}</strong>
+    <p>{display_clean($preview.object)}</p>
+    <strong>{lang('rendered')} HTML</strong>
+    <div>{$preview.content}</div>
+    {if EmailTemplate::translationsEnabled()}
+        <strong>{lang('rendered')} TXT</strong>
+        <pre>
+{display_clean($preview.content_txt)}</pre>
+    {/if}
+</div>
+{else}
+    <p>{display_clean(lang('email_translation_unavailable'))}</p>
+{/if}
