@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"245",
+  "revision":"246",
   "status":"stable",
   "detail":[
     {
@@ -235,6 +235,7 @@
       "title": "Player",
       "description": [
         "Implement fullscreen toggle through double click"
+        ,"Implement multilangue with MP4 files"
       ]
     },
     {
