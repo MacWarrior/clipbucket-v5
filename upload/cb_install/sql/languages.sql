@@ -1997,6 +1997,4 @@ VALUES ('noted_x'),
        ('page_code'),
        ('page_title'),
        ('page_content'),
-       ('help_drag_and_drop'),
-       ('email_content_html'),
-       ('email_content_txt');
+       ('help_drag_and_drop');

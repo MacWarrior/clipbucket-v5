@@ -3987,7 +3987,3 @@ INSERT INTO `{tbl_prefix}languages_translations` (id_language_key, translation, 
 VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'email_template_translation_empty'), 'This email’s template is empty in this language.', @language_id);
 INSERT INTO `{tbl_prefix}languages_translations` (`id_language_key`, `translation`, `language_id`)
 VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE `language_key` = 'email_tester_language_unavailable'), 'Translation unavailable', @language_id);
-INSERT INTO `{tbl_prefix}languages_translations` (`id_language_key`, `translation`, `language_id`)
-VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE `language_key` = 'email_content_html'), 'HTML content', @language_id);
-INSERT INTO `{tbl_prefix}languages_translations` (`id_language_key`, `translation`, `language_id`)
-VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE `language_key` = 'email_content_txt'), 'Plain-text content', @language_id);

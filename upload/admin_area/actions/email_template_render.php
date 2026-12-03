@@ -6,16 +6,9 @@ require_once DirPath::get('libs') . 'htmlpurifier' . DIRECTORY_SEPARATOR . 'libr
 User::getInstance()->hasPermissionOrRedirect('email_template_management');
 EmailTemplate::requireTranslations();
 
-$content = $_POST['email_content'] ?? '';
-$content_txt = $_POST['email_content_txt'] ?? '';
-if (!is_string($content) || !is_string($content_txt)) {
-    echo json_encode(['success' => false, 'msg' => lang('technical_error')]);
-    exit;
-}
-
 $translation = [
-    'content' => $content,
-    'content_txt' => $content_txt
+    'content' => (string)($_POST['email_content'] ?? ''),
+    'content_txt' => (string)($_POST['email_content_txt'] ?? '')
 ];
 $rendered = EmailTemplate::renderEditor($translation, (int)($_POST['id_email_template'] ?? 0), (int)($_POST['id_language'] ?? 0));
 echo json_encode([
