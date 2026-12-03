@@ -1979,6 +1979,7 @@ VALUES ('noted_x'),
        ('collection_delete_successfully'),
        ('option_enable_collection_poster'),
        ('option_enable_collection_backdrop'),
+       ('preview'),
        ('sub_item_featured'),
        ('display_collection_sub_item_featured_hint'),
        ('sub_collection_featured'),
@@ -1987,7 +1988,13 @@ VALUES ('noted_x'),
        ('page_code'),
        ('page_title'),
        ('page_content'),
-       ('help_drag_and_drop');
+       ('help_drag_and_drop'),
+       ('config_audio_api_notification'),
+       ('config_audio_api_notification_hint'),
+       ('audio_api_notification'),
+       ('video_audio_track_list_management'),
+       ('confirm_delete_audio_track'),
+       ('confirm_delete');
 
 INSERT INTO `{tbl_prefix}languages_keys` (`language_key`) VALUES
     ('settings_description_activation'),

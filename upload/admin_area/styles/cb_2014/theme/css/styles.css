@@ -1639,6 +1639,46 @@ li:has(.category-name){
     white-space: nowrap;
     text-overflow: ellipsis;
 }
+.collection-items-results .thumb-holder .processing {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    line-height: normal;
+    pointer-events: none;
+}
+
+.collection-items-results .thumb-holder .processing .fa {
+    font-size: 25px;
+}
+
+.collection-items-results .thumb-holder .processing span {
+    position: static;
+    height: auto;
+    margin-top: 0.5rem;
+}
+
+
+.drag-handle {
+    cursor: move;
+}
+
+.ligne-placeholder {
+    height: 45px;
+    background: #eee;
+    border: 2px dashed #999;
+}
+
+.ui-sortable-helper {
+    display: table;
+}
+
+#manageAudioTracks tbody tr {
+    position: relative;
+}
+
+#manageAudioTracks tbody tr .glyphicon-move {
+    color: #999;
+}
 
 /* Administration settings search */
 .heading.settings-heading {
