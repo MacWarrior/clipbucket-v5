@@ -12,20 +12,18 @@
 {$theater_mode_enabled = !empty($player_params.theater_mode) && config('enable_theater_mode') === 'yes'}
 {if $theater_mode_enabled}
 <style>
-    .video-js .vjs-theater-mode-control .vjs-icon-placeholder::before {
-        content: '';
+    .video-js .vjs-theater-mode-control .vjs-icon-placeholder::after {
+        content: "\e911\e919";
         position: absolute;
         inset: 0;
-        box-sizing: border-box;
-        width: 18px;
-        height: 11px;
-        margin: auto;
-        border: 1.5px solid currentColor;
-        border-radius: 1px;
+        display: grid;
+        place-items: center;
+        font-size: 9px;
+        pointer-events: none;
     }
 
-    .video-js .vjs-theater-mode-control.vjs-theater-mode-active .vjs-icon-placeholder::before {
-        width: 13px;
+    .video-js .vjs-theater-mode-control.vjs-theater-mode-active .vjs-icon-placeholder::after {
+        content: "\e919\e911";
     }
 </style>
 {/if}
@@ -181,6 +179,7 @@
             }
         }(player, {name: 'TheaterModeToggle'});
         button.addClass('vjs-theater-mode-control');
+        button.$('.vjs-icon-placeholder').classList.add('icon-togglescreen');
         controlBar.addChild(button, {}, pictureInPicture ? siblings.indexOf(pictureInPicture) + 1 : siblings.indexOf(fullscreen));
 
         function refresh() {
