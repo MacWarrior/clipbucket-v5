@@ -40,7 +40,7 @@
             {/if}
             <div class="row">
                 <div class="col-md-6">
-                    <label for="email_html_{$language_id}">{lang('content')} HTML</label>
+                    <label for="email_html_{$language_id}">{display_clean(lang('email_content_html'))}</label>
                     <textarea class="form-control email-translation-html" rows="9" id="email_html_{$language_id}"
                               name="translations[{$language_id}][content]"{if $pending_prefill} data-prefill="{display_clean($translation.content|default:'')}"{/if}>
 {if !$pending_prefill}{display_clean($translation.content|default:'')}{/if}</textarea>
@@ -52,7 +52,7 @@
             </div>
             <div class="row">
                 <div class="col-md-6">
-                    <label for="email_txt_{$language_id}">{lang('content')} TXT</label>
+                    <label for="email_txt_{$language_id}">{display_clean(lang('email_content_txt'))}</label>
                     <span class="glyphicon glyphicon-info-sign" title="{display_clean(lang('email_txt_fallback'))}"></span>
                     <textarea class="form-control email-translation-txt" rows="9" id="email_txt_{$language_id}"
                               name="translations[{$language_id}][content_txt]"{if $pending_prefill} data-prefill="{display_clean($translation.content_txt|default:'')}"{/if}>

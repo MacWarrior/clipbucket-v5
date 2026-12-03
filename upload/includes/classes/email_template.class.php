@@ -414,9 +414,9 @@ class EmailTemplate
         return [
             'object' => self::fillTextVariables($email['title'] ?? '', $variables),
             'content' => trim($template_html) === '' ? $html
-                : str_replace('{{email_content}}', $html, self::fillVariable($template_html, $variables)),
+                : str_ireplace('{{email_content}}', $html, self::fillVariable($template_html, $variables)),
             'content_txt' => trim($template_text) === '' ? $text
-                : str_replace('{{email_content}}', $text, self::fillTextVariables($template_text, $variables))
+                : str_ireplace('{{email_content}}', $text, self::fillTextVariables($template_text, $variables))
         ];
     }
 
@@ -429,12 +429,33 @@ class EmailTemplate
         }
 
         foreach (array_merge(self::getGlobalVariablesArray(), $variables) as $name => $value) {
-            $value = preg_replace_callback('~<a\b[^>]*\bhref=(["\x27])(.*?)\1[^>]*>(.*?)</a>~is', function ($link) {
-                return html_entity_decode(strip_tags($link[3]), ENT_QUOTES) . ' (' . html_entity_decode($link[2], ENT_QUOTES) . ')';
-            }, $value);
-            $content = str_replace('{{' . $name . '}}', $value, $content);
+            $content = str_replace('{{' . $name . '}}', self::getPlainTextVariable((string)$value), $content);
         }
         return $content;
+    }
+
+    private static function getPlainTextVariable(string $value): string
+    {
+        if (!preg_match('/<\/?(?:a|b|blockquote|br|code|div|em|h[1-6]|hr|i|img|li|ol|p|pre|small|span|strong|table|td|tr|u|ul)\b(?=[\s\/>])/i', $value)) {
+            return $value;
+        }
+
+        $mail = new PHPMailer();
+        $mail->CharSet = PHPMailer::CHARSET_UTF8;
+        // Keep the href before html2text() drops the link markup.
+        $value = preg_replace_callback(
+            '~<a\b(?=[\s>])((?:"[^"]*"|\x27[^\x27]*\x27|[^>"\x27])*)>(.*?)</a\s*>~is',
+            static function (array $link): string {
+                if (!preg_match('~(?:^|\s)href\s*=\s*(?:"([^"]*)"|\x27([^\x27]*)\x27|([^\s>"\x27]+))~i', $link[1], $href, PREG_UNMATCHED_AS_NULL)) {
+                    return $link[2];
+                }
+                $url = $href[1] ?? $href[2] ?? $href[3];
+                return $link[2] . ($url === '' ? '' : ' (' . $url . ')');
+            },
+            $value
+        );
+
+        return $mail->html2text(preg_replace('~<br\s*/?>~i', "\n", $value));
     }
 
     public static function renderEditor(array $translation, int $template_id, int $language_id): array
@@ -1095,6 +1116,7 @@ class EmailTemplate
      * @param array|string $to
      * @param string $sender_email
      * @param string $sender_name
+     * @param string|null $content_txt
      * @return array|string|string[]|true
      * @throws \PHPMailer\PHPMailer\Exception
      * @throws Exception
@@ -1116,9 +1138,14 @@ class EmailTemplate
                 $sender_name = 'no-reply';
             }
         }
-        $mail = new PHPMailer();
+        $mail = new class extends PHPMailer {
+            public function alternativeExists(): bool
+            {
+                // PHPMailer's empty() also discards the valid text "0".
+                return $this->AltBody !== '';
+            }
+        };
         $mail->CharSet = PHPMailer::CHARSET_UTF8;
-        $mail->isHTML();
         if (!Email::isValid($sender_email)) {
             return lang('invalid_email_sender');
         }
@@ -1126,7 +1153,16 @@ class EmailTemplate
         $mail->addReplyTo($sender_email, $sender_name);
 
         $mail->Subject = $subject;
-        $mail->MsgHTML($content);
+        $has_html = trim($content) !== '';
+        $has_text = trim($content_txt ?? '') !== '';
+        if ($has_html) {
+            $mail->msgHTML($content, '', $has_text ? static fn(): string => $content_txt : false);
+        } else {
+            $mail->isHTML(false);
+            $mail->Body = $has_text ? $content_txt : '';
+        }
+        // PHPMailer also considers the valid body "0" empty.
+        $mail->AllowEmpty = $mail->Body === '0';
         if (config('mail_type') == 'smtp') {
             $mail->isSMTP();
             $mail->Host = config('smtp_host');

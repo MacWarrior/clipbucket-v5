@@ -56,6 +56,16 @@ class MWIP extends \Migration
             ]
         ]);
         self::query('UPDATE `{tbl_prefix}user_profile` SET selected_language = ' . (int)$defaults[0]['language_id'] . ' WHERE selected_language IS NULL');
+        foreach (['email_template', 'email'] as $table) {
+            self::alterTable('ALTER TABLE `{tbl_prefix}' . $table . '` ADD COLUMN `content_txt` TEXT DEFAULT \'\' AFTER `content`', [
+                'table'  => $table,
+                'column' => 'content'
+            ], [
+                'table'  => $table,
+                'column' => 'content_txt'
+            ]);
+        }
+
         $columns_template = ['content_txt', 'content'];
 
         self::constrainedQuery('INSERT IGNORE INTO `{tbl_prefix}email_template_translations` (id_email_template, id_language, content, content_txt)
@@ -93,6 +103,12 @@ class MWIP extends \Migration
             ]);
         }
 
+        self::query('INSERT IGNORE INTO `{tbl_prefix}email_variable_link` (id_email, id_email_variable)
+            SELECT email.id_email, email_variable.id_email_variable
+            FROM `{tbl_prefix}email` AS email
+            INNER JOIN `{tbl_prefix}email_variable` AS email_variable ON email_variable.code = \'video_title\'
+            WHERE email.code = \'share_video\'');
+
         self::generateTranslation('email_translation_requires_field', [
             'fr' => 'La traduction pour %s doit contenir au moins un champ.',
             'en' => 'The translation for %s must contain at least one field.'
@@ -124,6 +140,15 @@ class MWIP extends \Migration
         self::generateTranslation('email_tester_language_unavailable', [
             'fr' => 'Traduction non disponible',
             'en' => 'Translation unavailable'
+        ]);
+
+        self::generateTranslation('email_content_html', [
+            'fr' => 'Contenu HTML',
+            'en' => 'HTML content'
+        ]);
+        self::generateTranslation('email_content_txt', [
+            'fr' => 'Contenu texte brut',
+            'en' => 'Plain-text content'
         ]);
     }
 }
