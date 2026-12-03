@@ -56,26 +56,23 @@ class Language
      */
     public function init(): void
     {
-        if( Session::isCookieConsent('cb_lang') ){
-            $lang = getArrayValue($_COOKIE, 'cb_lang');
-
-            if( isset($_GET['set_site_lang']) ){
-                $lang = $_GET['set_site_lang'];
-                if ($this->getLangById($lang)) {
-                    Session::setCookie('cb_lang', $lang);
-                }
-            }
-
-            if (!empty($lang)) {
-                $lang_details = $this->getLangById($lang);
+        $lang_details = false;
+        $can_use_cookie = Session::isCookieConsent('cb_lang');
+        if ($can_use_cookie && isset($_GET['set_site_lang'])) {
+            $lang_details = self::getActiveLangById($_GET['set_site_lang']);
+            if ($lang_details) {
+                Session::setCookie('cb_lang', $lang_details['language_id']);
             }
         }
 
-        if (isset($lang) && isset($lang_details)) {
-            $default = $lang_details;
-        } else {
-            $default = self::getDefaultLanguage();
+        if (!$lang_details && EmailTemplate::translationsEnabled() && User::getInstance()->isUserConnected()) {
+            $lang_details = self::getActiveLangById(self::getProfileLanguage(User::getInstance()->getCurrentUserID()));
         }
+        if (!$lang_details && $can_use_cookie) {
+            $lang_details = self::getActiveLangById(getArrayValue($_COOKIE, 'cb_lang'));
+        }
+
+        $default = $lang_details ?: self::getDefaultLanguage();
 
         if ($default['language_id']) {
             $this->lang_name = $default['language_name'];
@@ -85,6 +82,43 @@ class Language
         }
 
         $this->loadTranslations($this->lang_id);
+    }
+
+    public static function getActiveLangById($id)
+    {
+        if ((!is_int($id) && !is_string($id)) || !ctype_digit((string)$id) || (int)$id < 1) {
+            return false;
+        }
+        return Clipbucket_db::getInstance()->_select('SELECT * FROM ' . tbl('languages') . ' WHERE language_id = ' . (int)$id .
+            " AND language_active = 'yes' LIMIT 1")[0] ?? false;
+    }
+
+
+    public static function getProfileLanguage($user_id, string $address = ''): ?int
+    {
+        if (!EmailTemplate::translationsEnabled() || (!$user_id && $address === '')) {
+            return null;
+        }
+        $sql = 'SELECT profile.selected_language FROM ' . cb_sql_table('user_profile', 'profile');
+        if ($user_id) {
+            $sql .= ' WHERE profile.userid = ' . (int)$user_id;
+        } else {
+            $sql .= ' INNER JOIN ' . cb_sql_table('users') . ' ON users.userid = profile.userid' .
+                ' WHERE users.email = \'' . mysql_clean($address) . '\' ORDER BY users.userid';
+        }
+        $value = Clipbucket_db::getInstance()->_select($sql . ' LIMIT 1')[0]['selected_language'] ?? null;
+        return $value === null ? null : (int)$value;
+    }
+
+    private static function isEmailLanguageReferenced(int $id): bool
+    {
+        if (!EmailTemplate::translationsEnabled()) {
+            return false;
+        }
+        $db = Clipbucket_db::getInstance();
+        return (bool)$db->_select('SELECT 1 FROM ' . tbl('user_profile') . ' WHERE selected_language = ' . $id .
+            ' UNION ALL SELECT 1 FROM ' . tbl('email_translations') . ' WHERE id_language = ' . $id .
+            ' UNION ALL SELECT 1 FROM ' . tbl('email_template_translations') . ' WHERE id_language = ' . $id . ' LIMIT 1');
     }
 
     /**
@@ -334,13 +368,25 @@ class Language
         $lang = self::getLangById($i);
         if (!$lang) {
             e(lang('language_does_not_exist'));
-        } elseif ($lang['language_default'] == 'yes' || $i == 1) {
+        } elseif ($lang['language_default'] == 'yes' || $lang['language_code'] === 'en') {
             e(lang('default_lang_del_error'));
+        } elseif (self::isEmailLanguageReferenced((int)$lang['language_id'])) {
+            e(lang('email_language_in_use'));
         } else {
-            Clipbucket_db::getInstance()->delete(tbl('languages_translations'), ['language_id'], [$lang['language_id']]);
-            Clipbucket_db::getInstance()->delete(tbl('languages'), ['language_id'], [$lang['language_id']]);
-            e(lang('lang_deleted'), 'm');
-            CacheRedis::flushAll();
+            $db = Clipbucket_db::getInstance();
+            $db->begin_transaction();
+            try {
+                $id = (int)$lang['language_id'];
+                if (!$db->execute('DELETE FROM ' . tbl('languages_translations') . ' WHERE language_id = ' . $id)
+                    || !$db->execute('DELETE FROM ' . tbl('languages') . ' WHERE language_id = ' . $id)) {
+                    return;
+                }
+                $db->commit();
+                e(lang('lang_deleted'), 'm');
+                CacheRedis::flushAll();
+            } finally {
+                $db->rollback();
+            }
         }
     }
 
