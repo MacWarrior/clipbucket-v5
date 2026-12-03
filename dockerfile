@@ -35,44 +35,30 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Add Ondrej Sury PHP repository for all PHP versions 
 # This external repo is required because Debian stable only provides one PHP version
-ARG PHP_APT_INSTALL_ATTEMPTS=1
 RUN mkdir -p /etc/apt/keyrings \
     && curl -sSL https://packages.sury.org/php/apt.gpg -o /etc/apt/keyrings/sury-php.gpg \
     && echo "deb [signed-by=/etc/apt/keyrings/sury-php.gpg] https://packages.sury.org/php $(lsb_release -sc) main" > /etc/apt/sources.list.d/php.list \
-    && set -- \
-    && attempt=1 \
-    && while :; do \
-        if apt-get update "$@" \
-            && apt-get install -y --no-install-recommends \
-                php${PHP_VERSION}-fpm \
-                php${PHP_VERSION}-cli \
-                php${PHP_VERSION}-dev \
-                php${PHP_VERSION}-curl \
-                php${PHP_VERSION}-mysqli \
-                php${PHP_VERSION}-xml \
-                php${PHP_VERSION}-mbstring \
-                php${PHP_VERSION}-gd \
-                php${PHP_VERSION}-zip \
-                php${PHP_VERSION}-intl \
-                php${PHP_VERSION}-fileinfo \
-                php${PHP_VERSION}-tokenizer \
-                php${PHP_VERSION}-ctype \
-                php${PHP_VERSION}-iconv \
-                php${PHP_VERSION}-simplexml \
-                php${PHP_VERSION}-dom \
-                php${PHP_VERSION}-sockets \
-                php${PHP_VERSION}-posix \
-                php${PHP_VERSION}-ffi; then \
-            break; \
-        else \
-            status=$?; \
-        fi; \
-        [ "$attempt" -lt "$PHP_APT_INSTALL_ATTEMPTS" ] || exit "$status"; \
-        attempt=$((attempt + 1)); \
-        echo "PHP package installation failed. Refreshing APT indexes before attempt $attempt/$PHP_APT_INSTALL_ATTEMPTS." >&2; \
-        set -- --error-on=any -o Acquire::https::No-Cache=true; \
-        sleep 10; \
-    done
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+        php${PHP_VERSION}-fpm \
+        php${PHP_VERSION}-cli \
+        php${PHP_VERSION}-dev \
+        php${PHP_VERSION}-curl \
+        php${PHP_VERSION}-mysqli \
+        php${PHP_VERSION}-xml \
+        php${PHP_VERSION}-mbstring \
+        php${PHP_VERSION}-gd \
+        php${PHP_VERSION}-zip \
+        php${PHP_VERSION}-intl \
+        php${PHP_VERSION}-fileinfo \
+        php${PHP_VERSION}-tokenizer \
+        php${PHP_VERSION}-ctype \
+        php${PHP_VERSION}-iconv \
+        php${PHP_VERSION}-simplexml \
+        php${PHP_VERSION}-dom \
+        php${PHP_VERSION}-sockets \
+        php${PHP_VERSION}-posix \
+        php${PHP_VERSION}-ffi
 
 # Configure update-alternatives to use the correct PHP version
 RUN update-alternatives --set php /usr/bin/php${PHP_VERSION} 2>/dev/null || update-alternatives --install /usr/bin/php php /usr/bin/php${PHP_VERSION} 100

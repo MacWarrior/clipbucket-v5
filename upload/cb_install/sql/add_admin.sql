@@ -12,5 +12,3 @@ INSERT INTO `{tbl_prefix}users_categories` (id_user, id_category)
 
 INSERT INTO `{tbl_prefix}user_profile` (`user_profile_id`, `show_my_collections`, `userid`, `profile_slogan`, `profile_desc`, `featured_video`, `first_name`, `last_name`, `show_dob`, `postal_code`, `time_zone`, `web_url`, `hometown`, `city`, `online_status`, `show_profile`, `allow_comments`, `allow_ratings`, `allow_subscription`, `content_filter`, `icon_id`, `browse_criteria`, `about_me`, `education`, `schools`, `occupation`, `companies`, `relation_status`, `hobbies`, `fav_movies`, `fav_music`, `fav_books`, `background`, `show_my_videos`, `show_my_photos`, `show_my_subscriptions`, `show_my_subscribers`, `show_my_friends`) VALUES
 (1, 'yes', 1, '', '', '', '', '', 'yes', '', 0, '', '', '', 'online', 'all', 'yes', 'yes', 'yes', 'Nothing', 0, NULL, '', '0', '', '', '', '0', '', '', '', '', '',  'yes', 'yes', 'yes', 'yes', 'yes');
-
-UPDATE `{tbl_prefix}user_profile` SET selected_language = (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_default = 'yes') WHERE user_profile_id = 1;

@@ -30,22 +30,23 @@
                     <ul class="dropdown-menu pull-right" aria-labelledby="dropdownMenu1" role="menu">
                         <li role="presentation"><a role="menuitem" tabindex="-1"
                                                    href="?edit_language={$language_list[l_list].language_id}">{lang code='edit'}</a></li>
-                        <li role="presentation" {if $language_list[l_list].language_code == 'en' or $language_list[l_list].language_default=='yes'} class="disabled" {/if}>
+                        <li role="presentation" {if $language_list[l_list].language_id== 1 or $language_list[l_list].language_default=='yes'} class="disabled" {/if}>
                         <a role="menuitem" tabindex="-1" href="javascript:void(0);"
-                           {if $language_list[l_list].language_code != 'en' and $language_list[l_list].language_default !='yes' }
+                           {if $language_list[l_list].language_id !=1 and $language_list[l_list].language_default !='yes' }
                             onclick="deleteLanguage({$language_list[l_list].language_id}, '{display_clean($language_list[l_list].language_name)}')"
                            {/if}
                             >{lang code='delete'}
                         </a>
-                        </li>
+                        {if $language_list[l_list].language_active!='yes'}
+                        <li role="presentation"><a role="menuitem" tabindex="-1"
+                                                   href="?action=activate&id={$language_list[l_list].language_id}">{lang code='activate'}</a></li>
+                        {/if}
                         <li role="presentation" class="divider"></li>
-                        <li role="presentation">
-                            <button type="submit" class="btn btn-link" formaction="language_settings.php"
-                                    name="{if $language_list[l_list].language_active == 'yes'}deactivate_language{else}activate_language{/if}"
-                                    value="{$language_list[l_list].language_id}">
-                                {if $language_list[l_list].language_active == 'yes'}{lang('deactivate')}{else}{lang('activate')}{/if}
-                            </button>
+                        {if $language_list[l_list].language_active=='yes'}
+                        <li role="presentation"><a role="menuitem" tabindex="-1"
+                                                   href="?action=deactivate&id={$language_list[l_list].language_id}">{lang code='deactivate'}</a>
                         </li>
+                        {/if}
                         {if $language_list[l_list].language_default!='yes'}
                         <li role="presentation"><a role="menuitem" tabindex="-1"
                                                    href="?make_default={$language_list[l_list].language_id}">Make Default</a>

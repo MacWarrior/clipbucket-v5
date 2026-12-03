@@ -4,23 +4,13 @@ const IS_AJAX = true;
 require_once dirname(__FILE__, 3) . '/includes/admin_config.php';
 
 User::getInstance()->hasPermissionOrRedirect('email_template_management');
-EmailTemplate::requireTranslations();
 
 $success = true;
-$id_language = filter_var($_POST['id_language'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-if (!$id_language) {
-    e(lang('email_translation_unavailable'));
-    $success = false;
-}
 if (empty($_POST['id_email'])) {
     e(lang('unknown_email'));
     $success = false;
 } else {
-    $email = EmailTemplate::getOneEmail(['id_email' => (int)$_POST['id_email']]);
-    if (!$email) {
-        e(lang('unknown_email'));
-        $success = false;
-    }
+    $email = EmailTemplate::getOneEmail(['id_email' => $_POST['id_email']]);
 }
 if (empty($_POST['email_recipient'])) {
     e(lang('missing_email_recipient'));
@@ -64,12 +54,13 @@ if ($success) {
             'mail' => $_POST['email_recipient'],
             'name' => $_POST['recipient']
         ],
-        EmailTemplate::getTesterVariables((array)($_POST['variables'] ?? [])),
-        $_POST['email_sender'],
-        $_POST['sender'],
-        true,
-        $id_language,
-        (int)$email['id_email']
+        array_merge(
+            ($_POST['variables']['title'] ?? [])
+            , ($_POST['variables']['email'] ?? [])
+        )
+        , $_POST['email_sender']
+        , $_POST['sender']
+        , true
     );
 }
 if ($success === true) {

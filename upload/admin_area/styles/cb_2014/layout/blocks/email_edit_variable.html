@@ -1,27 +1,3 @@
-{if EmailTemplate::translationsEnabled()}
-<input type="hidden" name="id_language" value="{if isset($pairs[$selected_language])}{$selected_language}{/if}">
-<div class="email-tester-languages">
-    <span>{lang('translations')}</span>
-    {foreach $languages as $language}
-        {assign var=id value=$language.language_id}
-        {if isset($pairs[$id])}
-            <a href="#email_tester_preview" class="flag_language email-tester-flag" data-language="{$id}"
-               aria-current="{if $id == $selected_language}true{else}false{/if}" title="{display_clean($language.language_name)}">
-                <img style="height:18px;" class="{if $id == $selected_language}selected{/if}"
-                     alt="{display_clean($language.language_name)}" src="{get_country_flag_url($language.language_flag)}">
-            </a>
-        {else}
-            <span class="flag_language" style="cursor:pointer;" title="{display_clean(lang('email_tester_language_unavailable'))}">
-                <img style="height:18px;" class="grey_filter" alt="{display_clean($language.language_name)}"
-                     src="{get_country_flag_url($language.language_flag)}">
-            </span>
-        {/if}
-    {/foreach}
-</div>
-{/if}
-<div id="email_tester_preview">
-    {include file="$layout_dir/blocks/email_tester_preview.html"}
-</div>
 <h3>{lang('global')}</h3>
 <div class="row">
     {foreach from=$global_vars item=var}
@@ -31,7 +7,7 @@
                 <small><em>{lang($var.language_key)}</em></small>
             </div>
             <div class="col-md-9">
-                <input name="variables[title][{$var.code}]" id="{$var.code}" class="form-control" type="text" placeholder="{display_clean($var.value|default:'')}"/>
+                <input name="variables[title][{$var.code}]" id="{$var.code}" class="form-control" type="text" placeholder="{$var.value}"/>
             </div>
         </div>
     {/foreach}

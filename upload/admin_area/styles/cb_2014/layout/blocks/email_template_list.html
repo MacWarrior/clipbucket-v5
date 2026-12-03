@@ -1,49 +1,34 @@
-{if EmailTemplate::translationsEnabled()}
-    <div style="float:right;">
-        <span class="btn btn-primary add_new_email_template_list">{lang('add')}</span>
-    </div>
-{/if}
+<div style="float:right;">
+    <span class="btn btn-primary add_new_email_template_list">{lang('add')}</span>
+</div>
 <form method="post" id="default_template">
     {if $email_templates}
         <table class="table table-bordered table-striped manageUsersTable marginTop">
             <tr>
                 <th>{lang('code')}</th>
                 <th>{lang('default')}</th>
-                {if EmailTemplate::translationsEnabled()}
-                    <th>{lang('translations')}</th>
-                    <th>&nbsp;</th>
-                {/if}
+                <th>&nbsp;</th>
             </tr>
             {foreach from=$email_templates item=template}
                 <tr>
                     <td>{$template.code}</td>
                     <td>
-                        <input value="{$template.id_email_template}" {if $template.is_default}checked title="{lang('cannot_remove_default_have_to_add_one')}" {/if}{if $template.is_default || !EmailTemplate::translationsEnabled()}disabled{/if}
+                        <input value="{$template.id_email_template}" {if $template.is_default}checked disabled="disabled" title="{lang('cannot_remove_default_have_to_add_one')}" {/if}
                                name="make_default" type="checkbox" class="ace ace-switch ace-switch-5"/>
                         <span class="lbl"></span>
                     </td>
-                    {if EmailTemplate::translationsEnabled()}
-                        <td>
-                            {foreach $template.translation_languages as $language}
-                                <span class="flag_language" title="{display_clean($language.language_name)}">
-                                    <img style="height:18px;" alt="{display_clean($language.language_name)}"
-                                         src="{get_country_flag_url($language.language_flag)}">
-                                </span>
-                            {/foreach}
-                        </td>
-                        <td>
-                            <div class="dropdown">
-                                <button id="dropdownMenu1" class="btn btn-primary btn-xs dropdown-toggle" data-toggle="dropdown">{lang('action')} <i class="caret"></i>
-                                </button>
-                                <ul class="dropdown-menu" aria-labelledby="dropdownMenu1" role="menu">
-                                    <li><a role="menuitem" tabindex="-1" onclick="editEmailTemplate({$template.id_email_template})">{lang code='edit'}</a></li>
-                                    {if !$template.is_default && $template.is_deletable && !$template.has_email}
-                                        <li><a role="menuitem" tabindex="-1" onclick="deleteEmailTemplate({$template.id_email_template})">{lang code='delete'}</a></li>
-                                    {/if}
-                                </ul>
-                            </div>
-                        </td>
-                    {/if}
+                    <td>
+                        <div class="dropdown">
+                            <button id="dropdownMenu1" class="btn btn-primary btn-xs dropdown-toggle" data-toggle="dropdown">{lang('action')} <i class="caret"></i>
+                            </button>
+                            <ul class="dropdown-menu" aria-labelledby="dropdownMenu1" role="menu">
+                                <li><a role="menuitem" tabindex="-1" onclick="editEmailTemplate({$template.id_email_template})">{lang code='edit'}</a></li>
+                                {if !$template.is_default && $template.is_deletable && !$template.has_email}
+                                    <li><a role="menuitem" tabindex="-1" onclick="deleteEmailTemplate({$template.id_email_template})">{lang code='delete'}</a></li>
+                                {/if}
+                            </ul>
+                        </div>
+                    </td>
                 </tr>
             {/foreach}
         </table>

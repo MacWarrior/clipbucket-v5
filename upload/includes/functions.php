@@ -100,11 +100,9 @@ function getBytesFromFileSize($size)
  */
 function RandomString($length): string
 {
-    $length = (int)$length;
-    if ($length < 1) {
-        return '';
-    }
-    return substr(bin2hex(random_bytes((int)ceil($length / 2))), 0, $length);
+    $string = md5(microtime());
+    $highest_startpoint = 32 - $length;
+    return substr($string, rand(0, $highest_startpoint), $length);
 }
 
 /**
@@ -1718,7 +1716,6 @@ function validate_cb_form($input, $array): void
 {
     //Check the Collpase Category Checkboxes
     if (is_array($input)) {
-        $block = false;
         foreach ($input as $field) {
             $field['name'] = formObj::rmBrackets($field['name']);
             $title = $field['title'];
