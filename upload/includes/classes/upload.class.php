@@ -216,7 +216,7 @@ class Upload
             $insert_id = Clipbucket_db::getInstance()->insert_id();
             Tags::saveTags($array['tags'] ?? '', 'video', $insert_id);
 
-            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999') && !empty($array['tracks'])) {
+            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '246') && !empty($array['tracks'])) {
                 $order = 0;
                 foreach ($array['tracks'] as $key => $track) {
                     $sql = 'INSERT IGNORE INTO ' . tbl('video_audio_tracks') . '(`videoid`, `track_number`, `title`, `order`) VALUES (' . $insert_id . ', ' . $key . ', \'' . mysql_clean($track) . '\', ' . $order . ')';

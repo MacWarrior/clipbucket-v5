@@ -6,7 +6,7 @@ use cbpage;
 
 require_once \DirPath::get('classes') . DIRECTORY_SEPARATOR . 'migration' . DIRECTORY_SEPARATOR . 'migration.class.php';
 
-class MWIP extends \Migration
+class M00246 extends \Migration
 {
     /**
      * @throws \Exception
@@ -360,9 +360,9 @@ class MWIP extends \Migration
   </div>
 </div> '
             ];
-
+            $first_admin = \User::getInstance()->getOne(['level' => \UserLevel::getOne(['user_level_id' => \UserLevel::$admin_user_level_id])]);
             $fields = ['page_name', 'userid', 'date_added', 'active', 'page_order', 'delete_able', 'display'];
-            $values = [$name, \User::getInstance()->getCurrentUserID(), now(), 'yes', Cbpage::getInstance()->getMaxPageOrder(), 'no', 'no'];
+            $values = [$name, $first_admin['userid'], now(), 'yes', Cbpage::getInstance()->getMaxPageOrder(), 'no', 'no'];
             $insert_id = \Clipbucket_db::getInstance()->insert(tbl(Cbpage::getInstance()->page_tbl), $fields, $values);
             foreach ($content as $lang_id => $content_trad) {
                 Cbpage::getInstance()->insertOrUpdatePageTranslation($insert_id, $lang_id, $title[$lang_id], $content_trad);

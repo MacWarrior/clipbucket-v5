@@ -411,7 +411,7 @@ class FFMpeg
         if( !empty($this->video_files) && file_exists($this->output_file) && filesize($this->output_file) > 0 ){
             $conversion_status = 'completed';
             $video_status = 'Successful';
-            if ($this->conversion_type == 'mp4' && config('keep_audio_tracks') && Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999')) {
+            if ($this->conversion_type == 'mp4' && config('keep_audio_tracks') && Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '246')) {
                 $audio_file = $this->output_dir . $this->file_name . '-' . $this->video_files[0] . '.mp4';
                 VideoAudioTrack::insertFromFile($videoid, $audio_file);
             }
