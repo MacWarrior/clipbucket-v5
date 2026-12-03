@@ -11,8 +11,8 @@
                 <th>{lang('default')}</th>
                 {if EmailTemplate::translationsEnabled()}
                     <th>{lang('translations')}</th>
-                    <th>&nbsp;</th>
                 {/if}
+                <th>&nbsp;</th>
             </tr>
             {foreach from=$email_templates item=template}
                 <tr>
@@ -31,19 +31,19 @@
                                 </span>
                             {/foreach}
                         </td>
-                        <td>
-                            <div class="dropdown">
-                                <button id="dropdownMenu1" class="btn btn-primary btn-xs dropdown-toggle" data-toggle="dropdown">{lang('action')} <i class="caret"></i>
-                                </button>
-                                <ul class="dropdown-menu" aria-labelledby="dropdownMenu1" role="menu">
-                                    <li><a role="menuitem" tabindex="-1" onclick="editEmailTemplate({$template.id_email_template})">{lang code='edit'}</a></li>
-                                    {if !$template.is_default && $template.is_deletable && !$template.has_email}
-                                        <li><a role="menuitem" tabindex="-1" onclick="deleteEmailTemplate({$template.id_email_template})">{lang code='delete'}</a></li>
-                                    {/if}
-                                </ul>
-                            </div>
-                        </td>
                     {/if}
+                    <td>
+                        <div class="dropdown">
+                            <button id="dropdownMenu1" class="btn btn-primary btn-xs dropdown-toggle" data-toggle="dropdown">{lang('action')} <i class="caret"></i>
+                            </button>
+                            <ul class="dropdown-menu" aria-labelledby="dropdownMenu1" role="menu">
+                                <li><a role="menuitem" tabindex="-1" onclick="editEmailTemplate({$template.id_email_template})">{lang code='edit'}</a></li>
+                                {if EmailTemplate::translationsEnabled() && !$template.is_default && $template.is_deletable && !$template.has_email}
+                                    <li><a role="menuitem" tabindex="-1" onclick="deleteEmailTemplate({$template.id_email_template})">{lang code='delete'}</a></li>
+                                {/if}
+                            </ul>
+                        </div>
+                    </td>
                 </tr>
             {/foreach}
         </table>

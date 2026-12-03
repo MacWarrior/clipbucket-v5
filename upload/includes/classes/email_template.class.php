@@ -170,6 +170,17 @@ class EmailTemplate
         return self::getEditorTranslations(self::getEmailTemplateTranslations([$id])[$id] ?? [], $submitted);
     }
 
+    public static function getLegacyEditorTranslations(array $record): array
+    {
+        $language = Language::getDefaultLanguage();
+        $language['has_translation'] = true;
+        $language['translation'] = [
+            'title' => $record['title'] ?? '',
+            'content' => stripcslashes($record['content'] ?? '')
+        ];
+        return [$language['language_id'] => $language];
+    }
+
     private static function getEditorTranslations(array $saved, array $submitted): array
     {
         $languages = self::getLanguages();
@@ -439,7 +450,15 @@ class EmailTemplate
 
     public static function renderEditor(array $translation, int $template_id, int $language_id): array
     {
-        $template = self::getEmailTemplateTranslations([$template_id])[$template_id][$language_id] ?? [];
+        $template = [];
+        if ($template_id > 0) {
+            if (self::translationsEnabled()) {
+                $template = self::getEmailTemplateTranslations([$template_id])[$template_id][$language_id] ?? [];
+            } else {
+                $legacy = self::getOneTemplate(['id_email_template' => $template_id]);
+                $template = ['content' => stripcslashes($legacy['content'] ?? '')];
+            }
+        }
         $rendered = self::renderTranslation($translation, $template);
         $rendered['template_is_empty'] = $template_id > 0 && !self::hasContent($template);
         return $rendered;

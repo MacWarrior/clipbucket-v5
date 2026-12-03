@@ -15,8 +15,8 @@
                 <th>{lang('email_template')}</th>
                 {if EmailTemplate::translationsEnabled()}
                     <th>{lang('translations')}</th>
-                    <th>&nbsp;</th>
                 {/if}
+                <th>&nbsp;</th>
             </tr>
             {foreach from=$emails item=email}
                 <tr>
@@ -32,19 +32,19 @@
                                 </span>
                             {/foreach}
                         </td>
-                        <td>
-                            <div class="dropdown">
-                                <button id="dropdownMenu1" class="btn btn-primary btn-xs dropdown-toggle" data-toggle="dropdown">{lang('action')} <i class="caret"></i>
-                                </button>
-                                <ul class="dropdown-menu pull-right" aria-labelledby="dropdownMenu1" role="menu">
-                                    <li><a role="menuitem" tabindex="-1" onclick="editEmail({$email.id_email})">{lang code='edit'}</a></li>
-                                    {if !$email.is_default && $email.is_deletable}
-                                        <li><a role="menuitem" tabindex="-1" onclick="deleteEmail({$email.id_email})">{lang code='delete'}</a></li>
-                                    {/if}
-                                </ul>
-                            </div>
-                        </td>
                     {/if}
+                    <td>
+                        <div class="dropdown">
+                            <button id="dropdownMenu1" class="btn btn-primary btn-xs dropdown-toggle" data-toggle="dropdown">{lang('action')} <i class="caret"></i>
+                            </button>
+                            <ul class="dropdown-menu pull-right" aria-labelledby="dropdownMenu1" role="menu">
+                                <li><a role="menuitem" tabindex="-1" onclick="editEmail({$email.id_email})">{lang code='edit'}</a></li>
+                                {if EmailTemplate::translationsEnabled() && !$email.is_default && $email.is_deletable}
+                                    <li><a role="menuitem" tabindex="-1" onclick="deleteEmail({$email.id_email})">{lang code='delete'}</a></li>
+                                {/if}
+                            </ul>
+                        </div>
+                    </td>
                 </tr>
             {/foreach}
         </table>
