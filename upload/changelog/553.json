@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"241",
+  "revision":"245",
   "status":"stable",
   "detail":[
     {
@@ -71,6 +71,7 @@
         ,"Fix possible SQL error on user edition page"
         ,"Fix SEO URLs"
         ,"Fix categories creation display"
+        ,"Fix settings display"
       ]
     },
     {
@@ -141,6 +142,7 @@
         ,"Fix submit on multi video upload (<i>#907</i>)"
         ,"Fix personnal messages notification emails"
         ,"Fix possible empty login"
+        ,"Fix possible collection order display issue"
       ]
     },
     {
@@ -167,7 +169,6 @@
         ,"Fix thumbs deletion"
         ,"Fix possible duplicate configs"
         ,"Fix Readme"
-        ,"Fix docker image (<i>#781</i>, <i>#782</i>)"
         ,"Fix possible issue with failed redis connection"
         ,"Fix changelog"
         ,"Fix possible memory overflow while in dev mode"
@@ -193,6 +194,7 @@
         ,"Fix syntax error"
         ,"Fix SQL duplicate key error"
         ,"Fix possible thumbs migration issues"
+        ,"Fix docker images (<i>#781</i>, <i>#782</i>)"
       ]
     },
     {
@@ -257,6 +259,7 @@
         ,"Fix possible XSS injection (Thanks @sy460129, @leediay153 & @KoseceMehmet !)"
         ,"Fix possible SSRF (Thanks @Takumi142857 !)"
         ,"Fix possible IDOR (Thanks @iys8, @de3erve-hunter, @Bnyt7, @Mr-In4inci3le, @sy460129, @QwesiRED & @kats1123 !) (<i>#922</i>)"
+        ,"Update password reset email security (Thanks @p-w !)"
       ]
     }
   ]
