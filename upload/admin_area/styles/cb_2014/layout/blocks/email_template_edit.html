@@ -4,31 +4,17 @@
         <div class="col-md-10">
             <label for="email_template_code">{lang('code')}</label>
             {if $template.is_deletable === '0'}
-                <input name="code" value="{$template.code}" type="hidden"/>
+                <input name="code" value="{display_clean($template.code|default:'')}" type="hidden"/>
                 <input name="is_deletable" value="{$template.is_deletable}" type="hidden"/>
             {/if}
-            <input name="code" id="email_template_code" {if $template.is_deletable === '0'}disabled="disabled"{/if} value="{$template.code}" type="text"/>
+            <input name="code" id="email_template_code" {if $template.is_deletable === '0'}disabled="disabled"{/if} value="{display_clean($template.code|default:'')}" type="text"/>
         </div>
         <div class="col-md-2">
             <span class="btn btn-primary back_to_template_list pull-right">{lang('back_to_list')}</span>
         </div>
     </div>
-    <hr>
-    {assign var=supports_plain_text value=EmailTemplate::supportsPlainText()}
-    {include file="$layout_dir/blocks/email_content_editor.html"
-        field_name='content' field_id='email_template_content' field_value=$content_html
-        label_key='email_content_html' preview_id='render' preview=EmailTemplate::renderEmailContent($content_html, '')
-        is_template=true plain_text=false}
-    {if $supports_plain_text}
-        <hr>
-        {assign var=content_txt value=$template.content_txt|default:''}
-        {include file="$layout_dir/blocks/email_content_editor.html"
-            field_name='content_txt' field_id='email_template_content_txt' field_value=$content_txt
-            label_key='email_content_txt' preview_id='email_template_render_txt' preview=EmailTemplate::renderEmailContent($content_txt, '', [], true)
-            is_template=true plain_text=true
-            render_action='email_template_render.php'}
-    {/if}
-    <div class="row text-center paddingTop">
-        <button class="btn btn-primary">{lang('submit_now')}</button>
+    {include file="$layout_dir/blocks/email_translation_editor.html" edit_email=false template_id=0}
+    <div class="row">
+        {include file="$layout_dir/blocks/email_list_variable.html" is_template=true}
     </div>
 </form>

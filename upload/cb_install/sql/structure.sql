@@ -356,6 +356,7 @@ CREATE TABLE `{tbl_prefix}users` (
   `country` varchar(20) NOT NULL DEFAULT 'PK',
   `level` int(6) NOT NULL DEFAULT 2,
   `avcode` mediumtext NOT NULL,
+  `password_reset_expires_at` BIGINT UNSIGNED NULL DEFAULT NULL,
   `doj` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `last_logged` datetime NOT NULL DEFAULT '1000-01-01 00:00:00',
   `num_visits` bigint(20) NOT NULL DEFAULT 0,
@@ -440,6 +441,7 @@ ALTER TABLE `{tbl_prefix}user_levels_permissions_values`
 
 CREATE TABLE `{tbl_prefix}user_profile` (
   `user_profile_id` int(11) NOT NULL,
+  `selected_language` int(9) DEFAULT NULL,
   `show_my_collections` enum('yes','no') NOT NULL DEFAULT 'yes',
   `userid` bigint(20) NOT NULL UNIQUE,
   `profile_slogan` mediumtext NOT NULL,
@@ -491,11 +493,9 @@ CREATE TABLE `{tbl_prefix}video` (
   `video_password` varchar(255) NOT NULL DEFAULT '',
   `username` text NULL DEFAULT NULL,
   `userid` int(11) NULL DEFAULT NULL,
-  `title` text DEFAULT NULL,
   `file_name` varchar(32) NOT NULL DEFAULT '',
   `file_type` VARCHAR(4) NULL DEFAULT NULL,
   `file_directory` varchar(25) NOT NULL DEFAULT '',
-  `description` text DEFAULT NULL,
   `broadcast` varchar(10) NOT NULL DEFAULT '',
   `location` mediumtext DEFAULT NULL,
   `datecreated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -673,10 +673,7 @@ ALTER TABLE `{tbl_prefix}video`
   ADD KEY `last_viewed` (`last_viewed`),
   ADD KEY `comments_count` (`comments_count`),
   ADD KEY `status` (`status`,`active`,`broadcast`,`userid`),
-  ADD KEY `videoid` (`videoid`,`videokey`(255)),
-  ADD FULLTEXT KEY `description` (`description`,`title`);
-ALTER TABLE `{tbl_prefix}video`
-  ADD FULLTEXT KEY `title` (`title`);
+  ADD KEY `videoid` (`videoid`,`videokey`(255));
 
 ALTER TABLE `{tbl_prefix}action_log`
   MODIFY `action_id` int(255) NOT NULL AUTO_INCREMENT;
@@ -978,6 +975,19 @@ ALTER TABLE `{tbl_prefix}videos_categories`
 ALTER TABLE `{tbl_prefix}videos_categories`
     ADD CONSTRAINT `video_categories_video` FOREIGN KEY (`id_video`) REFERENCES `{tbl_prefix}video` (`videoid`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
+CREATE TABLE `{tbl_prefix}videos_translations` (
+    `videoid` BIGINT(20) NOT NULL,
+    `language_id` INT(9) NOT NULL,
+    `video_title` TEXT DEFAULT NULL,
+    `video_description` TEXT DEFAULT NULL,
+    PRIMARY KEY (`videoid`, `language_id`),
+    KEY `language_id` (`language_id`),
+    FULLTEXT KEY `video_title` (`video_title`),
+    FULLTEXT KEY `video_description` (`video_description`, `video_title`),
+    FOREIGN KEY (`videoid`) REFERENCES `{tbl_prefix}video` (`videoid`) ON DELETE CASCADE,
+    FOREIGN KEY (`language_id`) REFERENCES `{tbl_prefix}languages` (`language_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
 CREATE TABLE IF NOT EXISTS `{tbl_prefix}photos_categories`
 (
     `id_photo`    BIGINT NOT NULL,
@@ -1141,8 +1151,6 @@ CREATE TABLE IF NOT EXISTS `{tbl_prefix}email_template`
     code                   VARCHAR(32),
     is_default             BOOLEAN DEFAULT FALSE,
     is_deletable           BOOLEAN DEFAULT TRUE,
-    content                TEXT,
-    content_txt            TEXT DEFAULT '',
     disabled               BOOLEAN DEFAULT FALSE,
     code_unique_for_enable VARCHAR(32) GENERATED ALWAYS AS ( CASE WHEN disabled = FALSE THEN code ELSE NULL END ) UNIQUE
 ) ENGINE = InnoDB
@@ -1155,9 +1163,6 @@ CREATE TABLE IF NOT EXISTS `{tbl_prefix}email`
     code                   VARCHAR(32),
     id_email_template      INT,
     is_deletable           BOOLEAN DEFAULT TRUE,
-    title                  VARCHAR(256),
-    content                TEXT,
-    content_txt            TEXT DEFAULT '',
     disabled               BOOLEAN DEFAULT FALSE,
     code_unique_for_enable VARCHAR(32) GENERATED ALWAYS AS ( CASE WHEN disabled = FALSE THEN code ELSE NULL END ) UNIQUE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE utf8mb4_unicode_520_ci;
@@ -1450,3 +1455,28 @@ ALTER TABLE `{tbl_prefix}collections`
 ALTER TABLE `{tbl_prefix}collections`
     ADD CONSTRAINT `collection_default_backdrop_ibfk_1` FOREIGN KEY (default_backdrop) REFERENCES `{tbl_prefix}collection_image` (id_collection_image) ON DELETE SET NULL;
 
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}email_template_translations` (
+    id_email_template INT    NOT NULL,
+    id_language       INT(9) NOT NULL,
+    content           TEXT,
+    content_txt       TEXT,
+    PRIMARY KEY (id_email_template, id_language),
+    KEY (id_language),
+    FOREIGN KEY (id_email_template) REFERENCES `{tbl_prefix}email_template` (id_email_template) ON DELETE NO ACTION ON UPDATE NO ACTION,
+    FOREIGN KEY (id_language) REFERENCES `{tbl_prefix}languages` (language_id) ON DELETE NO ACTION ON UPDATE NO ACTION
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE utf8mb4_unicode_520_ci;
+
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}email_translations` (
+    id_email    INT    NOT NULL,
+    id_language INT(9) NOT NULL,
+    title       VARCHAR(256),
+    content     TEXT,
+    content_txt TEXT,
+    PRIMARY KEY (id_email, id_language),
+    KEY (id_language),
+    FOREIGN KEY (id_email) REFERENCES `{tbl_prefix}email` (id_email) ON DELETE NO ACTION ON UPDATE NO ACTION,
+    FOREIGN KEY (id_language) REFERENCES `{tbl_prefix}languages` (language_id) ON DELETE NO ACTION ON UPDATE NO ACTION
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE utf8mb4_unicode_520_ci;
+
+ALTER TABLE `{tbl_prefix}user_profile`
+    ADD CONSTRAINT `user_profile_selected_language_ibfk_1` FOREIGN KEY (selected_language) REFERENCES `{tbl_prefix}languages` (language_id) ON DELETE NO ACTION ON UPDATE NO ACTION;

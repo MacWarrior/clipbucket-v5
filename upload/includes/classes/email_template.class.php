@@ -6,6 +6,8 @@ class EmailTemplate
 {
     private static $tableName = 'email_template';
     private static $tableNameEmail = 'email';
+    private static $tableNameTranslations = 'email_template_translations';
+    private static $tableNameEmailTranslations = 'email_translations';
     private static $tableNameEmailHisto = 'email_histo';
     private static $tableNameEmailVariable = 'email_variable';
     private static $tableNameEmailVariableLink = 'email_variable_link';
@@ -15,7 +17,6 @@ class EmailTemplate
         'code',
         'is_default',
         'is_deletable',
-        'content',
         'disabled'
     ];
     private static $fieldsEmail = [
@@ -23,8 +24,6 @@ class EmailTemplate
         'code',
         'id_email_template',
         'is_deletable',
-        'title',
-        'content',
         'disabled'
     ];
     private static $fieldsEmailHisto = [
@@ -48,47 +47,496 @@ class EmailTemplate
         PHPMailer::ENCRYPTION_SMTPS
     ];
 
+
+    /**
+     * @return bool
+     */
+    public static function translationsEnabled(): bool
+    {
+        return Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999');
+    }
+
+    /**
+     * @return void
+     * @throws Exception
+     */
+    public static function requireTranslations(): void
+    {
+        if (!self::translationsEnabled()) {
+            e(lang('cant_perform_action_until_app_fully_updated'));
+            echo json_encode(['success' => false, 'msg' => getTemplateMsg()]);
+            exit;
+        }
+    }
+
+    /**
+     * @return string[]
+     */
+    private static function templateFields(): array
+    {
+        return self::translationsEnabled() ? self::$fields : array_merge(self::$fields, ['content']);
+    }
+
+    /**
+     * @return string[]
+     */
+    private static function emailFields(): array
+    {
+        return self::translationsEnabled() ? self::$fieldsEmail : array_merge(self::$fieldsEmail, ['title', 'content']);
+    }
+
+    /**
+     * @param bool $active
+     * @return array
+     * @throws Exception
+     */
+    public static function getLanguages(bool $active = false): array
+    {
+        $languages = array_column(Language::getInstance()->get_langs($active), null, 'language_id');
+        ksort($languages, SORT_NUMERIC);
+        return $languages;
+    }
+
+    /**
+     * @param array $ids
+     * @return array
+     * @throws Exception
+     */
+    private static function getEmailTranslations(array $ids): array
+    {
+        if (!$ids || !self::translationsEnabled()) {
+            return [];
+        }
+
+        $rows = Clipbucket_db::getInstance()->_select('SELECT * FROM ' . tbl(self::$tableNameEmailTranslations) .
+            ' WHERE id_email IN (' . clean_int_list($ids) . ')');
+        $translations = [];
+        foreach ($rows as $row) {
+            $row['content'] = stripcslashes($row['content'] ?? '');
+            $translations[$row['id_email']][$row['id_language']] = $row;
+        }
+        return $translations;
+    }
+
+    /**
+     * @param array $ids
+     * @return array
+     * @throws Exception
+     */
+    private static function getEmailTemplateTranslations(array $ids): array
+    {
+        if (!$ids || !self::translationsEnabled()) {
+            return [];
+        }
+
+        $rows = Clipbucket_db::getInstance()->_select('SELECT * FROM ' . tbl(self::$tableNameTranslations) .
+            ' WHERE id_email_template IN (' . clean_int_list($ids) . ')');
+        $translations = [];
+        foreach ($rows as $row) {
+            $row['content'] = stripcslashes($row['content'] ?? '');
+            $translations[$row['id_email_template']][$row['id_language']] = $row;
+        }
+        return $translations;
+    }
+
+    private static function getEditorFallback(array $translations, array $languages): array
+    {
+        $default = array_search('yes', array_column($languages, 'language_default', 'language_id'), true);
+        $english = array_search('en', array_column($languages, 'language_code', 'language_id'), true);
+        if (isset($translations[$default]) && self::hasContent($translations[$default])) {
+            return $translations[$default];
+        }
+        return $translations[$english] ?? [];
+    }
+
+    private static function hasContent(array $translation): bool
+    {
+        return trim($translation['title'] ?? '') !== '' || trim($translation['content'] ?? '') !== ''
+            || trim($translation['content_txt'] ?? '') !== '';
+    }
+
+    public static function getEmailEditorTranslations(int $id, array $submitted = []): array
+    {
+        foreach ($submitted as $id_language => $translation) {
+            if (empty($translation['opened'])) {
+                unset($submitted[$id_language]);
+            }
+        }
+        return self::getEditorTranslations(self::getEmailTranslations([$id])[$id] ?? [], $submitted);
+    }
+
+    public static function getTemplateEditorTranslations(int $id, array $submitted = []): array
+    {
+        return self::getEditorTranslations(self::getEmailTemplateTranslations([$id])[$id] ?? [], $submitted);
+    }
+
+    private static function getEditorTranslations(array $saved, array $submitted): array
+    {
+        $languages = self::getLanguages();
+        $fallback = self::getEditorFallback($saved, $languages);
+        foreach ($languages as $id_language => &$language) {
+            $language['has_translation'] = isset($saved[$id_language]);
+            $submitted_translation = is_array($submitted[$id_language] ?? null)
+                ? array_filter($submitted[$id_language], 'is_string') : [];
+            $language['translation'] = $submitted_translation + ($saved[$id_language] ?? $fallback)
+                + ['title' => '', 'content' => '', 'content_txt' => ''];
+        }
+        return $languages;
+    }
+
+    public static function saveTranslatedEmail(array $data): int
+    {
+        if (!self::translationsEnabled()) {
+            return 0;
+        }
+
+        $id = (int)($data['id_email'] ?? 0);
+        $parent = ['id_email' => $id, 'code' => is_string($data['code'] ?? null) ? trim($data['code']) : ''];
+        $parent['id_email_template'] = (int)($data['id_email_template'] ?? 0);
+
+        $db = Clipbucket_db::getInstance();
+        if ($id) {
+            $existing = self::getOneEmail(['id_email' => $id]);
+            if (!$existing) {
+                e(lang('unknown_email'));
+                return 0;
+            }
+            if (!$existing['is_deletable']) {
+                $parent['code'] = $existing['code'];
+            }
+        }
+
+        $saved = self::getEmailTranslations([$id])[$id] ?? [];
+        $translations_to_save = self::getTranslationValues($data, $saved, ['title', 'content', 'content_txt'], false);
+        if ($translations_to_save === null) {
+            return 0;
+        }
+        if (!$translations_to_save) {
+            if (!error()) {
+                e(lang('email_translation_requires_field', [$parent['code']]));
+            }
+            return 0;
+        }
+
+        $db->begin_transaction();
+        try {
+            $id = $id ? (self::updateEmail($parent) ? $id : 0) : (int)self::insertEmail($parent);
+            if (!$id) {
+                return 0;
+            }
+
+            foreach ($translations_to_save as $language_id => $values) {
+                $sql_values = [];
+                $updates = [];
+                foreach ($values as $field => $value) {
+                    if ($field === 'content') {
+                        // The stored HTML is read with stripcslashes().
+                        $value = addcslashes($value, '\\');
+                    }
+                    $sql_values[] = '\'' . mysql_clean($value) . '\'';
+                    $updates[] = $field . ' = VALUES(' . $field . ')';
+                }
+                $sql = 'INSERT INTO ' . tbl(self::$tableNameEmailTranslations) . ' (id_email, id_language, ' .
+                    implode(', ', array_keys($values)) . ') VALUES (' . $id . ', ' . (int)$language_id . ', ' . implode(', ', $sql_values) .
+                    ') ON DUPLICATE KEY UPDATE ' . implode(', ', $updates);
+                if (!$db->execute($sql)) {
+                    return 0;
+                }
+            }
+
+            $db->commit();
+        } finally {
+            $db->rollback();
+        }
+        return $id;
+    }
+
+    public static function saveTranslatedEmailTemplate(array $data): int
+    {
+        if (!self::translationsEnabled()) {
+            return 0;
+        }
+
+        $id = (int)($data['id_email_template'] ?? 0);
+        $parent = ['id_email_template' => $id, 'code' => is_string($data['code'] ?? null) ? trim($data['code']) : ''];
+
+
+        $db = Clipbucket_db::getInstance();
+        if ($id) {
+            $existing = $db->_select('SELECT code, is_deletable FROM ' . tbl(self::$tableName) . ' WHERE id_email_template = ' . $id)[0] ?? null;
+            if (!$existing) {
+                e(lang('unknown_email'));
+                return 0;
+            }
+            if (!$existing['is_deletable']) {
+                $parent['code'] = $existing['code'];
+            }
+        }
+
+        $saved = self::getEmailTemplateTranslations([$id])[$id] ?? [];
+        $translations_to_save = self::getTranslationValues($data, $saved, ['content', 'content_txt'], true);
+        if ($translations_to_save === null) {
+            return 0;
+        }
+        if (!$translations_to_save) {
+            if (!error()) {
+                e(lang('email_translation_requires_field', [$parent['code']]));
+            }
+            return 0;
+        }
+
+        $db->begin_transaction();
+        try {
+            $id = $id ? (self::updateEmailTemplate($parent) ? $id : 0) : (int)self::insertEmailTemplate($parent);
+            if (!$id) {
+                return 0;
+            }
+
+            foreach ($translations_to_save as $language_id => $values) {
+                $sql_values = [];
+                $updates = [];
+                foreach ($values as $field => $value) {
+                    if ($field === 'content') {
+                        // The stored HTML is read with stripcslashes().
+                        $value = addcslashes($value, '\\');
+                    }
+                    $sql_values[] = '\'' . mysql_clean($value) . '\'';
+                    $updates[] = $field . ' = VALUES(' . $field . ')';
+                }
+                $sql = 'INSERT INTO ' . tbl(self::$tableNameTranslations) . ' (id_email_template, id_language, ' .
+                    implode(', ', array_keys($values)) . ') VALUES (' . $id . ', ' . (int)$language_id . ', ' . implode(', ', $sql_values) .
+                    ') ON DUPLICATE KEY UPDATE ' . implode(', ', $updates);
+                if (!$db->execute($sql)) {
+                    return 0;
+                }
+            }
+
+            $db->commit();
+        } finally {
+            $db->rollback();
+        }
+        return $id;
+    }
+
+    private static function getTranslationValues(array $data, array $saved, array $fields, bool $is_template): ?array
+    {
+        $languages = self::getLanguages();
+        $fallback = self::getEditorFallback($saved, $languages);
+        $translations = is_array($data['translations'] ?? null) ? $data['translations'] : [];
+        $values_by_language = [];
+        foreach (array_intersect_key($translations, $languages) as $language_id => $translation) {
+            $previous = $saved[$language_id] ?? $fallback;
+            $values = [];
+            foreach ($fields as $field) {
+                $old = (string)($previous[$field] ?? '');
+                $value = is_string($translation[$field] ?? null) ? $translation[$field] : $old;
+                $field_changed = str_replace(["\r\n", "\r"], "\n", $value) !== str_replace(["\r\n", "\r"], "\n", $old);
+                $values[$field] = $field_changed ? $value : $old;
+            }
+
+            if (!self::hasContent($values)) {
+                if (isset($saved[$language_id])) {
+                    e(lang('email_translation_requires_field', [$languages[$language_id]['language_name']]));
+                }
+                continue;
+            }
+            if ($is_template) {
+                foreach ($values as $value) {
+                    if (trim($value) !== '' && !str_contains($value, '{{email_content}}')) {
+                        e(lang('email_template_requires_content_variable'));
+                        return null;
+                    }
+                }
+            }
+            $values_by_language[$language_id] = $values;
+        }
+        return $values_by_language;
+    }
+
+    public static function getTesterEmails(): array
+    {
+        $emails = self::getAllEmail([]);
+        if (!self::translationsEnabled()) {
+            return $emails;
+        }
+
+        $languages = self::getLanguages();
+        $translations = self::getEmailTranslations(array_column($emails, 'id_email'));
+        foreach ($emails as &$email) {
+            $email['title'] = self::getEditorFallback($translations[$email['id_email']] ?? [], $languages)['title'] ?? '';
+        }
+        return $emails;
+    }
+
+    public static function getTesterVariables(array $data): array
+    {
+        $title = is_array($data['title'] ?? null) ? $data['title'] : [];
+        $content = is_array($data['email'] ?? null) ? $data['email'] : [];
+        return array_filter(array_merge($title, $content), 'is_string');
+    }
+
+    public static function getTranslationPairs(array $email, array $languages): array
+    {
+        $email_translations = self::getEmailTranslations([$email['id_email']])[$email['id_email']] ?? [];
+        $template_id = (int)$email['id_email_template'];
+        $templates = [];
+        if ($template_id) {
+            if (!self::getOneTemplate(['id_email_template' => $template_id])) {
+                return [];
+            }
+            $templates = self::getEmailTemplateTranslations([$template_id])[$template_id] ?? [];
+        }
+        $pairs = [];
+        foreach (array_intersect_key($email_translations, $languages) as $id => $translation) {
+            if ($languages[$id]['language_active'] === 'yes' && self::hasContent($translation)
+                && (!$template_id || self::hasContent($templates[$id] ?? []))) {
+                $pairs[$id] = [$translation, $templates[$id] ?? []];
+            }
+        }
+        return $pairs;
+    }
+
+    private static function orderedLanguageIds(array $languages, ?int $preferred): array
+    {
+        $default = array_search('yes', array_column($languages, 'language_default', 'language_id'), true);
+        $english = array_search('en', array_column($languages, 'language_code', 'language_id'), true);
+        return array_unique(array_merge([$preferred, $default, $english], array_keys($languages)));
+    }
+
+    public static function renderTranslation(array $email, array $template, array $variables = []): array
+    {
+        unset($variables['email_content']);
+        $html = self::fillVariable($email['content'] ?? '', $variables);
+        $text = self::fillTextVariables($email['content_txt'] ?? '', $variables);
+        $template_html = $template['content'] ?? '';
+        $template_text = $template['content_txt'] ?? '';
+
+        return [
+            'object' => self::fillTextVariables($email['title'] ?? '', $variables),
+            'content' => trim($template_html) === '' ? $html
+                : str_ireplace('{{email_content}}', $html, self::fillVariable($template_html, $variables)),
+            'content_txt' => trim($template_text) === '' ? $text
+                : str_ireplace('{{email_content}}', $text, self::fillTextVariables($template_text, $variables))
+        ];
+    }
+
+    private static function fillTextVariables(string $content, array $variables): string
+    {
+        foreach ($variables as $name => $value) {
+            if ($value === '' || $value === null) {
+                unset($variables[$name]);
+            }
+        }
+
+        foreach (array_merge(self::getGlobalVariablesArray(), $variables) as $name => $value) {
+            $content = str_replace('{{' . $name . '}}', self::getPlainTextVariable((string)$value), $content);
+        }
+        return $content;
+    }
+
+    private static function getPlainTextVariable(string $value): string
+    {
+        if (!preg_match('/<\/?(?:a|b|blockquote|br|code|div|em|h[1-6]|hr|i|img|li|ol|p|pre|small|span|strong|table|td|tr|u|ul)\b(?=[\s\/>])/i', $value)) {
+            return $value;
+        }
+
+        $mail = new PHPMailer();
+        $mail->CharSet = PHPMailer::CHARSET_UTF8;
+        // Keep the href before html2text() drops the link markup.
+        $value = preg_replace_callback(
+            '~<a\b(?=[\s>])((?:"[^"]*"|\x27[^\x27]*\x27|[^>"\x27])*)>(.*?)</a\s*>~is',
+            static function (array $link): string {
+                if (!preg_match('~(?:^|\s)href\s*=\s*(?:"([^"]*)"|\x27([^\x27]*)\x27|([^\s>"\x27]+))~i', $link[1], $href, PREG_UNMATCHED_AS_NULL)) {
+                    return $link[2];
+                }
+                $url = $href[1] ?? $href[2] ?? $href[3];
+                return $link[2] . ($url === '' ? '' : ' (' . $url . ')');
+            },
+            $value
+        );
+
+        return $mail->html2text(preg_replace('~<br\s*/?>~i', "\n", $value));
+    }
+
+    public static function renderEditor(array $translation, int $template_id, int $language_id): array
+    {
+        $template = self::getEmailTemplateTranslations([$template_id])[$template_id][$language_id] ?? [];
+        $rendered = self::renderTranslation($translation, $template);
+        $rendered['template_is_empty'] = $template_id > 0 && !self::hasContent($template);
+        return $rendered;
+    }
+
+    private static function sendTranslated(array $email, $to, array $variables, string $from, string $from_name, bool $display_error, ?int $language_id, $user_id): bool
+    {
+        $languages = self::getLanguages(true);
+        $pairs = self::getTranslationPairs($email, $languages);
+        $recipients = is_array($to) && !isset($to['mail']) ? $to : [$to];
+        $groups = [];
+        $errors = [];
+        foreach ($recipients as $recipient) {
+            $address = is_array($recipient) ? ($recipient['mail'] ?? '') : $recipient;
+            if (!is_string($address) || !Email::isValid($address)) {
+                $errors[] = lang('invalid_email_recipient');
+                break;
+            }
+        }
+
+        if (!$errors) {
+            foreach ($recipients as $recipient) {
+                $address = is_array($recipient) ? $recipient['mail'] : $recipient;
+                $preferred = $language_id === null ? Language::getProfileLanguage($user_id, $address) : null;
+                $candidates = $language_id === null ? self::orderedLanguageIds($languages, $preferred) : [$language_id];
+                $resolved = array_intersect($candidates, array_keys($pairs));
+                if (!$resolved) {
+                    $errors[] = lang('email_translation_unavailable');
+                    continue;
+                }
+                $groups[reset($resolved)][] = $recipient;
+            }
+        }
+
+        foreach ($groups as $id => $group) {
+            $message = self::renderTranslation($pairs[$id][0], $pairs[$id][1], $variables);
+            $result = self::send($message['object'], $message['content'], count($group) === 1 ? $group[0] : $group,
+                $from, $from_name, $message['content_txt']);
+            if ($result !== true) {
+                $errors[] = $result;
+                continue;
+            }
+
+            $body = trim($message['content']) !== '' ? $message['content'] : $message['content_txt'];
+            foreach ($group as $recipient) {
+                self::saveEmailHisto($email['id_email'], $user_id, $recipient['mail'] ?? $recipient, $message['object'], $body);
+            }
+        }
+
+        foreach (array_unique($errors) as $message) {
+            if ($display_error) {
+                e(lang('error_mail', [$message]));
+            } else {
+                DiscordLog::getInstance()->error(lang('error_mail', [$message]));
+            }
+        }
+        return !$errors;
+    }
+
     /**
      * @throws Exception
      */
     public static function formatAndValidateTemplateFields(array $fields)
     {
-        $supports_plain_text = self::supportsPlainText();
-        if (!$supports_plain_text) {
-            unset($fields['content_txt']);
-        }
         //check code unique
-        $existing_code = self::getOneTemplate([
-            'code'                  => $fields['code'] ?: false,
-            'not_id_email_template' => ($fields['id_email_template'] ?: 0),
+        $existing_code = isset($fields['code']) ? self::getOneTemplate([
+            'code'                  => ($fields['code'] ?? false),
+            'not_id_email_template' => (($fields['id_email_template'] ?? 0)),
+            'exact_code'            => true,
             'disabled'              => false
-        ]);
-        if (!empty($existing_code) && empty($fields['id_email_template'])) {
+        ]) : null;
+        if (!empty($existing_code) && isset($fields['code'])) {
             e(lang('code_already_exist', [
                 $fields['code']
             ]));
             return false;
-        }
-        if ($supports_plain_text && (isset($fields['content']) || isset($fields['content_txt']))) {
-            $contents = [
-                'email_content_html' => $fields['content'] ?? '',
-                'email_content_txt'  => $fields['content_txt'] ?? ''
-            ];
-            $has_content = false;
-            foreach ($contents as $label => $content) {
-                if (trim($content) === '') {
-                    continue;
-                }
-                $has_content = true;
-                if (stripos($content, '{{email_content}}') === false) {
-                    e(lang('email_content_variable_required', [lang($label), '{{email_content}}']));
-                    return false;
-                }
-            }
-            if (!$has_content) {
-                e(lang('email_content_required'));
-                return false;
-            }
         }
         foreach ($fields as $field => &$value) {
             $value = mysql_clean($value);
@@ -99,14 +547,11 @@ class EmailTemplate
                     $value = (bool)$value;
                     break;
                 case 'content':
-                    if (!$supports_plain_text && stripos($value, '{{email_content}}') === false) {
+                    if (stripos($value, '{{email_content}}') === false) {
                         e(lang('empty_email_content'));
                         return false;
                     }
                     $value = '\'' . mysql_clean($value) . '\'';
-                    break;
-                case 'content_txt':
-                    $value = '\'' . $value . '\'';
                     break;
                 case 'code':
                     if (empty($value)) {
@@ -128,35 +573,24 @@ class EmailTemplate
      */
     public static function formatAndValidateEmailFields(array $fields)
     {
-        if (!self::supportsPlainText()) {
-            unset($fields['content_txt']);
-        }
         //check code unique
-        $existing_code = self::getOneEmail([
-            'code'         => $fields['code'] ?: '',
-            'not_id_email' => ($fields['id_email'] ?: 0),
+        $existing_code = isset($fields['code']) ? self::getOneEmail([
+            'code'         => ($fields['code'] ?? false),
+            'not_id_email' => (($fields['id_email'] ?? 0)),
+            'exact_code'   => true,
             'disabled'     => false
-        ]);
-        if (!empty($existing_code) && empty($fields['id_email'])) {
+        ]) : null;
+        if (!empty($existing_code) && isset($fields['code'])) {
             e(lang('code_already_exist', [
                 $fields['code']
             ]));
             return false;
         }
-        $existing_template = self::getOneTemplate([
-            'id_email_template' => $fields['id_email_template'],
-        ]);
-        if (empty($existing_template)) {
+        if (isset($fields['id_email_template']) && !self::getOneTemplate(['id_email_template' => $fields['id_email_template']])) {
             e(lang('template_dont_exist'));
             return false;
         }
-//        $extracted_titles_variables = self::getVariablesFromEmail($fields, 'title');
-//        $extracted_content_variables = self::getVariablesFromEmail($fields, 'email');
         foreach ($fields as $field => &$value) {
-            if ($field === 'content_txt') {
-                $value = "'" . mysql_clean($value) . "'";
-                continue;
-            }
             $value = mysql_clean($value);
             switch ($field) {
                 case 'is_deletable':
@@ -182,21 +616,6 @@ class EmailTemplate
         return $fields;
     }
 
-    public static function supportsPlainText(): bool
-    {
-        return Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999');
-    }
-
-    private static function updateContentFields(): void
-    {
-        if (self::supportsPlainText()) {
-            self::$fields['content_txt'] = 'content_txt';
-            self::$fieldsEmail['content_txt'] = 'content_txt';
-        } else {
-            unset(self::$fields['content_txt'], self::$fieldsEmail['content_txt']);
-        }
-    }
-
     /**
      * @param array $email_template
      * @return bool|mysqli_result
@@ -211,8 +630,7 @@ class EmailTemplate
         if ($email_template === false) {
             return false;
         }
-        self::updateContentFields();
-        foreach (self::$fields as $field) {
+        foreach (self::templateFields() as $field) {
             if ($field == 'id_email_template') {
                 continue;
             }
@@ -240,8 +658,7 @@ class EmailTemplate
         if ($email === false) {
             return false;
         }
-        self::updateContentFields();
-        foreach (self::$fieldsEmail as $field) {
+        foreach (self::emailFields() as $field) {
             if ($field == 'id_email') {
                 continue;
             }
@@ -266,8 +683,7 @@ class EmailTemplate
         if ($email_template === false) {
             return false;
         }
-        self::updateContentFields();
-        foreach (self::$fields as $field) {
+        foreach (self::templateFields() as $field) {
             if( in_array($field, ['id_email_template', 'is_deletable']) ){
                 continue;
             }
@@ -290,8 +706,7 @@ class EmailTemplate
         if ($email === false) {
             return false;
         }
-        self::updateContentFields();
-        foreach (self::$fieldsEmail as $field) {
+        foreach (self::emailFields() as $field) {
             if( in_array($field, ['id_email', 'is_deletable']) ){
                 continue;
             }
@@ -308,10 +723,9 @@ class EmailTemplate
      */
     private static function getAllTemplateFields(): array
     {
-        self::updateContentFields();
         return array_map(function ($field) {
             return self::$tableName . '.' . $field;
-        }, self::$fields);
+        }, self::templateFields());
     }
 
     /**
@@ -319,10 +733,9 @@ class EmailTemplate
      */
     private static function getAllEmailFields(): array
     {
-        self::updateContentFields();
         return array_map(function ($field) {
             return self::$tableNameEmail . '.' . $field;
-        }, self::$fieldsEmail);
+        }, self::emailFields());
 
     }
 
@@ -339,7 +752,7 @@ class EmailTemplate
         $param_id_email_template = $params['id_email_template'] ?? false;
         $param_not_id_email_template = $params['not_id_email_template'] ?? false;
         $param_code = $params['code'] ?? false;
-        $param_disabled = $params['disabled'];
+        $param_disabled = $params['disabled'] ?? null;
         $param_has_histo = $params['has_histo'] ?? false;
         $param_show_disabled = $params['show_disabled'] ?? false;
         $param_is_default = $params['is_default'] ?? null;
@@ -360,7 +773,9 @@ class EmailTemplate
         }
 
         if ($param_code !== false) {
-            $conditions[] = ' ' . self::$tableName . '.code LIKE \'%' . mysql_clean($param_code) . '%\'';
+            $conditions[] = ' ' . self::$tableName . (!empty($params['exact_code'])
+                ? '.code = \'' . mysql_clean($param_code) . '\''
+                : '.code LIKE \'%' . mysql_clean($param_code) . '%\'');
         }
         if ($param_disabled !== null) {
             $conditions[] = ' ' . self::$tableName . '.disabled = ' . ($param_disabled ? 'true' : 'false');
@@ -396,7 +811,7 @@ class EmailTemplate
 
         $result = Clipbucket_db::getInstance()->_select($sql);
         if ($param_first_only) {
-            return $result[0];
+            return $result[0] ?? null;
         }
         if ($param_count) {
             return $result[0]['count'];
@@ -437,7 +852,7 @@ class EmailTemplate
         $param_id_email = $params['id_email'] ?? false;
         $param_not_id_email = $params['not_id_email'] ?? false;
         $param_code = $params['code'] ?? false;
-        $param_disabled = $params['disabled'];
+        $param_disabled = $params['disabled'] ?? null;
         $param_has_histo = $params['has_histo'] ?? false;
         $param_get_template_content = $params['get_template_content'] ?? false;
 
@@ -455,7 +870,9 @@ class EmailTemplate
         }
 
         if ($param_code !== false) {
-            $conditions[] = ' ' . self::$tableNameEmail . '.code LIKE \'%' . mysql_clean($param_code) . '%\'';
+            $conditions[] = ' ' . self::$tableNameEmail . (!empty($params['exact_code'])
+                ? '.code = \'' . mysql_clean($param_code) . '\''
+                : '.code LIKE \'%' . mysql_clean($param_code) . '%\'');
         }
         if ($param_disabled !== null) {
             $conditions[] = ' ' . self::$tableNameEmail . '.disabled = ' . ($param_disabled ? 'true' : 'false');
@@ -464,11 +881,8 @@ class EmailTemplate
             $select = self::getAllEmailFields();
             $select[] = self::$tableName . '.code as template_code';
             $group[] = self::$tableNameEmail . '.id_email';
-            if ($param_get_template_content) {
+            if ($param_get_template_content && !self::translationsEnabled()) {
                 $select[] = self::$tableName . '.content as template_content';
-                if (self::supportsPlainText()) {
-                    $select[] = self::$tableName . '.content_txt as template_content_txt';
-                }
             }
         } else {
             $select[] = 'COUNT(DISTINCT ' . self::$tableNameEmail . '.id_email) AS count';
@@ -492,7 +906,7 @@ class EmailTemplate
 
         $result = Clipbucket_db::getInstance()->_select($sql);
         if ($param_first_only) {
-            return $result[0];
+            return $result[0] ?? null;
         }
         if ($param_count) {
             return $result[0]['count'];
@@ -535,6 +949,19 @@ class EmailTemplate
 
         $total_pages = count_pages($total_rows, config('admin_pages'));
         pages::getInstance()->paginate($total_pages, $page);
+        if (self::translationsEnabled()) {
+            $languages = self::getLanguages();
+            $id_field = $type === 'email' ? 'id_email' : 'id_email_template';
+            $ids = array_column($list, $id_field);
+            $translations = $type === 'email' ? self::getEmailTranslations($ids) : self::getEmailTemplateTranslations($ids);
+            foreach ($list as &$row) {
+                $saved = $translations[$row[$id_field]] ?? [];
+                $row['translation_languages'] = array_intersect_key($languages, $saved);
+                if ($type === 'email') {
+                    $row['title'] = self::getEditorFallback($saved, $languages)['title'] ?? '';
+                }
+            }
+        }
         assign($variable, $list);
         if (!empty($_POST['search'])) {
             assign('search', $_POST['search']);
@@ -578,6 +1005,10 @@ class EmailTemplate
             e(lang('template_dont_exist'));
             return false;
         }
+        if (self::translationsEnabled() && ($template['is_default'] || !$template['is_deletable'] || $template['has_email'])) {
+            e(lang('error'));
+            return false;
+        }
         if ($template['has_histo']) {
             self::updateEmailTemplate([
                 'id_email_template' => $id_email_template,
@@ -602,6 +1033,10 @@ class EmailTemplate
         ]);
         if (empty($email)) {
             e(lang('template_dont_exist'));
+            return false;
+        }
+        if (self::translationsEnabled() && !$email['is_deletable']) {
+            e(lang('error'));
             return false;
         }
         if ($email['has_histo']) {
@@ -656,10 +1091,9 @@ class EmailTemplate
     /**
      * @param string $string
      * @param array $variables
-     * @param bool $plain_text
      * @return string
      */
-    public static function fillVariable(string $string, array $variables, bool $plain_text = false): string
+    public static function fillVariable(string $string, array $variables): string
     {
         foreach ($variables as $key => $variable) {
             if (empty($variable)) {
@@ -669,35 +1103,11 @@ class EmailTemplate
         $variables = array_merge(self::getGlobalVariablesArray(), $variables);
         foreach ($variables as $name => $value) {
             if( $name != 'email_content' ){
-                $value = $plain_text ? self::getPlainTextVariable((string)$value) : display_clean($value);
+                $value = display_clean($value);
             }
             $string = str_replace('{{' . $name . '}}', $value, $string);
         }
         return $string;
-    }
-
-    private static function getPlainTextVariable(string $value): string
-    {
-        if (!preg_match('/<\/?(?:a|b|blockquote|br|code|div|em|h[1-6]|hr|i|img|li|ol|p|pre|small|span|strong|table|td|tr|u|ul)\b(?=[\s\/>])/i', $value)) {
-            return $value;
-        }
-
-        $mail = new PHPMailer();
-        $mail->CharSet = PHPMailer::CHARSET_UTF8;
-        // Keep the href before html2text() drops the link markup.
-        $value = preg_replace_callback(
-            '~<a\b(?=[\s>])((?:"[^"]*"|\x27[^\x27]*\x27|[^>"\x27])*)>(.*?)</a\s*>~is',
-            static function (array $link): string {
-                if (!preg_match('~(?:^|\s)href\s*=\s*(?:"([^"]*)"|\x27([^\x27]*)\x27|([^\s>"\x27]+))~i', $link[1], $href, PREG_UNMATCHED_AS_NULL)) {
-                    return $link[2];
-                }
-                $url = $href[1] ?? $href[2] ?? $href[3];
-                return $link[2] . ($url === '' ? '' : ' (' . $url . ')');
-            },
-            $value
-        );
-
-        return $mail->html2text(preg_replace('~<br\s*/?>~i', "\n", $value));
     }
 
     /**
@@ -706,12 +1116,12 @@ class EmailTemplate
      * @param array|string $to
      * @param string $sender_email
      * @param string $sender_name
-     * @param string $content_txt
+     * @param string|null $content_txt
      * @return array|string|string[]|true
      * @throws \PHPMailer\PHPMailer\Exception
      * @throws Exception
      */
-    public static function send(string $subject, string $content, $to, $sender_email = '', $sender_name = '', string $content_txt = '')
+    public static function send(string $subject, string $content, $to, $sender_email = '', $sender_name = '', ?string $content_txt = null)
     {
         if( config('disable_email') == 'yes' ){
             return true;
@@ -725,7 +1135,7 @@ class EmailTemplate
         if (empty(trim($sender_name))) {
             $sender_name = config('email_sender_name');
             if (empty($sender_name)) {
-                $sender_email = 'no-reply';
+                $sender_name = 'no-reply';
             }
         }
         $mail = new class extends PHPMailer {
@@ -744,7 +1154,7 @@ class EmailTemplate
 
         $mail->Subject = $subject;
         $has_html = trim($content) !== '';
-        $has_text = trim($content_txt) !== '';
+        $has_text = trim($content_txt ?? '') !== '';
         if ($has_html) {
             $mail->msgHTML($content, '', $has_text ? static fn(): string => $content_txt : false);
         } else {
@@ -773,9 +1183,9 @@ class EmailTemplate
             ]
         ];
 
-        if (is_array($to) && empty($to['name'])) {
+        if (is_array($to) && !isset($to['mail'])) {
             foreach ($to as $email) {
-                if (Email::isValid($email)) {
+                if (Email::isValid(is_array($email) ? ($email['mail'] ?? '') : $email)) {
                     self::addAddressAndNameIfExist($mail, $email);
                 } else {
                     return lang('invalid_email_recipient');
@@ -809,7 +1219,7 @@ class EmailTemplate
     private static function addAddressAndNameIfExist(PHPMailer &$mail, $to): void
     {
         if (is_array($to)) {
-            $mail->addAddress($to['mail'], $to['name']);
+            $mail->addAddress($to['mail'], $to['name'] ?? '');
         } else {
             $mail->addAddress($to);
         }
@@ -874,29 +1284,19 @@ class EmailTemplate
         return self::fillVariable(trim(stripcslashes($content)), $variables);
     }
 
-    public static function renderEmailContent(string $template, string $body, array $variables = [], bool $plain_text = false): string
-    {
-        unset($variables['email_content']);
-        $body = self::fillVariable($body, $variables, $plain_text);
-        if (trim($template) === '') {
-            return $body;
-        }
-
-        $template = self::fillVariable($template, $variables, $plain_text);
-        return str_ireplace('{{email_content}}', $body, $template);
-    }
-
     /**
      * @throws Exception
      */
-    public static function getRenderedEmail(int $id_email_template, $content, bool $plain_text = false): string
+    public static function getRenderedEmail(int $id_email_template, $content): string
     {
-        $template = self::getOneTemplate(['id_email_template' => $id_email_template]);
-        $template_content = stripcslashes($template['content'] ?? '');
-        if ($plain_text && self::supportsPlainText()) {
-            $template_content = $template['content_txt'] ?? '';
+        if (self::translationsEnabled()) {
+            $id_language = (int)Language::getDefaultLanguage()['language_id'];
+            return self::renderEditor(['content' => (string)$content], $id_email_template, $id_language)['content'];
         }
-        return self::renderEmailContent($template_content, (string)$content, [], $plain_text);
+        $template_content = self::getOneTemplate(['id_email_template' => $id_email_template])['content'];
+        $email_content =self::getRenderedContent($content);
+
+        return self::getRenderedContent($template_content, ['email_content'=> $email_content]);
     }
 
     /**
@@ -910,18 +1310,21 @@ class EmailTemplate
      * @throws \PHPMailer\PHPMailer\Exception
      * @throws Exception
      */
-    public static function sendMail($code_email, $to, $variables = [], $from = '', $from_name = '', $display_error = false): bool
+    public static function sendMail($code_email, $to, $variables = [], $from = '', $from_name = '', $display_error = false, ?int $language_id = null, ?int $id_email = null): bool
     {
         if (empty($to)) {
             e(lang('missing_recipient'));
             return false;
         }
-        $email = self::getOneEmail([
+        $translated = self::translationsEnabled();
+        $email = self::getOneEmail($id_email !== null && $translated ? ['id_email' => $id_email] : [
             'code'                 => $code_email,
+            'exact_code'           => $translated,
             'get_template_content' => true
         ]);
         if (empty($email)) {
             e(lang('unknown_email'));
+            return false;
         }
         if (is_numeric($to)) {
             //if $to = userid => get email + username
@@ -942,30 +1345,29 @@ class EmailTemplate
             }
         }
 
-        $title = self::fillVariable($email['title'], $variables);
-        $content = self::renderEmailContent(
-            stripcslashes($email['template_content'] ?? ''),
-            stripcslashes($email['content'] ?? ''),
-            $variables
-        );
-        $content_txt = '';
-        if (self::supportsPlainText()) {
-            $content_txt = self::renderEmailContent($email['template_content_txt'] ?? '', $email['content_txt'] ?? '', $variables, true);
+        if ($translated) {
+            return self::sendTranslated($email, $to, $variables, $from, $from_name, $display_error, $language_id, $user['userid'] ?? null);
         }
 
-        $history_content = trim($content) !== '' ? $content : $content_txt;
+        //put variable on email
+        $title = self::fillVariable($email['title'], $variables);
+        $email_content = self::getRenderedContent($email['content'], $variables);
+        $variables['email_content'] = $email_content;
+
+        //put email on template
+        $content = self::getRenderedContent($email['template_content'], $variables);
         //send emails
         if (is_array($to) && !isset($to['mail'])) {
-            $result = self::send($title, $content, $to, $from, $from_name, $content_txt);
+            $result = self::send($title, $content, $to, $from, $from_name);
             if ($result === true) {
                 foreach ($to as $email_address) {
-                    self::saveEmailHisto($email['id_email'], null, $email_address, $title, $history_content);
+                    self::saveEmailHisto($email['id_email'], null, $email_address, $title, $content);
                 }
             }
         } else {
-            $result = self::send($title, $content, $to, $from, $from_name, $content_txt);
+            $result = self::send($title, $content, $to, $from, $from_name);
             if ($result === true) {
-                self::saveEmailHisto($email['id_email'], $user['userid'] ?? null, $to['mail'] ?? $to, $title, $history_content);
+                self::saveEmailHisto($email['id_email'], $user['userid'] ?? null, $to['mail'] ?? $to, $title, $content);
             }
         }
         if ($result !== true) {

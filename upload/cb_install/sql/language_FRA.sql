@@ -3249,13 +3249,23 @@ INSERT INTO `{tbl_prefix}languages_translations` (`id_language_key`, `translatio
 VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE `language_key` = 'page_content'), 'Contenu de la page', @language_id);
 INSERT INTO `{tbl_prefix}languages_translations` (`id_language_key`, `translation`, `language_id`)
 VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE `language_key` = 'help_drag_and_drop'), 'Attraper et relâcher la ligne pour changer l''ordre d''affichage', @language_id);
+INSERT INTO `{tbl_prefix}languages_translations` (id_language_key, translation, language_id)
+VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'email_translation_requires_field'), 'La traduction pour %s doit contenir au moins un champ.', @language_id);
+INSERT INTO `{tbl_prefix}languages_translations` (id_language_key, translation, language_id)
+VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'email_translation_unavailable'), 'Aucune traduction commune à cet e-mail et à son modèle n’est disponible.', @language_id);
+INSERT INTO `{tbl_prefix}languages_translations` (id_language_key, translation, language_id)
+VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'email_language_in_use'), 'Cette langue est encore référencée et ne peut pas être supprimée.', @language_id);
+INSERT INTO `{tbl_prefix}languages_translations` (id_language_key, translation, language_id)
+VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'email_txt_fallback'), 'Si la version texte est vide, elle est générée à partir du HTML disponible.', @language_id);
+INSERT INTO `{tbl_prefix}languages_translations` (id_language_key, translation, language_id)
+VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'email_template_requires_content_variable'), 'Chaque format renseigné du modèle doit contenir {{email_content}}.', @language_id);
+INSERT INTO `{tbl_prefix}languages_translations` (id_language_key, translation, language_id)
+VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'email_add_translation'), 'Ajouter une nouvelle traduction', @language_id);
+INSERT INTO `{tbl_prefix}languages_translations` (id_language_key, translation, language_id)
+VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'email_template_translation_empty'), 'Le modèle de cet e-mail est vide dans cette langue.', @language_id);
+INSERT INTO `{tbl_prefix}languages_translations` (`id_language_key`, `translation`, `language_id`)
+VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE `language_key` = 'email_tester_language_unavailable'), 'Traduction non disponible', @language_id);
 INSERT INTO `{tbl_prefix}languages_translations` (`id_language_key`, `translation`, `language_id`)
 VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE `language_key` = 'email_content_html'), 'Contenu HTML', @language_id);
 INSERT INTO `{tbl_prefix}languages_translations` (`id_language_key`, `translation`, `language_id`)
 VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE `language_key` = 'email_content_txt'), 'Contenu texte brut', @language_id);
-INSERT INTO `{tbl_prefix}languages_translations` (`id_language_key`, `translation`, `language_id`)
-VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE `language_key` = 'email_content_txt_hint'), 'Si aucun contenu texte brut n’est fourni pour l’e-mail, ClipBucket le génère automatiquement à l’envoi à partir du HTML.', @language_id);
-INSERT INTO `{tbl_prefix}languages_translations` (`id_language_key`, `translation`, `language_id`)
-VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE `language_key` = 'email_content_required'), 'Renseignez le contenu HTML ou le contenu texte brut.', @language_id);
-INSERT INTO `{tbl_prefix}languages_translations` (`id_language_key`, `translation`, `language_id`)
-VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE `language_key` = 'email_content_variable_required'), 'Le champ « %s » doit contenir la variable %s.', @language_id);
