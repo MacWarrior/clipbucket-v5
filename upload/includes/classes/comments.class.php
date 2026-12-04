@@ -33,6 +33,7 @@ class Comments extends Objects
             $video_constraint = Video::getInstance()->getGenericConstraints();
             if ($video_constraint) {
                 $conditions[] = $video_constraint;
+                $left_join .= ' LEFT JOIN ' . cb_sql_table('video_users') . ' ON video_users.videoid = video.videoid ';
             }
         }
         if ((!$param_type || $param_type == 'p') && Comments::isPhotoCommentEnabled()) {
