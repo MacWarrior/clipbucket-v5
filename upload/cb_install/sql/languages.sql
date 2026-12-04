@@ -1997,3 +1997,11 @@ VALUES ('noted_x'),
        ('video_audio_track_list_management'),
        ('confirm_delete_audio_track'),
        ('confirm_delete');
+
+INSERT INTO `{tbl_prefix}languages_keys` (`language_key`)
+VALUES ('theater_mode'),
+       ('exit_theater_mode'),
+       ('option_remember_theater_mode'),
+       ('cookie_theater_mode'),
+       ('cookie_description_theater_mode'),
+       ('option_enable_theater_mode');

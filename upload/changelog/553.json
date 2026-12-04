@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"247",
+  "revision":"248",
   "status":"stable",
   "detail":[
     {
@@ -238,6 +238,7 @@
       "description": [
         "Implement fullscreen toggle through double click"
         ,"Implement multilangue with MP4 files"
+        ,"Implement theater mod"
       ]
     },
     {

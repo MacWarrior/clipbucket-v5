@@ -210,6 +210,8 @@ if (isset($_POST['update'])) {
         , 'enable_all_categ_for_collection'
         , 'enable_all_categ_for_channel'
         , 'audio_api_notification'
+        , 'enable_theater_mode'
+        , 'remember_theater_mode'
     ];
 
     $config_booleans_to_refactor = [
@@ -513,6 +515,8 @@ if (isset($_POST['update'])) {
         , 'enable_all_categ_for_collection'
         , 'enable_all_categ_for_channel'
         , 'audio_api_notification'
+        , 'enable_theater_mode'
+        , 'remember_theater_mode'
     ];
 
     //Numeric Array
@@ -585,7 +589,7 @@ if (isset($_POST['update'])) {
 
     $has_missing_config = false;
     foreach ($rows as $field) {
-        $value = ($_POST[$field]);
+        $value = $_POST[$field] ?? null;
         if (in_array($field, $num_array)) {
             if ($field == 'min_age_reg' && ($value > 99 || $value < 0 || !is_numeric($value))) {
                 e(lang('error_age_restriction_save'));

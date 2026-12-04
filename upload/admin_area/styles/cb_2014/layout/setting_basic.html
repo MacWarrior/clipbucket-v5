@@ -2937,6 +2937,16 @@
                                 </div>
                             </div>
                             <hr/>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label for="enable_theater_mode" title="{lang('option_enable_theater_mode')}">{lang('option_enable_theater_mode')}</label>
+                                </div>
+                                <div class="col-md-2">
+                                    <input value="yes" name="enable_theater_mode" id="enable_theater_mode" {if $row.enable_theater_mode == 'yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
+                            </div>
+                            <hr/>
                         </div>
                         <div class="col-md-6">
                             <div class="row">
@@ -2994,6 +3004,17 @@
                                             {/foreach}
                                         {/foreach}
                                     </select>
+                                </div>
+                            </div>
+                            <hr/>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label for="remember_theater_mode" title="{lang('option_remember_theater_mode')}">{lang('option_remember_theater_mode')}</label>
+                                </div>
+                                <div class="col-md-2">
+                                    <input value="yes" name="remember_theater_mode" id="remember_theater_mode" {if $row.remember_theater_mode == 'yes'}checked{/if} {if config('enable_theater_mode')!='yes'}disabled="disabled"{/if}type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                    <input type="hidden" name="remember_theater_mode" id="remember_theater_mode_hidden" value="{$row.remember_theater_mode}" {if config('enable_theater_mode')=='yes'}disabled="disabled"{/if}/>
                                 </div>
                             </div>
                             <hr/>
