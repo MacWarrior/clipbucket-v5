@@ -1,5 +1,5 @@
 {if Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '329') && !empty($video.aspect_ratio)}
-    {assign var=aspect_ratio value=" style='aspect-ratio:"|cat:$video.aspect_ratio|cat:";max-height:90vh;'"}
+    {assign var=aspect_ratio value=" style='aspect-ratio:"|cat:$video.aspect_ratio|cat:";max-height:90vh;--theater-player-ratio:"|cat:$video.aspect_ratio|cat:";'"}
 {else}
     {assign var=aspect_ratio value=''}
 {/if}
@@ -15,7 +15,12 @@
         </span>
     {/if}
     <div id="cb_player" class="cb_player no_select"{$aspect_ratio}>
-        {show_player vdetails=$video}
+        {* Another theme can pass theater_mode as its desktop media query and style .theater-mode on a [data-theater-layout] ancestor. *}
+        {if THIS_PAGE === 'watch_video' || THIS_PAGE === 'progress_video'}
+            {show_player vdetails=$video theater_mode='(min-width: 992px)'}
+        {else}
+            {show_player vdetails=$video}
+        {/if}
     </div>
 {else}
     <div id="cb_player" class="clearfix cb_player"{$aspect_ratio}>

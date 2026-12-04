@@ -352,7 +352,9 @@ INSERT INTO `{tbl_prefix}config` (`configid`, `name`, `value`, `description_key`
     (NULL, 'enable_all_categ_for_channel', 'yes', 'settings_description_enable_all_categ_for_channel'),
     (NULL, 'enable_collection_poster', 'no', 'settings_description_enable_collection_poster'),
     (NULL, 'enable_collection_backdrop', 'no', 'settings_description_enable_collection_backdrop'),
-    (NULL, 'audio_api_notification', 'no', 'settings_description_audio_api_notification');
+    (NULL, 'audio_api_notification', 'no', 'settings_description_audio_api_notification'),
+    (NULL, 'enable_theater_mode', 'yes', 'settings_description_enable_theater_mode'),
+    (NULL, 'remember_theater_mode', 'no', 'settings_description_remember_theater_mode');
 
 INSERT INTO `{tbl_prefix}video_resolution` (`title`, `ratio`, `enabled`, `width`, `height`, `video_bitrate`) VALUES
 	('240p', '16/9', 1, 426, 240, 240000),

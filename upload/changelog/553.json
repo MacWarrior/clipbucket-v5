@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"247",
+  "revision":"250",
   "status":"stable",
   "detail":[
     {
@@ -73,6 +73,7 @@
         ,"Fix SEO URLs"
         ,"Fix categories creation display"
         ,"Fix settings display"
+        ,"Fix collection management display"
       ]
     },
     {
@@ -145,6 +146,7 @@
         ,"Fix personnal messages notification emails"
         ,"Fix possible empty login"
         ,"Fix possible collection order display issue"
+        ,"Fix SQL error on comments"
       ]
     },
     {
@@ -238,6 +240,7 @@
       "description": [
         "Implement fullscreen toggle through double click"
         ,"Implement multilangue with MP4 files"
+        ,"Implement theater mod"
       ]
     },
     {

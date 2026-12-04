@@ -375,6 +375,8 @@ class MWIP extends \Migration
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_vrate\' WHERE `name` = \'vrate\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_smtp_secure\' WHERE `name` = \'smtp_secure\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_audio_api_notification\' WHERE `name` = \'audio_api_notification\';');
+        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_enable_theater_mode\' WHERE `name` = \'enable_theater_mode\';');
+        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_remember_theater_mode\' WHERE `name` = \'remember_theater_mode\';');
 
         self::deleteTranslation('option_photo_ratio');
         self::deleteTranslation('option_photo_ratio_help');
@@ -2358,6 +2360,14 @@ class MWIP extends \Migration
         self::generateTranslation('settings_description_audio_api_notification', [
             'fr' => 'Affiche la notification qui indique que l\'API audio n\'est pas chargée',
             'en' => 'Display audio API not loaded notification'
+        ]);
+        self::generateTranslation('settings_description_enable_theater_mode', [
+            'fr' => 'Activer le mode cinéma',
+            'en' => 'Enable theater mode'
+        ]);
+        self::generateTranslation('settings_description_remember_theater_mode', [
+            'fr' => 'Se souvenir du mode cinéma (nécessite d\'accepter le cookie correspondant)',
+            'en' => 'Remember theater mode (need to accept the matching cookie)'
         ]);
     }
 }

@@ -153,6 +153,7 @@ $(document).ready(function () {
         , 'enable_photo_categories_as_submenu' : 'enable_all_categ_for_photo'
         , 'enable_collection_categories_as_submenu' : 'enable_all_categ_for_collection'
         , 'enable_channel_categories_as_submenu' : 'enable_all_categ_for_channel'
+        , 'enable_theater_mode' : 'remember_theater_mode'
 
     }, function (index, value) {
 
@@ -696,3 +697,4 @@ function initSettingsSearch() {
 }
 
 $(initSettingsSearch);
+
