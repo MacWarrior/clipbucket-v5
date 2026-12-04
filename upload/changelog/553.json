@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"245",
+  "revision":"249",
   "status":"stable",
   "detail":[
     {
@@ -35,6 +35,7 @@
         ,"Update mass upload cache usage"
         ,"Update page management UX/UI"
         ,"Update secure SMTP settings"
+        ,"Update video preview display"
         ,"Add links to flagged tags"
         ,"Hide poster & backdrop tabs when empty on video edition page"
         ,"Only show template editor menu while in dev mode"
@@ -99,6 +100,7 @@
         ,"Update collection management"
         ,"Update TMDB search interface"
         ,"Update video upload form"
+        ,"Update video preview display"
         ,"Add signup date of birth calendar icon"
         ,"Add video rating display on search results page"
         ,"Add redirect to new collections after creation"
@@ -143,6 +145,7 @@
         ,"Fix personnal messages notification emails"
         ,"Fix possible empty login"
         ,"Fix possible collection order display issue"
+        ,"Fix SQL error on comments"
       ]
     },
     {
@@ -235,6 +238,8 @@
       "title": "Player",
       "description": [
         "Implement fullscreen toggle through double click"
+        ,"Implement multilangue with MP4 files"
+        ,"Implement theater mod"
       ]
     },
     {

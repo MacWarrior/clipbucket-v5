@@ -293,4 +293,7 @@ html.dark {
     #updateVideoInfo .formSection h4{
         border-radius: var(--border-radius);
     }
+    .panel-heading>.panel-title{
+        color: var(--color-02) !important;
+    }
 }
