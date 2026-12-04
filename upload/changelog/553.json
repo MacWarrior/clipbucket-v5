@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"242",
+  "revision":"248",
   "status":"stable",
   "detail":[
     {
@@ -35,6 +35,7 @@
         ,"Update mass upload cache usage"
         ,"Update page management UX/UI"
         ,"Update secure SMTP settings"
+        ,"Update video preview display"
         ,"Add links to flagged tags"
         ,"Hide poster & backdrop tabs when empty on video edition page"
         ,"Only show template editor menu while in dev mode"
@@ -71,6 +72,7 @@
         ,"Fix possible SQL error on user edition page"
         ,"Fix SEO URLs"
         ,"Fix categories creation display"
+        ,"Fix settings display"
       ]
     },
     {
@@ -98,6 +100,7 @@
         ,"Update collection management"
         ,"Update TMDB search interface"
         ,"Update video upload form"
+        ,"Update video preview display"
         ,"Add signup date of birth calendar icon"
         ,"Add video rating display on search results page"
         ,"Add redirect to new collections after creation"
@@ -141,6 +144,7 @@
         ,"Fix submit on multi video upload (<i>#907</i>)"
         ,"Fix personnal messages notification emails"
         ,"Fix possible empty login"
+        ,"Fix possible collection order display issue"
       ]
     },
     {
@@ -233,6 +237,8 @@
       "title": "Player",
       "description": [
         "Implement fullscreen toggle through double click"
+        ,"Implement multilangue with MP4 files"
+        ,"Implement theater mod"
       ]
     },
     {
@@ -257,6 +263,7 @@
         ,"Fix possible XSS injection (Thanks @sy460129, @leediay153 & @KoseceMehmet !)"
         ,"Fix possible SSRF (Thanks @Takumi142857 !)"
         ,"Fix possible IDOR (Thanks @iys8, @de3erve-hunter, @Bnyt7, @Mr-In4inci3le, @sy460129, @QwesiRED & @kats1123 !) (<i>#922</i>)"
+        ,"Update password reset email security (Thanks @p-w !)"
       ]
     }
   ]
