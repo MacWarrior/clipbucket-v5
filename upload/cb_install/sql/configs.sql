@@ -371,7 +371,7 @@ INSERT INTO `{tbl_prefix}config` (`configid`, `name`, `value`) VALUES
     (NULL, 'enable_collection_poster', 'no'),
     (NULL, 'enable_collection_backdrop', 'no'),
     (NULL, 'audio_api_notification', 'no'),
-    (NULL, 'remember_theater_mode', 'no'),
+    (NULL, 'enable_theater_mode', 'yes'),
     (NULL, 'remember_theater_mode', 'no');
 
 INSERT INTO `{tbl_prefix}video_resolution` (`title`, `ratio`, `enabled`, `width`, `height`, `video_bitrate`) VALUES
