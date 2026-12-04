@@ -209,6 +209,7 @@ if (isset($_POST['update'])) {
         , 'enable_all_categ_for_photo'
         , 'enable_all_categ_for_collection'
         , 'enable_all_categ_for_channel'
+        , 'audio_api_notification'
         , 'enable_theater_mode'
         , 'remember_theater_mode'
     ];
@@ -513,6 +514,7 @@ if (isset($_POST['update'])) {
         , 'enable_all_categ_for_photo'
         , 'enable_all_categ_for_collection'
         , 'enable_all_categ_for_channel'
+        , 'audio_api_notification'
         , 'enable_theater_mode'
         , 'remember_theater_mode'
     ];

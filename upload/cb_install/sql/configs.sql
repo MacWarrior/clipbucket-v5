@@ -370,6 +370,7 @@ INSERT INTO `{tbl_prefix}config` (`configid`, `name`, `value`) VALUES
     (NULL, 'enable_all_categ_for_channel', 'yes'),
     (NULL, 'enable_collection_poster', 'no'),
     (NULL, 'enable_collection_backdrop', 'no'),
+    (NULL, 'audio_api_notification', 'no'),
     (NULL, 'remember_theater_mode', 'no'),
     (NULL, 'remember_theater_mode', 'no');
 
