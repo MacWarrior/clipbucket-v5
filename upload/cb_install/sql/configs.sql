@@ -6,6 +6,7 @@ INSERT INTO `{tbl_prefix}config` (`configid`, `name`, `value`, allow_stat)
     (NULL, 'smtp_user', '', FALSE),
     (NULL, 'smtp_pass', '', FALSE),
     (NULL, 'smtp_port', '', FALSE),
+    (NULL, 'smtp_secure', '', FALSE),
     (NULL, 'proxy_url', '',FALSE),
     (NULL, 'proxy_port', '',FALSE),
     (NULL, 'proxy_username', '',FALSE),
@@ -368,7 +369,10 @@ INSERT INTO `{tbl_prefix}config` (`configid`, `name`, `value`) VALUES
     (NULL, 'enable_all_categ_for_collection', 'yes'),
     (NULL, 'enable_all_categ_for_channel', 'yes'),
     (NULL, 'enable_collection_poster', 'no'),
-    (NULL, 'enable_collection_backdrop', 'no');
+    (NULL, 'enable_collection_backdrop', 'no'),
+    (NULL, 'audio_api_notification', 'no'),
+    (NULL, 'enable_theater_mode', 'yes'),
+    (NULL, 'remember_theater_mode', 'no');
 
 INSERT INTO `{tbl_prefix}video_resolution` (`title`, `ratio`, `enabled`, `width`, `height`, `video_bitrate`) VALUES
 	('240p', '16/9', 1, 426, 240, 240000),
