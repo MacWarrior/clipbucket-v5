@@ -25,6 +25,18 @@ class MWIP extends \Migration
         self::deleteConfig('users_items_subscriptions');
         self::deleteConfig('videos_items_ufav_page');
         self::deleteConfig('users_items_contacts_channel');
+        self::deleteConfig('hide_uploader_name');
+        self::deleteConfig('default_site_lang');
+        self::deleteConfig('player_width');
+        self::deleteConfig('player_height');
+        self::deleteConfig('enable_favorite_icon_video');
+        self::deleteConfig('load_embed_form');
+        self::deleteConfig('load_link_video_form');
+        self::deleteConfig('groups_section');
+        self::deleteConfig('homeSection');
+        self::deleteConfig('signupSection');
+        self::deleteConfig('uploadSection');
+        self::deleteConfig('comment_per_page');
 
         // Stable configuration names; never overwrite administrator values.
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_activation\' WHERE `name` = \'activation\';');
@@ -56,7 +68,7 @@ class MWIP extends \Migration
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_censored_words\' WHERE `name` = \'censored_words\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_channel_rating\' WHERE `name` = \'channel_rating\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_channel_video_style\' WHERE `name` = \'channel_video_style\';');
-        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_channelssection\' WHERE `name` = \'channelsSection\';');
+        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_channels_section\' WHERE `name` = \'channelsSection\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_channels_list_per_page\' WHERE `name` = \'channels_list_per_page\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_chromecast\' WHERE `name` = \'chromecast\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_chromecast_fix\' WHERE `name` = \'chromecast_fix\';');
@@ -72,7 +84,7 @@ class MWIP extends \Migration
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_collection_photos_top_collections\' WHERE `name` = \'collection_photos_top_collections\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_collection_rating\' WHERE `name` = \'collection_rating\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_collection_search_result\' WHERE `name` = \'collection_search_result\';');
-        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_collectionssection\' WHERE `name` = \'collectionsSection\';');
+        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_collections_section\' WHERE `name` = \'collectionsSection\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_collections_enable_fullwidth\' WHERE `name` = \'collections_enable_fullwidth\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_comment_rating\' WHERE `name` = \'comment_rating\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_comments_captcha\' WHERE `name` = \'comments_captcha\';');
@@ -208,7 +220,7 @@ class MWIP extends \Migration
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_extract_subtitles\' WHERE `name` = \'extract_subtitles\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_favicon_name\' WHERE `name` = \'favicon_name\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_featured_video_style\' WHERE `name` = \'featured_video_style\';');
-        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_feedssection\' WHERE `name` = \'feedsSection\';');
+        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_feeds_section\' WHERE `name` = \'feedsSection\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_ffmpegpath\' WHERE `name` = \'ffmpegpath\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_ffprobe_path\' WHERE `name` = \'ffprobe_path\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_force_8bits\' WHERE `name` = \'force_8bits\';');
@@ -276,7 +288,7 @@ class MWIP extends \Migration
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_photo_thumb_width\' WHERE `name` = \'photo_thumb_width\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_photo_thumbs_format\' WHERE `name` = \'photo_thumbs_format\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_photo_user_favorites\' WHERE `name` = \'photo_user_favorites\';');
-        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_photossection\' WHERE `name` = \'photosSection\';');
+        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_photos_section\' WHERE `name` = \'photosSection\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_photos_enable_fullwidth\' WHERE `name` = \'photos_enable_fullwidth\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_php_path\' WHERE `name` = \'php_path\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_pick_geo_country\' WHERE `name` = \'pick_geo_country\';');
@@ -288,7 +300,7 @@ class MWIP extends \Migration
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_player_logo_url\' WHERE `name` = \'player_logo_url\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_player_subtitles\' WHERE `name` = \'player_subtitles\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_player_thumbnails\' WHERE `name` = \'player_thumbnails\';');
-        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_playlistssection\' WHERE `name` = \'playlistsSection\';');
+        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_playlists_section\' WHERE `name` = \'playlistsSection\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_popup_video\' WHERE `name` = \'popup_video\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_proxy_auth\' WHERE `name` = \'proxy_auth\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_proxy_enable\' WHERE `name` = \'proxy_enable\';');
@@ -352,7 +364,7 @@ class MWIP extends \Migration
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_video_round_views\' WHERE `name` = \'video_round_views\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_video_thumbs_format\' WHERE `name` = \'video_thumbs_format\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_video_thumbs_preview_count\' WHERE `name` = \'video_thumbs_preview_count\';');
-        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_videossection\' WHERE `name` = \'videosSection\';');
+        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_videos_section\' WHERE `name` = \'videosSection\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_videos_enable_fullwidth\' WHERE `name` = \'videos_enable_fullwidth\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_videos_item_channel_page\' WHERE `name` = \'videos_item_channel_page\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_videos_items_hme_page\' WHERE `name` = \'videos_items_hme_page\';');
@@ -361,6 +373,8 @@ class MWIP extends \Migration
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_videos_list_per_page\' WHERE `name` = \'videos_list_per_page\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_videos_video_style\' WHERE `name` = \'videos_video_style\';');
         self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_vrate\' WHERE `name` = \'vrate\';');
+        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_smtp_secure\' WHERE `name` = \'smtp_secure\';');
+        self::query('UPDATE `{tbl_prefix}config` SET `description_key` = \'settings_description_audio_api_notification\' WHERE `name` = \'audio_api_notification\';');
 
         self::deleteTranslation('option_photo_ratio');
         self::deleteTranslation('option_photo_ratio_help');
@@ -481,7 +495,7 @@ class MWIP extends \Migration
             'fr' => 'Choisit la présentation des vignettes pour les vidéos des chaînes.',
             'en' => 'Chooses the card layout for channel videos.'
         ]);
-        self::generateTranslation('settings_description_channelssection', [
+        self::generateTranslation('settings_description_channels_section', [
             'fr' => 'Active la section des chaînes sur le site.',
             'en' => 'Enables the channels section on the website.'
         ]);
@@ -545,7 +559,7 @@ class MWIP extends \Migration
             'fr' => 'Limite le nombre de collections par page de recherche.',
             'en' => 'Limits the number of collections per search page.'
         ]);
-        self::generateTranslation('settings_description_collectionssection', [
+        self::generateTranslation('settings_description_collections_section', [
             'fr' => 'Active la section des collections sur le site.',
             'en' => 'Enables the collections section on the website.'
         ]);
@@ -1105,7 +1119,7 @@ class MWIP extends \Migration
             'fr' => 'Choisit la présentation des vignettes pour les vidéos mises en avant de l’accueil.',
             'en' => 'Chooses the card layout for featured homepage videos.'
         ]);
-        self::generateTranslation('settings_description_feedssection', [
+        self::generateTranslation('settings_description_feeds_section', [
             'fr' => 'Affiche le fil d’activité d’un utilisateur sur sa chaîne lorsque le réglage est activé.',
             'en' => 'Shows a user\'s activity feed on their channel when enabled.'
         ]);
@@ -1377,7 +1391,7 @@ class MWIP extends \Migration
             'fr' => 'Limite le nombre de photos favorites affichées par page dans la gestion des photos.',
             'en' => 'Limits the number of favorite photos shown per page in photo management.'
         ]);
-        self::generateTranslation('settings_description_photossection', [
+        self::generateTranslation('settings_description_photos_section', [
             'fr' => 'Active la section des photos sur le site.',
             'en' => 'Enables the photos section on the website.'
         ]);
@@ -1425,7 +1439,7 @@ class MWIP extends \Migration
             'fr' => 'Affiche les aperçus sur la barre de progression du lecteur.',
             'en' => 'Displays thumbnail previews on the player progress bar.'
         ]);
-        self::generateTranslation('settings_description_playlistssection', [
+        self::generateTranslation('settings_description_playlists_section', [
             'fr' => 'Active les listes de lecture vidéo.',
             'en' => 'Enables video playlists.'
         ]);
@@ -1709,7 +1723,7 @@ class MWIP extends \Migration
             'fr' => 'Limite le nombre de miniatures utilisées pour l\'aperçu au survol.',
             'en' => 'Limits the number of thumbnails used in hover previews.'
         ]);
-        self::generateTranslation('settings_description_videossection', [
+        self::generateTranslation('settings_description_videos_section', [
             'fr' => 'Active la section des vidéos sur le site.',
             'en' => 'Enables the videos section on the website.'
         ]);
@@ -1785,19 +1799,19 @@ class MWIP extends \Migration
             'fr' => 'Activer les flux RSS',
             'en' => 'Enable RSS feeds'
         ]);
-        self::generateTranslation('settings_title_videossection', [
+        self::generateTranslation('settings_title_videos_section', [
             'fr' => 'Activer les vidéos',
             'en' => 'Enable Videos'
         ]);
-        self::generateTranslation('settings_title_photossection', [
+        self::generateTranslation('settings_title_photos_section', [
             'fr' => 'Activer les photos',
             'en' => 'Enable Photos'
         ]);
-        self::generateTranslation('settings_title_collectionssection', [
+        self::generateTranslation('settings_title_collections_section', [
             'fr' => 'Activer les collections',
             'en' => 'Enable Collections'
         ]);
-        self::generateTranslation('settings_title_channelssection', [
+        self::generateTranslation('settings_title_channels_section', [
             'fr' => 'Activer les chaînes',
             'en' => 'Enable Channels'
         ]);
@@ -1805,7 +1819,7 @@ class MWIP extends \Migration
             'fr' => 'Activer la publicité',
             'en' => 'Enable advertisement'
         ]);
-        self::generateTranslation('settings_title_feedssection', [
+        self::generateTranslation('settings_title_feeds_section', [
             'fr' => 'Activer le fil d\'activité',
             'en' => 'Enable feeds'
         ]);
@@ -2336,6 +2350,14 @@ class MWIP extends \Migration
         self::generateTranslation('settings_show_descriptions', [
             'fr' => 'Afficher les descriptions',
             'en' => 'Show descriptions'
+        ]);
+        self::generateTranslation('settings_description_smtp_secure', [
+            'fr' => 'Type de connexion sécurisée',
+            'en' => 'Secure connection type'
+        ]);
+        self::generateTranslation('settings_description_audio_api_notification', [
+            'fr' => 'Affiche la notification qui indique que l\'API audio n\'est pas chargée',
+            'en' => 'Display audio API not loaded notification'
         ]);
     }
 }
