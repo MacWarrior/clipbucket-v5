@@ -99,7 +99,10 @@ assign('subtitle_list', $subtitle_list);
 $audio_track_list = VideoAudioTrack::getAudioTracks($data['videoid']);
 assign('audio_track_list', $audio_track_list);
 $min_suffixe = System::isInDev() ? '' : '.min';
-
+if (VideoTranslations::isEnabled()) {
+    assign('video_translation_languages', VideoTranslations::getFormLanguages($data, error() ? $_POST : null));
+    ClipBucket::getInstance()->addAdminJS(['video_translations' . $min_suffixe . '.js' => 'global']);
+}
 if( config('enable_video_embed_players') == 'yes' ){
     $list_icons = SocialNetworks::getInstance()->getAllIcons();
     assign('list_icons', $list_icons);
