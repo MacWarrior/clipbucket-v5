@@ -133,7 +133,6 @@
                 "audioTrackButton", //Pistes audio
                 "PictureInPictureToggle", // PictureInPicture
                 "FullscreenToggle", // Plein écran
-                {if config('chromecast')=='yes' && Network::is_ssl()}"ChromeCastButton",{/if}
             ]
         },
         userActions: {
@@ -141,6 +140,12 @@
             doubleClick: doubleClickHandler
         }
     };
+
+    {if config('chromecast') == 'yes' && Network::is_ssl()}
+    if (window.chrome && window.navigator.presentation) {
+        cb_player_setup.controlBar.children.push('ChromeCastButton');
+    }
+    {/if}
 
     {if $theater_mode_enabled}
     function initTheaterMode(player) {
