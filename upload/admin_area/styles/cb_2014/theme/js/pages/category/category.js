@@ -167,10 +167,6 @@ function initListenerList() {
 }
 
 $(function () {
-    if (category_id !== '') {
-        addOrEdit(category_id);
-        $('#hideshow').hide();
-    }
     $('#hideshow').on('click', function () {
         addOrEdit();
     });
