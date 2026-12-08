@@ -139,7 +139,6 @@ if (isset($_POST['update'])) {
         'thumb_background_color',
         'subtitle_format',
         'store_guest_session',
-        'photo_ratio',
         'photo_lar_width',
         'photo_crop',
         'photo_thumb_width',
@@ -373,5 +372,6 @@ ClipBucket::getInstance()->addAdminCSS([
     'tagit.ui-zendesk' . $min_suffixe . '.css' => 'admin'
 ]);
 assign('available_tags_photo_types', Photo::getAllowedUploadTypes());
+assign('settings_search_descriptions', myquery::getInstance()->getSettingsSearchDescriptions());
 template_files('setting_advanced.html');
 display_it();
