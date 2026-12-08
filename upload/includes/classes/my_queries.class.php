@@ -60,7 +60,7 @@ class myquery
      */
     public function getSettingsSearchDescriptions(): array
     {
-        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999')) {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '251')) {
             return [];
         }
 

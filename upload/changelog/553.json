@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"250",
+  "revision":"251",
   "status":"stable",
   "detail":[
     {
@@ -24,6 +24,7 @@
         ,"Implement many action logs"
         ,"Implement pages translation"
         ,"Implement languages flags selection"
+        ,"Implement setting search engine"
         ,"Update advanced settings display"
         ,"Update video & photos thumbs regeneration tools"
         ,"Update video allowed extensions display"
