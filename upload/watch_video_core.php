@@ -16,7 +16,7 @@ if(is_numeric($vkey)){
 
 $vdo = Video::getInstance()->getOne([$search => $vkey]);
 if (!empty($vdo) && (($vdo['broadcast'] == 'public' || $vdo['active'] == 'yes') && !User::getInstance()->hasPermission('view_video') )) {
-    SessionMessageHandler::add_message('video_not_exist_or_cant_access', 'w', cblink(['name' => 'signin']));
+    SessionMessageHandler::add_message(lang('video_not_exist_or_cant_access'), 'w', cblink(['name' => 'signin']));
 }
 if( !video_playable($vdo) ) {
     addErrorHandlerMessagesToSessionMessageHandler('all', User::getInstance()->getDefaultHomepageFromUserLevel());
@@ -123,6 +123,12 @@ ClipBucket::getInstance()->addCSS([
     ,'tagit.ui-zendesk' . $min_suffixe . '.css' => 'admin'
     ,'readonly_tag' . $min_suffixe . '.css'     => 'admin'
 ]);
+
+if (THIS_PAGE === 'watch_video' && ClipBucket::getInstance()->template === 'cb_28') {
+    ClipBucket::getInstance()->addCSS([
+        'watch-video-theater' . $min_suffixe . '.css' => 'admin'
+    ]);
+}
 
 if( config('enable_comments_video') == 'yes' ) {
     ClipBucket::getInstance()->addJS(['pages/add_comment/add_comment' . $min_suffixe . '.js' => 'admin']);

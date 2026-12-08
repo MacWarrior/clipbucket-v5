@@ -162,7 +162,7 @@ function search(targetPage) {
         },
         error: function (xhr, status) {
             if (status !== 'abort') {
-                console.error(xhr);
+                showError(xhr);
             }
         },
         complete: function () {

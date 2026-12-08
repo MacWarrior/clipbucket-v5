@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"235",
+  "revision":"251",
   "status":"stable",
   "detail":[
     {
@@ -24,6 +24,7 @@
         ,"Implement many action logs"
         ,"Implement pages translation"
         ,"Implement languages flags selection"
+        ,"Implement setting search engine"
         ,"Update advanced settings display"
         ,"Update video & photos thumbs regeneration tools"
         ,"Update video allowed extensions display"
@@ -34,6 +35,8 @@
         ,"Update Manage videos & manage pages actions display"
         ,"Update mass upload cache usage"
         ,"Update page management UX/UI"
+        ,"Update secure SMTP settings"
+        ,"Update video preview display"
         ,"Add links to flagged tags"
         ,"Hide poster & backdrop tabs when empty on video edition page"
         ,"Only show template editor menu while in dev mode"
@@ -69,6 +72,9 @@
         ,"Fix collection items link"
         ,"Fix possible SQL error on user edition page"
         ,"Fix SEO URLs"
+        ,"Fix categories creation display"
+        ,"Fix settings display"
+        ,"Fix collection management display"
       ]
     },
     {
@@ -96,6 +102,7 @@
         ,"Update collection management"
         ,"Update TMDB search interface"
         ,"Update video upload form"
+        ,"Update video preview display"
         ,"Add signup date of birth calendar icon"
         ,"Add video rating display on search results page"
         ,"Add redirect to new collections after creation"
@@ -130,7 +137,6 @@
         ,"Fix popular videos thumb display"
         ,"Fix wrong max file size error message"
         ,"Fix age restriction display on mobile"
-        ,"Fix possible XSS injection"
         ,"Fix missing CSS file"
         ,"Fix password reset form (<i>#895</i>)"
         ,"Fix error message on unauthorized video access (<i>#904</i>)"
@@ -139,6 +145,9 @@
         ,"Fix empty collection error"
         ,"Fix submit on multi video upload (<i>#907</i>)"
         ,"Fix personnal messages notification emails"
+        ,"Fix possible empty login"
+        ,"Fix possible collection order display issue"
+        ,"Fix SQL error on comments"
       ]
     },
     {
@@ -165,7 +174,6 @@
         ,"Fix thumbs deletion"
         ,"Fix possible duplicate configs"
         ,"Fix Readme"
-        ,"Fix docker image (<i>#781</i>, <i>#782</i>)"
         ,"Fix possible issue with failed redis connection"
         ,"Fix changelog"
         ,"Fix possible memory overflow while in dev mode"
@@ -191,6 +199,7 @@
         ,"Fix syntax error"
         ,"Fix SQL duplicate key error"
         ,"Fix possible thumbs migration issues"
+        ,"Fix docker images (<i>#781</i>, <i>#782</i>)"
       ]
     },
     {
@@ -218,6 +227,7 @@
       "description": [
         "Translate hardcoded texts"
         ,"Fix possible not-updated translations"
+        ,"Fix missing translation"
       ]
     },
     {
@@ -230,6 +240,8 @@
       "title": "Player",
       "description": [
         "Implement fullscreen toggle through double click"
+        ,"Implement multilangue with MP4 files"
+        ,"Implement theater mod"
       ]
     },
     {
@@ -251,9 +263,10 @@
       "description": [
         "Fix possible RCE (Thanks @Takumi142857, @drkim-dev, @QwesiRED, @m0x41nos & @Bnyt7 !)"
         ,"Fix possible SQL injection (Thanks @drkim-dev, @FutureBuildingEN, @Bnyt7, @de3erve-hunter, @QwesiRED, @manus-use & @leediay153 !)"
-        ,"Fix possible XSS injection (Thanks @sy460129 & @leediay153 !)"
+        ,"Fix possible XSS injection (Thanks @sy460129, @leediay153 & @KoseceMehmet !)"
         ,"Fix possible SSRF (Thanks @Takumi142857 !)"
-        ,"Fix possible IDOR (Thanks @iys8, @de3erve-hunter, @Bnyt7, @Mr-In4inci3le, @sy460129 & @QwesiRED !) (<i>#922</i>)"
+        ,"Fix possible IDOR (Thanks @iys8, @de3erve-hunter, @Bnyt7, @Mr-In4inci3le, @sy460129, @QwesiRED & @kats1123 !) (<i>#922</i>)"
+        ,"Update password reset email security (Thanks @p-w !)"
       ]
     }
   ]

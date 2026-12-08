@@ -209,6 +209,9 @@ if (isset($_POST['update'])) {
         , 'enable_all_categ_for_photo'
         , 'enable_all_categ_for_collection'
         , 'enable_all_categ_for_channel'
+        , 'audio_api_notification'
+        , 'enable_theater_mode'
+        , 'remember_theater_mode'
     ];
 
     $config_booleans_to_refactor = [
@@ -305,12 +308,9 @@ if (isset($_POST['update'])) {
         ,'picture_upload'
         ,'photosSection'
         ,'photo_main_list'
-        ,'photo_home_tabs'
         ,'photo_search_result'
         ,'photo_channel_page'
-        ,'photo_user_photos'
         ,'photo_user_favorites'
-        ,'photo_other_limit'
 
         ,'site_title'
         ,'site_slogan'
@@ -345,15 +345,13 @@ if (isset($_POST['update'])) {
         ,'enable_global_age_restriction'
         ,'enable_sitemap'
 
-        ,'users_items_subscriptions'
-        ,'users_items_contacts_channel'
+        ,'channel_popular_users'
         ,'users_items_search_page'
 
         ,'vid_cat_height'
         ,'vid_cat_width'
         ,'videosSection'
         ,'videos_items_hme_page'
-        ,'videos_items_ufav_page'
         ,'videos_items_uvid_page'
         ,'videos_items_search_page'
         ,'videos_item_channel_page'
@@ -511,6 +509,9 @@ if (isset($_POST['update'])) {
         , 'enable_all_categ_for_photo'
         , 'enable_all_categ_for_collection'
         , 'enable_all_categ_for_channel'
+        , 'audio_api_notification'
+        , 'enable_theater_mode'
+        , 'remember_theater_mode'
     ];
 
     //Numeric Array
@@ -522,12 +523,10 @@ if (isset($_POST['update'])) {
         ,'min_video_title'
         ,'min_video_desc'
 
-        ,'users_items_subscriptions'
-        ,'users_items_contacts_channel'
+        ,'channel_popular_users'
         ,'users_items_search_page'
 
         ,'videos_items_hme_page'
-        ,'videos_items_ufav_page'
         ,'videos_items_uvid_page'
         ,'videos_items_search_page'
         ,'videos_item_channel_page'
@@ -536,12 +535,9 @@ if (isset($_POST['update'])) {
         ,'tmdb_mature_content_age'
 
         ,'photo_main_list'
-        ,'photo_home_tabs'
         ,'photo_search_result'
         ,'photo_channel_page'
-        ,'photo_user_photos'
         ,'photo_user_favorites'
-        ,'photo_other_limit'
 
         ,'collection_per_page'
         ,'collection_search_result'
@@ -577,13 +573,12 @@ if (isset($_POST['update'])) {
         ,'vid_cat_height'
         ,'max_comment_chr'
         ,'tmdb_search'
-        ,'photo_other_limit'
         ,'comments_per_page'
     ];
 
     $has_missing_config = false;
     foreach ($rows as $field) {
-        $value = ($_POST[$field]);
+        $value = $_POST[$field] ?? null;
         if (in_array($field, $num_array)) {
             if ($field == 'min_age_reg' && ($value > 99 || $value < 0 || !is_numeric($value))) {
                 e(lang('error_age_restriction_save'));
@@ -688,5 +683,6 @@ ClipBucket::getInstance()->addAdminJS([
     'jquery-ui-1.13.2.min.js'             => 'global'
     ,'pages/main/main'.$min_suffixe.'.js' => 'admin'
 ]);
+assign('settings_search_descriptions', myquery::getInstance()->getSettingsSearchDescriptions());
 template_files('setting_basic.html');
 display_it();

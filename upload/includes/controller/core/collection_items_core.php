@@ -53,7 +53,8 @@ if ($response['success']) {
         $total = $object->getAll($params);
         $total_pages = (int)count_pages($total, $limit);
         pages::getInstance()->paginate($total_pages, $page, 'javascript:void(0);', 'data-page="#page#"');
-        assign('items', $results ?? []);
+        $existing = array_column(Collection::getInstance()->getItems(['collection_id' => $collection_id]) ?: [], $id_field);
+        assign('items', $results);
         assign('ids_to_check_progress', $ids_to_check_progress);
         $response['ids_to_check_progress']=$ids_to_check_progress;
         $response['template'] = getTemplate('blocks/collection_items_results.html');
