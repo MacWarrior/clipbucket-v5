@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"251",
+  "revision":"252",
   "status":"stable",
   "detail":[
     {
@@ -25,6 +25,7 @@
         ,"Implement pages translation"
         ,"Implement languages flags selection"
         ,"Implement setting search engine"
+        ,"Implement videos addition directly from collections"
         ,"Update advanced settings display"
         ,"Update video & photos thumbs regeneration tools"
         ,"Update video allowed extensions display"
@@ -98,6 +99,7 @@
         ,"Implement custom thumbnails upload before the end of video conversion"
         ,"Implement collection custom thumbnails, backdrop & posters"
         ,"Implement featured collections display options"
+        ,"Implement videos addition directly from collections"
         ,"Update media rating"
         ,"Update collection management"
         ,"Update TMDB search interface"

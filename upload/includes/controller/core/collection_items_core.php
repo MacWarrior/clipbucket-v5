@@ -1,7 +1,7 @@
 <?php
 
 $response['success'] = true;
-
+User::getInstance()->hasPermissionAjax('collection_moderation');
 $collection_id = (int)$_POST['collection_id'];
 $collection = $collection_id ? Collection::getInstance()->getOne([
     'collection_id'         => $collection_id,
@@ -40,8 +40,10 @@ if ($response['success']) {
         $params = ['search' => trim($_POST['query'] ?? '')];
         $params['limit'] = create_query_limit($page, $limit);
         $results = $object->getAll($params);
+        $existing = array_column(Collection::getInstance()->getItems(['collection_id' => $collection_id]) ?: [], $id_field);
         $ids_to_check_progress = [];
-        foreach ($results as $video) {
+        foreach ($results as $key => $video) {
+            $results[$key]['exists'] = in_array($video[$id_field], $existing);
             if (in_array($video['status'], ['Processing', 'Waiting'])) {
                 $ids_to_check_progress[] = $video['videoid'];
             }
