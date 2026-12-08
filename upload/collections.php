@@ -12,16 +12,22 @@ User::getInstance()->hasPermissionOrRedirect('view_collections');
 pages::getInstance()->page_redir();
 
 $child_ids = false;
-if ($_GET['cat'] && is_numeric($_GET['cat'])) {
-    $child_ids = Category::getInstance()->getChildren($_GET['cat'], true);
-    $child_ids[] = mysql_clean($_GET['cat']);
+$category_id = $_GET['cat'] ?? null;
+if (is_numeric($category_id)) {
+    $child_ids = Category::getInstance()->getChildren($category_id, true);
+    $child_ids[] = (int)$category_id;
 }
 
-$page = mysql_clean($_GET['page']);
+$page = mysql_clean($_GET['page'] ?? 1);
 $get_limit = create_query_limit($page, config('collection_per_page'));
-$sort_label = SortType::getSortLabelById($_GET['sort']) ?? '';
-$params = Collection::getInstance()->getFilterParams($sort_label, []);
-$params = Collection::getInstance()->getFilterParams($_GET['time'] ?? '', $params);
+$sort_list = Collection::getInstance()->getSortList();
+$sort_id = Category::resolveSortId('collection', $sort_list, $category_id, $_GET['sort'] ?? null);
+$params = Collection::getInstance()->getFilterParams($sort_list[$sort_id] ?? '', []);
+$time_list = time_links();
+$time = $_GET['time'] ?? '';
+if (is_string($time) && isset($time_list[$time])) {
+    $params = Collection::getInstance()->getFilterParams($time, $params);
+}
 $params['limit'] = $get_limit;
 $params['with_items'] = true;
 $params['with_sub_items'] = true;
@@ -32,22 +38,20 @@ if( $child_ids ){
 $collections = Collection::getInstance()->getAll($params);
 assign('collections', $collections);
 
-$params = [
+assign('top_collections', Collection::getInstance()->getAll([
     'limit'             => config('collection_home_top_collections')
     ,'order'            => 'COUNT(CASE WHEN collections.type = \'videos\' THEN video.videoid ELSE photos.photo_id END) DESC'
     ,'with_items'       => true
     ,'with_sub_items'   => true
     ,'count_items_only' => true
-];
-
-assign('top_collections', Collection::getInstance()->getAll($params));
+]));
 
 if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '299')) {
-    assign('sort_list', display_sort_lang_array(Collection::getInstance()->getSortList()));
+    assign('sort_list', display_sort_lang_array($sort_list));
     assign('default_sort', SortType::getDefaultByType('collections'));
-    assign('sort_link', $_GET['sort']??0);
+    assign('sort_link', $sort_id);
 }
-assign('time_list', time_links());
+assign('time_list', $time_list);
 
 if( empty($collections) ){
     $count = 0;

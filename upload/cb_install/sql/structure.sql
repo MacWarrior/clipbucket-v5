@@ -944,6 +944,7 @@ CREATE TABLE IF NOT EXISTS `{tbl_prefix}categories`
     `date_added`       DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `category_thumb`   MEDIUMTEXT        NULL,
     `is_default`       BOOLEAN           DEFAULT NULL,
+    `default_sort_id`  INT               NULL DEFAULT NULL,
     UNIQUE KEY (`category_name`,`id_category_type`),
     UNIQUE KEY (`is_default`, `id_category_type`)
 ) ENGINE = InnoDB
@@ -1227,6 +1228,9 @@ CREATE TABLE IF NOT EXISTS `{tbl_prefix}sorts`
 
 ALTER TABLE `{tbl_prefix}collections`
     ADD CONSTRAINT `sort_type_ibfk_1` FOREIGN KEY (`sort_type`) REFERENCES `{tbl_prefix}sorts` (`id`) ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+ALTER TABLE `{tbl_prefix}categories`
+    ADD CONSTRAINT `categories_default_sort_id_ibfk_1` FOREIGN KEY (`default_sort_id`) REFERENCES `{tbl_prefix}sorts` (`id`) ON DELETE SET NULL;
 
 CREATE TABLE IF NOT EXISTS `{tbl_prefix}video_users`
 (

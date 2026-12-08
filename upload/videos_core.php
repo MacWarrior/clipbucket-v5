@@ -23,16 +23,22 @@ if (config('enable_public_video_page') != 'yes' && PARENT_PAGE == 'videos_public
 }
 
 $child_ids = false;
-if ($_GET['cat'] && is_numeric($_GET['cat'])) {
-    $child_ids = Category::getInstance()->getChildren($_GET['cat'], true);
-    $child_ids[] = mysql_clean($_GET['cat']);
+$category_id = $_GET['cat'] ?? null;
+if (is_numeric($category_id)) {
+    $child_ids = Category::getInstance()->getChildren($category_id, true);
+    $child_ids[] = (int)$category_id;
 }
 
-$page = mysql_clean($_GET['page']);
+$page = mysql_clean($_GET['page'] ?? 1);
 $get_limit = create_query_limit($page, config('videos_list_per_page'));
-$sort_label = SortType::getSortLabelById($_GET['sort']) ?? '';
-$params = Video::getInstance()->getFilterParams($sort_label, []);
-$params = Video::getInstance()->getFilterParams($_GET['time'] ?? '', $params);
+$sort_list = Video::getInstance()->getSortList();
+$sort_id = Category::resolveSortId('video', $sort_list, $category_id, $_GET['sort'] ?? null);
+$params = Video::getInstance()->getFilterParams($sort_list[$sort_id] ?? '', []);
+$time_list = time_links();
+$time = $_GET['time'] ?? '';
+if (is_string($time) && isset($time_list[$time])) {
+    $params = Video::getInstance()->getFilterParams($time, $params);
+}
 $params['limit'] = $get_limit;
 if ($child_ids) {
     $params['category'] = $child_ids;
@@ -53,10 +59,10 @@ assign('type_link', 'videos' . (!empty($params['public']) ? '_public' : ''));
 $videos = Video::getInstance()->getAll($params);
 assign('videos', $videos);
 
-assign('sort_list', display_sort_lang_array(Video::getInstance()->getSortList()));
-assign('sort_link', $_GET['sort'] ?? 0);
+assign('sort_list', display_sort_lang_array($sort_list));
+assign('sort_link', $sort_id);
 assign('default_sort', SortType::getDefaultByType('videos'));
-assign('time_list', time_links());
+assign('time_list', $time_list);
 
 if (empty($videos)) {
     $count = 0;

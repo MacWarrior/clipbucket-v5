@@ -45,8 +45,21 @@ if( !Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '323') ){
         Category::getInstance()->makeDefault('video', $_GET['make_default']);
     }
     if (!empty($_POST) && empty($_POST['update_order'])) {
+        $valid_sort = true;
+        if (Category::supportsDefaultSort() && isset($_POST['default_sort_id']) && $_POST['default_sort_id'] !== '') {
+            $sort_id = $_POST['default_sort_id'];
+            $sort_type = $type;
+            if (!empty($_POST['category_id'])) {
+                $category = Category::getInstance()->getById((int)$_POST['category_id']);
+                $sort_type = $category ? Category::getInstance()->getTypeNamesByIds($category['id_category_type']) : '';
+            }
+            $valid_sort = is_string($sort_id) && isset(Category::getSortList($sort_type)[$sort_id]);
+        }
+
         //@TODO rework check vals
-        if (empty($_POST['category_name'])) {
+        if (!$valid_sort) {
+            e(lang('invalid_params'));
+        } elseif (empty($_POST['category_name'])) {
             e(lang('add_cat_no_name_err'));
         } elseif (!empty(Category::getInstance()->getAll([
                 'category_type' => Category::getInstance()->getIdsCategoriesType($type),
@@ -77,7 +90,7 @@ if( !Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '323') ){
             }
         }
 
-        if (!empty($_FILES['category_thumb']['tmp_name'])) {
+        if (!empty($id_category) && !empty($_FILES['category_thumb']['tmp_name'])) {
             Category::getInstance()->add_category_thumb($id_category, $_FILES['category_thumb']);
         }
     }

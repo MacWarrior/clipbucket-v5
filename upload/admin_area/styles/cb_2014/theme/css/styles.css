@@ -1509,40 +1509,25 @@ a:has(img.selected) {
 .category-list-header,
 .category-row {
     align-items: flex-start;
-    display: flex;
+    display: grid;
     gap: 10px;
+    grid-template-columns: minmax(0, 25%) minmax(0, 1fr) minmax(64px, 8%) minmax(64px, 16%);
 }
 
 .category-list-header {
     font-weight: bold;
-    padding: 0 10px 8px;
+    padding: 0 11px 8px;
 }
 
-.category-name {
-    box-sizing: border-box;
-    flex: 0 0 25%;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    white-space: normal;
-}
-
-li:has(.category-name){
-    margin-left: calc(var(--category-level, 0) * 35px);
-}
-
+.category-name,
 .category-description {
-    flex: 1 1 auto;
     min-width: 0;
     overflow-wrap: anywhere;
     white-space: normal;
 }
 
-.category-default {
-    flex: 0 0 8%;
-}
-
-.category-actions {
-    flex: 0 0 16%;
+.category-row > .category-name {
+    padding-left: min(50%, calc(var(--category-level, 0) * 35px));
 }
 
 .category-drag-placeholder {

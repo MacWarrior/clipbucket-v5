@@ -2050,26 +2050,24 @@ function sort_link($data, $mode, $type): string
 
     //default value
     $time = $_GET['time'] ?? null;
-    $page = (int)$_GET['page'] ?? '1';
+    $page = (int)($_GET['page'] ?? 0);
     $sort = 0;
-    if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '299')) {
-        $sort = SortType::getDefaultByType($type)['id'];
-    }
-    if (config($config_enable_category) != 'yes') {
-        $cat ='';
-    } else {
-        $cat = $_GET['cat'] ?? 'all';
-    }
-    if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '299')) {
-        $allowed_sort = SortType::getSortTypes($type);
-        if (in_array($_GET['sort'], array_keys($allowed_sort))) {
-            $sort = $_GET['sort'];
-        }
-    } elseif(isset($_GET['sort'])) {
-        $sort = htmlspecialchars($_GET['sort']);
-    }
-    if (!is_numeric($cat) && $cat != 'all') {
+    $cat = config($config_enable_category) == 'yes' ? ($_GET['cat'] ?? 'all') : '';
+    if (!is_numeric($cat) && $cat !== 'all') {
         $cat = 'all';
+    }
+    $category_default_sort = Category::supportsDefaultSort();
+    if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '299')) {
+        $sort_type = $type === 'videos_public' ? 'videos' : $type;
+        $allowed_sort = SortType::getSortTypes($sort_type);
+        $requested_sort = $_GET['sort'] ?? null;
+        if ((is_string($requested_sort) || is_int($requested_sort)) && isset($allowed_sort[$requested_sort])) {
+            $sort = (int)$requested_sort;
+        } elseif (!$category_default_sort || !is_numeric($cat)) {
+            $sort = SortType::getDefaultByType($sort_type)['id'] ?? 0;
+        }
+    } elseif (isset($_GET['sort']) && is_string($_GET['sort'])) {
+        $sort = htmlspecialchars($_GET['sort']);
     }
 
     //applying filters
@@ -2087,6 +2085,9 @@ function sort_link($data, $mode, $type): string
             }
             $page = '';
             $cat = $data['category_id'];
+            if ($category_default_sort) {
+                $sort = 0;
+            }
             break;
     }
 
@@ -2111,7 +2112,7 @@ function sort_link($data, $mode, $type): string
         }
         if ($cat) {
             $cat_url = '?cat=' . $cat;
-            $sort_url = '&sort=' . $sort;
+            $sort_url = $category_default_sort && $sort === 0 ? '' : '&sort=' . $sort;
         } else {
             $sort_url = '?sort=' . $sort;
         }
