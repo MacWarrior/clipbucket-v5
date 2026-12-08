@@ -7,6 +7,7 @@ if (config('tmdb_enable_on_front_end') != 'yes' || config('enable_tmdb') != 'yes
     return false;
 }
 
+//User::getInstance()->hasPermissionAjax('edit_video');
 Tmdb::getInstance()->importDataFromTmdb($_POST['videoid'] ?? 0, $_POST['tmdb_video_id'] ?? 0, $_POST['type']);
 
 if (errorhandler::getInstance()->get_error()) {

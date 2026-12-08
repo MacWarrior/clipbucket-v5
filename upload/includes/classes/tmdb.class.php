@@ -289,7 +289,8 @@ class Tmdb
             'videoid' => $videoid,
             'get_detail'=> true
         ]);
-        if (empty($video_info)) {
+
+        if (empty($video_info) || ($video_info['userid'] != User::getInstance()->getCurrentUserID() && !User::getInstance()->hasAdminAccess()) ){
             e(lang('class_vdo_del_err'));
             return;
         }
