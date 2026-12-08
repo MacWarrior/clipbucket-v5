@@ -24,7 +24,8 @@ class MWIP extends \Migration
             FULLTEXT KEY `video_description` (`video_description`, `video_title`),
             FOREIGN KEY (`videoid`) REFERENCES `{tbl_prefix}video` (`videoid`) ON DELETE CASCADE,
             FOREIGN KEY (`language_id`) REFERENCES `{tbl_prefix}languages` (`language_id`) ON DELETE CASCADE
-        ) ');
+                                                             
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci; ');
 
         if (!$legacy_columns) {
             return;
@@ -51,8 +52,8 @@ class MWIP extends \Migration
                 LEFT JOIN `{tbl_prefix}videos_translations` AS translation
                     ON translation.videoid = `{tbl_prefix}video`.videoid AND translation.language_id = ' . $language_id . '
                 WHERE translation.videoid IS NULL
-                    OR NOT (translation.video_title <=> title)
-                    OR NOT (translation.video_description <=> description)
+                    OR IFNULL(translation.video_title, \'\') != IFNULL(title, \'\')  
+                    OR IFNULL(translation.video_description, \'\') != IFNULL(description, \'\') 
                 LIMIT 1');
             if ($unverified) {
                 throw new \RuntimeException('The copied translation differs from the legacy values for video ' . $unverified[0]['videoid'] . '.');
