@@ -25,6 +25,15 @@ class MWIP extends \Migration
             'en' => 'Failed to regenerate audio tracks for video %s.'
         ]);
 
+        self::generateTranslation('regenerate_audio_tracks_label', [
+            'fr' => 'Régénérer les pistes audio',
+            'en' => 'Regenerate audio tracks'
+        ]);
+        self::generateTranslation('regenerate_audio_tracks_description', [
+            'fr' => 'Rétablit les pistes audio manquantes à partir des vidéos MP4 converties.',
+            'en' => 'Restores missing audio tracks from converted MP4 videos.'
+        ]);
+
         self::insertTool('regenerate_audio_tracks', 'AdminTool::regenerateAudioTracksForAllVideosMP4', NULL, TRUE);
     }
 }

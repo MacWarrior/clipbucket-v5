@@ -4271,3 +4271,7 @@ INSERT INTO `{tbl_prefix}languages_translations` (`language_id`, `id_language_ke
 VALUES (@language_id, (SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'selected_video_have_their_audio_track_regenerate'), 'Pistes audio régénérées pour %s vidéo(s).');
 INSERT INTO `{tbl_prefix}languages_translations` (`language_id`, `id_language_key`, `translation`)
 VALUES (@language_id, (SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'regenerate_audio_tracks_failed'), 'Échec de la régénération des pistes audio de la vidéo %s.');
+INSERT INTO `{tbl_prefix}languages_translations` (`language_id`, `id_language_key`, `translation`)
+VALUES (@language_id, (SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'regenerate_audio_tracks_label'), 'Régénérer les pistes audio');
+INSERT INTO `{tbl_prefix}languages_translations` (`language_id`, `id_language_key`, `translation`)
+VALUES (@language_id, (SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'regenerate_audio_tracks_description'), 'Rétablit les pistes audio manquantes à partir des vidéos MP4 converties.');
