@@ -1,6 +1,7 @@
 <?php
 
 require_once DirPath::get('classes') . 'cron_expression.class.php';
+require_once DirPath::get('classes') . 'sLog.php';
 
 class AdminTool
 {
@@ -126,9 +127,9 @@ class AdminTool
     {
         if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '367')) {
             return $this->setToolInProgressNew();
-        } else {
-            Clipbucket_db::getInstance()->update(tbl('tools'), ['id_tools_status'], ['|no_mc||f|(SELECT id_tools_status FROM ' . tbl('tools_status') . ' WHERE language_key_title like \'in_progress\')'], 'id_tool = ' . mysql_clean($this->id_tool));
         }
+
+        Clipbucket_db::getInstance()->update(tbl('tools'), ['id_tools_status'], ['|no_mc||f|(SELECT id_tools_status FROM ' . tbl('tools_status') . ' WHERE language_key_title like \'in_progress\')'], 'id_tool = ' . (int)$this->id_tool);
         return true;
     }
 
@@ -137,7 +138,7 @@ class AdminTool
      */
     public function setToolInProgressNew(): bool
     {
-        Clipbucket_db::getInstance()->insert(tbl('tools_histo'), ['id_tool', 'id_tools_histo_status', 'date_start'], [$this->id_tool, '|no_mc||f|(SELECT id_tools_histo_status FROM ' . tbl('tools_histo_status') . ' WHERE language_key_title like \'in_progress\')', '|no_mc||f|NOW()']);
+        Clipbucket_db::getInstance()->insert(tbl('tools_histo'), ['id_tool', 'id_tools_histo_status', 'date_start'], [(int)$this->id_tool, '|no_mc||f|(SELECT id_tools_histo_status FROM ' . tbl('tools_histo_status') . ' WHERE language_key_title like \'in_progress\')', '|no_mc||f|NOW()']);
         $this->id_histo = Clipbucket_db::getInstance()->insert_id();
         return true;
     }
@@ -150,7 +151,7 @@ class AdminTool
      */
     public function updateIsDisabled(bool $value): void
     {
-        Clipbucket_db::getInstance()->update(tbl('tools'), ['is_disabled'], [(int)$value], 'id_tool = ' . mysql_clean($this->id_tool));
+        Clipbucket_db::getInstance()->update(tbl('tools'), ['is_disabled'], [(int)$value], 'id_tool = ' . (int)$this->id_tool);
     }
 
     /**
@@ -166,14 +167,17 @@ class AdminTool
             throw new Exception('Format cron invalid');
         }
 
-        Clipbucket_db::getInstance()->update(tbl('tools'), ['frequency', 'previous_calculated_datetime'], [$frequency, date('Y-m-d H:i:s')], 'id_tool = ' . mysql_clean($this->id_tool));
+        Clipbucket_db::getInstance()->update(tbl('tools'), ['frequency', 'previous_calculated_datetime'], [$frequency, date('Y-m-d H:i:s')], 'id_tool = ' . (int)$this->id_tool);
     }
 
     /**
+     * @param $e
+     * @return bool
      * @throws Exception
      */
     public function toolErrorHandler($e): bool
     {
+        Clipbucket_db::getInstance()->rollback();
         $this->addLog('Error : ' . $e->getMessage());
         $this->setToolError($this->id_tool);
         return false;
@@ -187,9 +191,9 @@ class AdminTool
     public function launch()
     {
         $whoops = WhoopsManager::getInstance();
-        $whoops->pushHandler([$this, 'toolErrorHandler']);
-
+        $whoops->prependHandler([$this, 'toolErrorHandler']);
         $whoops->register();
+
         if (empty($this->tool)) {
             e(lang('class_error_occured'));
             return false;
@@ -250,7 +254,7 @@ class AdminTool
      */
     public static function getToolById($id)
     {
-        return self::getTools([' tools.id_tool = ' . mysql_clean($id)])[0];
+        return self::getTools([' tools.id_tool = ' . (int)$id])[0];
     }
 
     /**
@@ -270,7 +274,18 @@ class AdminTool
     public function generateMissingThumbs(): void
     {
         //get list of video without thumbs
-        $this->tasks = Clipbucket_db::getInstance()->select(tbl('video') . ' AS V LEFT JOIN ' . tbl('video_thumbs') . ' AS VT ON V.videoid = VT.videoid', 'V.*', ' 1 GROUP by videoid HAVING COUNT(VT.videoid) = 0');
+
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '1')) {
+            $this->insertTaskData(Clipbucket_db::getInstance()->select(tbl('video') . ' AS V 
+                LEFT JOIN ' . tbl('video_image') . ' AS VT ON V.videoid = VT.videoid AND VT.type = \'thumbnail\' AND is_auto = TRUE', 'V.*'
+                , ' 1 GROUP by videoid HAVING COUNT(VT.videoid) = 0'
+            ));
+        } else {
+            $this->insertTaskData(Clipbucket_db::getInstance()->select(tbl('video') . ' AS V 
+                LEFT JOIN ' . tbl('video_thumbs') . ' AS VT ON V.videoid = VT.videoid AND VT.type = \'auto\'', 'V.*'
+                , ' 1 GROUP by videoid HAVING COUNT(VT.videoid) = 0'
+            ));
+        }
         $this->executeTool('generatingMoreThumbs');
     }
 
@@ -346,7 +361,7 @@ class AdminTool
             $version = $update->getCurrentCoreVersion();
             $revision = $update->getCurrentCoreRevision();
             //update to current revision
-            $sql = 'INSERT INTO ' . tbl('version') . ' SET version = \'' . mysql_clean($version) . '\' , revision = ' . mysql_clean($revision) . ', id = 1 ON DUPLICATE KEY UPDATE version = \'' . mysql_clean($version) . '\' , revision = ' . mysql_clean($revision);
+            $sql = 'INSERT INTO ' . tbl('version') . ' SET version = \'' . mysql_clean($version) . '\' , revision = ' . (int)$revision . ', id = 1 ON DUPLICATE KEY UPDATE version = \'' . mysql_clean($version) . '\' , revision = ' . (int)$revision;
             Clipbucket_db::getInstance()->execute($sql);
             CacheRedis::flushAll();
             Update::getInstance()->flush();
@@ -402,19 +417,28 @@ class AdminTool
             $this->tasks = [];
 
             $this->addLog(lang('loading_file_list'));
-
+            $photo_extension = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+            $video_extension = explode(',', config('allowed_video_types'));
             //LOGS
-            $logs = new GlobIterator(DirPath::get('logs') . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '*.log');
-            foreach ($logs as $log) {
-                $vid_file_name = basename($log, '.log');
-                $insert_values = [
-                    'type'  => 'log',
-                    'data'  => DirPath::getFromProjectRoot($log->getPathname()),
-                    'video' => $vid_file_name
-                ];
-                $this->insertTaskData([$insert_values]);
+            $logs_path= [
+                '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR,
+                '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR,
+                '[0-9]*' . DIRECTORY_SEPARATOR,
+                ''
+            ];
+            foreach ($logs_path as $path) {
+                $logs = new GlobIterator(DirPath::get('logs') . $path . '*.log');
+                foreach ($logs as $log) {
+                    $vid_file_name = basename($log, '.log');
+                    $insert_values = [
+                        'type'  => 'log',
+                        'data'  => DirPath::getFromProjectRoot($log->getPathname()),
+                        'video' => $vid_file_name
+                    ];
+                    $this->insertTaskData([$insert_values]);
+                }
+                unset($logs);
             }
-            unset($logs);
 
             //VIDEO MP4
             $videos_mp4 = new GlobIterator(DirPath::get('videos') . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '*.mp4');
@@ -458,23 +482,71 @@ class AdminTool
             }
             unset($videos_hls);
 
-            //THUMBS
-            $thumbs = new GlobIterator(DirPath::get('thumbs') . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '*.jpg');
-            foreach ($thumbs as $thumb) {
-                $vid_file_name = explode('-', basename($thumb, '.jpg'))[0];
-                $insert_values = [
-                    'type'  => 'thumb',
-                    'data'  => DirPath::getFromProjectRoot($thumb->getPathname()),
-                    'video' => $vid_file_name
-                ];
-                $this->insertTaskData([$insert_values]);
+            foreach ($photo_extension as $extension) {
+                //OLD THUMBS
+                $old_thumbs = new GlobIterator(DirPath::get('thumbs') . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '*.'.$extension);
+                foreach ($old_thumbs as $thumb) {
+                    $vid_file_name = explode('-', basename($thumb, '.'.$extension))[0];
+                    $insert_values = [
+                        'type'  => 'old_thumb',
+                        'data'  => DirPath::getFromProjectRoot($thumb->getPathname()),
+                        'video' => $vid_file_name
+                    ];
+                    $this->insertTaskData([$insert_values]);
+                }
+                unset($old_thumbs);
+
+                //THUMBS
+                $photo_thumbs = new GlobIterator(DirPath::get('thumbs') . 'photo' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR .  '[0-9]*' . DIRECTORY_SEPARATOR . '*.'.$extension);
+                foreach ($photo_thumbs as $thumb) {
+                    $vid_file_name = explode('-', basename($thumb, '.'.$extension))[0];
+                    $insert_values = [
+                        'type'  => 'photo_thumb',
+                        'data'  => DirPath::getFromProjectRoot($thumb->getPathname()),
+                        'photo' => $vid_file_name
+                    ];
+                    $this->insertTaskData([$insert_values]);
+                }
+                unset($photo_thumbs);
+
+                //COLLECTION THUMBS
+                if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '227')) {
+                    foreach (['thumbnail', 'poster', 'backdrop'] as $type) {
+                        $collection_thumbs = new GlobIterator(DirPath::get('thumbs') . 'collection' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . $type . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '*.' . $extension);
+                        foreach ($collection_thumbs as $thumb) {
+                            $collection_id = basename(dirname($thumb->getPathname(), 3));
+                            $insert_values = [
+                                'type'       => 'collection_thumb',
+                                'data'       => DirPath::getFromProjectRoot($thumb->getPathname()),
+                                'collection' => $collection_id
+                            ];
+                            $this->insertTaskData([$insert_values]);
+                        }
+                        unset($collection_thumbs);
+                    }
+                }
             }
-            unset($thumbs);
+
+            //THUMBS
+            $thumbs_extensions = ['jpg', 'webp'];
+            foreach($thumbs_extensions as $extension){
+                $thumbs = new GlobIterator(DirPath::get('thumbs') . 'video' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR .  '[0-9]*' . DIRECTORY_SEPARATOR . '*.' . $extension);
+                foreach ($thumbs as $thumb) {
+                    $vid_file_name = explode('-', basename($thumb, '.' . $extension))[0];
+                    $insert_values = [
+                        'type'  => 'video_thumb',
+                        'data'  => DirPath::getFromProjectRoot($thumb->getPathname()),
+                        'video' => $vid_file_name
+                    ];
+                    $this->insertTaskData([$insert_values]);
+                }
+                unset($thumbs);
+            }
 
             //SUBTITLES
-            $subtitles = new GlobIterator(DirPath::get('subtitles') . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '*.srt');
+            $subtitles = new GlobIterator(DirPath::get('subtitles') . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '[0-9]*' . DIRECTORY_SEPARATOR . '*.' . Subtitle::getExtension());
             foreach ($subtitles as $subtitle) {
-                $vid_file_name = explode('-', basename($subtitle, '.srt'))[0];
+                $vid_file_name = explode('-', basename($subtitle, '.' . Subtitle::getExtension()))[0];
                 $insert_values = [
                     'type'  => 'subtitle',
                     'data'  => DirPath::getFromProjectRoot($subtitle->getPathname()),
@@ -556,6 +628,49 @@ class AdminTool
                 $this->insertTaskData([$insert_values]);
             }
             unset($video_parts);
+
+            //TEMP VIDEO
+            foreach ($video_extension as $extension) {
+                $temp_videos = new GlobIterator(DirPath::get('temp') . '*.'.$extension);
+                foreach ($temp_videos as $video_part) {
+                    $insert_values = [
+                        'type' => 'video_temp',
+                        'data' => DirPath::getFromProjectRoot($video_part->getPathname()),
+                        'part' => basename($video_part)
+                    ];
+                    $this->insertTaskData([$insert_values]);
+                }
+                unset($video_extension);
+            }
+
+            //CONVERSION QUEUE VIDEO HLS
+            $videos_hls = new GlobIterator(DirPath::get('conversion_queue') . '*', FilesystemIterator::KEY_AS_FILENAME);
+            foreach ($videos_hls as $video) {
+                if ($video->isDir()) {
+                    $vid_file_name = basename($video);
+                    $insert_values = [
+                        'type'  => 'convert_video_hls',
+                        'data'  => DirPath::getFromProjectRoot($video->getPathname()),
+                        'video' => $vid_file_name
+                    ];
+                    $this->insertTaskData([$insert_values]);
+                }
+            }
+            unset($videos_hls);
+            //CONVERSION QUEUE VIDEO MP4
+            $videos_mp4 = new GlobIterator(DirPath::get('conversion_queue') . '*.mp4');
+
+            foreach ($videos_mp4 as $video) {
+                $vid_file_name = explode('-', basename($video, '.mp4'))[0];
+                $insert_values = [
+                    'type'  => 'convert_video_mp4',
+                    'data'  => DirPath::getFromProjectRoot($video->getPathname()),
+                    'video' => $vid_file_name
+                ];
+                $this->insertTaskData([$insert_values]);
+            }
+            unset($videos_mp4);
+
         }
 
         $this->addLog(lang('processing_x_files', $this->tasks_total ?? 0));
@@ -617,34 +732,39 @@ class AdminTool
      */
     private function executeTool(string $function, bool $stop_on_error = false): void
     {
-        //optimisation to call mysql_clean only once
-        $secureIdTool = mysql_clean($this->id_tool);
         //get list of video
         if (!empty($this->tasks) || !empty($this->tasks_total)) {
             $element_totals = empty($this->tasks) ? $this->tasks_total : count($this->tasks);
+            $is_db_task_queue = empty($this->tasks);
             //update nb_elements of tools
             if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '367')) {
                 $this->updateToolHisto(['elements_total', 'elements_done'], [$element_totals, 0]);
             } else {
-                Clipbucket_db::getInstance()->update(tbl('tools'), ['elements_total', 'elements_done'], [$element_totals, 0], ' id_tool = ' . $secureIdTool);
+                Clipbucket_db::getInstance()->update(tbl('tools'), ['elements_total', 'elements_done'], [$element_totals, 0], ' id_tool = ' . (int)$this->id_tool);
             }
-            $break = false;
+            $has_to_stop = [];
             //if db
             do {
-                $tasks = (empty($this->tasks) ? $this->getTaskData(10) : $this->tasks);
+                $tasks = ($is_db_task_queue  ? $this->getTaskData(10) : $this->tasks);
+                $has_task = !empty($tasks);
+                if (!$has_task) {
+                    break;
+                }
+
                 foreach ($tasks as $item) {
                     //check if user request stop
                     if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '367')) {
                         $has_to_stop = Clipbucket_db::getInstance()->select(tbl('tools') . ' AS T 
                         INNER JOIN ' . tbl('tools_histo') . ' AS TH ON T.id_tool = TH.id_tool
                         INNER JOIN ' . tbl('tools_histo_status') . ' AS TS ON TH.id_tools_histo_status = TS.id_tools_histo_status'
-                            , 'TS.id_tools_histo_status', 'T.id_tool = ' . $secureIdTool . ' AND TS.language_key_title like \'stopping\'');
+                            , 'TS.id_tools_histo_status', 'T.id_tool = ' . (int)$this->id_tool . ' AND TS.language_key_title like \'stopping\'');
                     } else {
-                        $has_to_stop = Clipbucket_db::getInstance()->select(tbl('tools') . ' AS T INNER JOIN ' . tbl('tools_status') . ' AS TS ON T.id_tools_status = TS.id_tools_status', 'TS.id_tools_status', 'T.id_tool = ' . $secureIdTool . ' AND TS.language_key_title like \'stopping\'');
+                        $has_to_stop = Clipbucket_db::getInstance()->select(tbl('tools') . ' AS T INNER JOIN ' . tbl('tools_status') . ' AS TS ON T.id_tools_status = TS.id_tools_status', 'TS.id_tools_status', 'T.id_tool = ' . (int)$this->id_tool . ' AND TS.language_key_title like \'stopping\'');
                     }
                     if (!empty($has_to_stop)) {
                         break;
                     }
+                    $result = null;
                     //call function
                     try {
                         $result = call_user_func($function, $item);
@@ -652,6 +772,7 @@ class AdminTool
                             $this->tasks_processed++;
                             $this->addLog($result);
                         }
+
                     } catch (\Exception $e) {
                         e($e->getMessage());
                         if ($stop_on_error) {
@@ -669,10 +790,15 @@ class AdminTool
                     if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '367')) {
                         $this->updateToolHisto(['elements_done'], [$this->tasks_index]);
                     } else {
-                        Clipbucket_db::getInstance()->update(tbl('tools'), ['elements_done'], [$this->tasks_index], ' id_tool = ' . $secureIdTool);
+                        Clipbucket_db::getInstance()->update(tbl('tools'), ['elements_done'], [$this->tasks_index], ' id_tool = ' . (int)$this->id_tool);
                     }
+                    unset($result, $item);
                 }
-            } while (empty($has_to_stop) && !empty($tasks) && $this->tasks_index < $element_totals);
+                unset($tasks);
+                if (function_exists('gc_collect_cycles')) {
+                    gc_collect_cycles();
+                }
+            } while (empty($has_to_stop) && $this->tasks_index < $element_totals);
         }
         $this->end();
     }
@@ -700,7 +826,7 @@ class AdminTool
         if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '367')) {
             $this->updateToolHisto(['id_tools_histo_status', 'date_end'], ['|no_mc||f|(SELECT id_tools_histo_status FROM ' . tbl('tools_histo_status') . ' WHERE language_key_title like \'stopping\')', '|f|NOW()']);
         } else {
-            Clipbucket_db::getInstance()->update(tbl('tools'), ['id_tools_status'], ['|no_mc||f|(SELECT id_tools_status FROM ' . tbl('tools_status') . ' WHERE language_key_title like \'stopping\')'], ' id_tool = ' . mysql_clean($this->id_tool));
+            Clipbucket_db::getInstance()->update(tbl('tools'), ['id_tools_status'], ['|no_mc||f|(SELECT id_tools_status FROM ' . tbl('tools_status') . ' WHERE language_key_title like \'stopping\')'], ' id_tool = ' . (int)$this->id_tool);
         }
     }
 
@@ -720,7 +846,7 @@ class AdminTool
     public function addLog(string $msg): void
     {
         if (!empty($this->id_histo)) {
-            Clipbucket_db::getInstance()->insert(tbl('tools_histo_log'), ['id_histo', 'datetime', 'message'], [mysql_clean($this->id_histo), '|f|NOW()', $msg]);
+            Clipbucket_db::getInstance()->insert(tbl('tools_histo_log'), ['id_histo', 'datetime', 'message'], [(int)$this->id_histo, '|f|NOW()', $msg]);
         }
     }
 
@@ -731,8 +857,8 @@ class AdminTool
      */
     public function getLastLogs(int $max_id = 0): array
     {
-        $logs = Clipbucket_db::getInstance()->select(tbl('tools_histo_log'), 'datetime ,message', ' id_histo = ' . (!empty($this->id_histo) ? mysql_clean($this->id_histo) : '0') . ' AND id_log > ' . mysql_clean($max_id));
-        $max_id_log = Clipbucket_db::getInstance()->select(tbl('tools_histo_log'), 'MAX(id_log) as max_id_log', ' id_histo = ' . (!empty($this->id_histo) ? mysql_clean($this->id_histo) : '0'));
+        $logs = Clipbucket_db::getInstance()->select(tbl('tools_histo_log'), 'datetime ,message', ' id_histo = ' . (!empty($this->id_histo) ? (int)$this->id_histo : 0) . ' AND id_log > ' . (int)$max_id);
+        $max_id_log = Clipbucket_db::getInstance()->select(tbl('tools_histo_log'), 'MAX(id_log) as max_id_log', ' id_histo = ' . (!empty($this->id_histo) ? (int)$this->id_histo : 0));
         return [
             'logs'       => $logs,
             'max_id_log' => $max_id_log[0]['max_id_log'] ?? 0
@@ -748,7 +874,7 @@ class AdminTool
     public function updateToolHisto(array $fields, array $values): void
     {
         if (!empty($this->id_histo)) {
-            Clipbucket_db::getInstance()->update(tbl('tools_histo'), $fields, $values, 'id_tool = ' . mysql_clean($this->id_tool) . ' AND id_histo = ' . mysql_clean($this->id_histo));
+            Clipbucket_db::getInstance()->update(tbl('tools_histo'), $fields, $values, 'id_tool = ' . (int)$this->id_tool . ' AND id_histo = ' . (int)$this->id_histo);
         }
     }
 
@@ -780,12 +906,14 @@ class AdminTool
      */
     public function recreateThumb(): void
     {
-        $photos = Photo::getInstance()->getAll();
+        $photos = Photo::getInstance()->getAll([
+            'show_unlisted'=>true
+        ]);
         if (empty($photos)) {
             $photos = [];
         }
-        $this->tasks = array_column($photos, 'photo_id');
-        $this->executeTool('Photo::generatePhoto');
+        $this->insertTaskData(array_column($photos, 'photo_id'));
+        $this->executeTool('PhotoThumbs::generatePhoto');
     }
 
     /**
@@ -825,9 +953,11 @@ class AdminTool
     }
 
     /**
+     * @param $id_tool
+     * @param bool $force
      * @throws Exception
      */
-    public function setToolError($id_tool, $force = false): void
+    public function setToolError($id_tool, bool $force = false): void
     {
         if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '367')) {
             $this->updateToolHisto(['id_tools_histo_status', 'date_end'], ['|no_mc||f|(SELECT id_tools_histo_status FROM ' . tbl('tools_histo_status') . ' WHERE language_key_title like \'on_error\')', '|f|NOW()']);
@@ -837,7 +967,7 @@ class AdminTool
                 $this->addLog(lang('tool_ended'));
             }
         } else {
-            Clipbucket_db::getInstance()->update(tbl('tools'), ['id_tools_status', 'elements_total', 'elements_done'], [1, '|f|null', '|f|null'], 'id_tool = ' . mysql_clean($id_tool));
+            Clipbucket_db::getInstance()->update(tbl('tools'), ['id_tools_status', 'elements_total', 'elements_done'], [1, '|f|null', '|f|null'], 'id_tool = ' . (int)$id_tool);
         }
     }
 
@@ -848,7 +978,7 @@ class AdminTool
     {
         if (config('enable_storage_history') == 'yes') {
             $users = User::getInstance()->getAll([
-                'condition' => ' users.userid != ' . mysql_clean(userquery::getInstance()->get_anonymous_user()) . ' AND usr_status like \'ok\''
+                'condition' => ' users.userid != ' . (int)userquery::getInstance()->get_anonymous_user() . ' AND usr_status like \'ok\''
             ]) ?: [];
             $this->tasks = array_column($users, 'userid');
             $this->executeTool('User::calcUserStorage');
@@ -867,7 +997,7 @@ class AdminTool
     {
         $where = '';
         if (!empty($id_tool)) {
-            $where = ' AND tools.id_tool = ' . $id_tool;
+            $where = ' AND tools.id_tool = ' . (int)$id_tool;
         }
 
         /** get all tools with frequency */
@@ -1014,7 +1144,7 @@ class AdminTool
             && (empty($date_previsionnel_precedente_source) || $date_previsionnel_precedente_source < $last_date_start)
             && !empty($date_previsionnel_precedente)
         ) {
-            Clipbucket_db::getInstance()->update(tbl('tools'), ['previous_calculated_datetime'], [$date_previsionnel_precedente], 'id_tool = ' . $id_tool);
+            Clipbucket_db::getInstance()->update(tbl('tools'), ['previous_calculated_datetime'], [$date_previsionnel_precedente], 'id_tool = ' . (int)$id_tool);
         }
 
         return [
@@ -1157,7 +1287,7 @@ class AdminTool
      */
     public function getTaskData($step): array
     {
-        $results = Clipbucket_db::getInstance()->_select('SELECT * FROM ' . tbl('tools_tasks') . ' WHERE id_histo =' . mysql_clean($this->id_histo) . ' AND loop_index >= ' . mysql_clean($this->tasks_index) . ' LIMIT ' . $step);
+        $results = Clipbucket_db::getInstance()->_select('SELECT * FROM ' . tbl('tools_tasks') . ' WHERE id_histo = ' . (int)$this->id_histo . ' AND loop_index >= ' . (int)$this->tasks_index . ' LIMIT ' . $step);
         $data = [];
         foreach (array_column($results, 'data') as $result) {
             $data[] = json_decode($result, true);
@@ -1166,9 +1296,11 @@ class AdminTool
     }
 
     /**
+     * @param array $datas
+     * @return bool|mysqli_result
      * @throws Exception
      */
-    public function insertTaskData($datas)
+    public function insertTaskData(array $datas)
     {
         if (empty($datas)) {
             return false;
@@ -1177,7 +1309,7 @@ class AdminTool
             $sql_insert = 'INSERT INTO ' . tbl('tools_tasks') . ' (id_histo, loop_index, data) VALUES ';
             $inserted_values = [];
             foreach ($datas as $data) {
-                $inserted_values[] = '(' . $this->id_histo . ', ' . ($this->tasks_total++) . ', \'' . json_encode($data) . '\')';
+                $inserted_values[] = '(' . $this->id_histo . ', ' . ((int)$this->tasks_total++) . ', \'' . addslashes(json_encode($data)) . '\')';
             }
             return Clipbucket_db::getInstance()->execute($sql_insert . implode(', ', $inserted_values));
         } else {
@@ -1201,13 +1333,12 @@ class AdminTool
      */
     public function getLastHistoNotEndedNotRunning(): array
     {
-        return Clipbucket_db::getInstance()->_select('SELECT count( DISTINCT CTLD.loop_index) as elements_total, MIN(CTLD.loop_index) as loop_index
+        return Clipbucket_db::getInstance()->_select('SELECT MAX( CTLD.loop_index) as elements_total, MIN(CTLD.loop_index) as loop_index
             FROM ' . tbl('tools_histo') . ' th
             inner join ' . tbl('tools_tasks') . ' CTLD ON th.id_histo = CTLD.id_histo
-            where id_tool = ' . mysql_clean($this->id_tool) . '
+            where id_tool = ' . (int)$this->id_tool . '
                 and id_tools_histo_status != (SELECT id_tools_histo_status FROM ' . tbl('tools_histo_status') . ' WHERE language_key_title = \'in_progress\')
-            GROUP BY (th.id_histo)'
-        );
+            GROUP BY (th.id_histo)');
     }
 
     /**
@@ -1216,10 +1347,10 @@ class AdminTool
      */
     private function changeDataHisto(): void
     {
-        Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('tools_tasks') . ' SET id_histo = ' . $this->id_histo . ' WHERE id_histo = (
+        Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('tools_tasks') . ' SET id_histo = ' . (int)$this->id_histo . ' WHERE id_histo = (
         SELECT A.id_histo FROM (SELECT th.id_histo FROM ' . tbl('tools_histo') . ' th
          inner join ' . tbl('tools_tasks') . ' CTLD ON th.id_histo = CTLD.id_histo
-         WHERE id_tool = ' . mysql_clean($this->id_tool) . '
+         WHERE id_tool = ' . (int)$this->id_tool . '
                 AND id_tools_histo_status != (SELECT id_tools_histo_status FROM ' . tbl('tools_histo_status') . ' WHERE language_key_title = \'in_progress\')
                 AND CTLD.id_histo IS NOT NULL 
                    GROUP BY th.id_histo
@@ -1263,11 +1394,11 @@ class AdminTool
     public static function getLastestToolUpdate()
     {
         $core_tool = self::getUpdateCoreTool();
-        $db_toool = self::getUpdateDbTool();
-        if ( $core_tool->getLastStart() > $db_toool->getLastStart() ) {
+        $db_tool = self::getUpdateDbTool();
+        if ( $core_tool->getLastStart() > $db_tool->getLastStart() ) {
             return $core_tool;
         }
-        return $db_toool;
+        return $db_tool;
     }
 
     /**
@@ -1279,7 +1410,7 @@ class AdminTool
         return !empty(Clipbucket_db::getInstance()->_select(
             'SELECT id_tool FROM ' . tbl('tools_histo') . ' 
         WHERE id_tools_histo_status = (SELECT id_tools_histo_status FROM ' . tbl('tools_histo_status') . ' WHERE language_key_title like \'on_error\') 
-        AND id_tool = ' .mysql_clean($this->id_tool)));
+        AND id_histo = ' .(int)$this->id_histo));
     }
 
     /**
@@ -1417,27 +1548,43 @@ class AdminTool
                 $value = [$task => $total];
                 break;
             case 'count_thumbs_auto':
-                $sql = 'SELECT count(DISTINCT(CONCAT( videoid, \'-\', num))) as count FROM ' . tbl('video_thumbs') . ' WHERE type = \'auto\' AND resolution = \'original\'';
-                $res = Clipbucket_db::getInstance()->_select($sql);
-                $total = $res[0]['count'] ?? 0;
+                if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+                    $total = VideoThumbs::getAll(['count' => true, 'is_auto' => true, 'type' => 'thumbnail']);
+                } else {
+                    $sql = 'SELECT count(DISTINCT(CONCAT( videoid, \'-\', num))) as count FROM ' . tbl('video_thumbs') . ' WHERE type = \'auto\' AND resolution = \'original\'';
+                    $res = Clipbucket_db::getInstance()->_select($sql);
+                    $total = $res[0]['count'] ?? 0;
+                }
                 $value = [$task => $total];
                 break;
             case 'count_thumbs_manual':
-                $sql = 'SELECT count(DISTINCT(CONCAT( videoid, \'-\', num))) as count FROM ' . tbl('video_thumbs') . ' WHERE type = \'custom\' AND resolution = \'original\'';
-                $res = Clipbucket_db::getInstance()->_select($sql);
-                $total = $res[0]['count'] ?? 0;
+                if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+                    $total = VideoThumbs::getAll(['count' => true, 'is_auto' => false, 'type' => 'thumbnail']);
+                } else {
+                    $sql = 'SELECT count(DISTINCT(CONCAT( videoid, \'-\', num))) as count FROM ' . tbl('video_thumbs') . ' WHERE type = \'custom\' AND resolution = \'original\'';
+                    $res = Clipbucket_db::getInstance()->_select($sql);
+                    $total = $res[0]['count'] ?? 0;
+                }
                 $value = [$task => $total];
                 break;
             case 'count_posters':
-                $sql = 'SELECT count(DISTINCT(CONCAT( videoid, \'-\', num))) as count FROM ' . tbl('video_thumbs') . ' WHERE type = \'poster\' AND resolution = \'original\'';
-                $res = Clipbucket_db::getInstance()->_select($sql);
-                $total = $res[0]['count'] ?? 0;
+                if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+                    $total = VideoThumbs::getAll(['count' => true, 'type' => 'poster']);
+                } else {
+                    $sql = 'SELECT count(DISTINCT(CONCAT( videoid, \'-\', num))) as count FROM ' . tbl('video_thumbs') . ' WHERE type = \'poster\' AND resolution = \'original\'';
+                    $res = Clipbucket_db::getInstance()->_select($sql);
+                    $total = $res[0]['count'] ?? 0;
+                }
                 $value = [$task => $total];
                 break;
             case 'count_backdrop':
-                $sql = 'SELECT count(DISTINCT(CONCAT( videoid, \'-\', num))) as count FROM ' . tbl('video_thumbs') . ' WHERE type = \'backdrop\' AND resolution = \'original\'';
-                $res = Clipbucket_db::getInstance()->_select($sql);
-                $total = $res[0]['count'] ?? 0;
+                if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+                    $total = VideoThumbs::getAll(['count' => true, 'type' => 'backdrop']);
+                } else {
+                    $sql = 'SELECT count(DISTINCT(CONCAT( videoid, \'-\', num))) as count FROM ' . tbl('video_thumbs') . ' WHERE type = \'backdrop\' AND resolution = \'original\'';
+                    $res = Clipbucket_db::getInstance()->_select($sql);
+                    $total = $res[0]['count'] ?? 0;
+                }
                 $value = [$task => $total];
                 break;
             case 'count_subtitles':
@@ -1579,7 +1726,7 @@ class AdminTool
                 $serverMySqlVersion = $match_mysql[0] ?? false;
                 $value = [
                     $task => [
-                        'php_web'       => System::get_software_version('php_web', false, null, true),
+                        'php_web'       => System::getPHPVersionWeb(),
                         'php_cli'       => System::get_software_version('php_cli'),
                         'mysql_version' => $serverMySqlVersion
                     ]
@@ -1625,8 +1772,8 @@ class AdminTool
             case 'count_categories_per_types':
                 //count categories per types
                 $sql = 'SELECT ct.name, COUNT(c.category_id) AS count
-                    FROM ' . tbl('categories_type') . ' ct
-                             LEFT JOIN ' . tbl('categories') . ' c ON ct.id_category_type = c.id_category_type
+                    FROM ' . tbl('object_type') . ' ct
+                             LEFT JOIN ' . tbl('categories') . ' c ON ct.id_object_type = c.id_category_type
                     GROUP BY c.id_category_type';
                 $res = Clipbucket_db::getInstance()->_select($sql);
                 $value = [$task => $res ?: []];
@@ -1672,6 +1819,330 @@ class AdminTool
         $this->addLog($encoded);
         $sql = 'INSERT INTO ' . tbl('temp_stats_data') . ' (key_name, value) VALUES (\''.$task.'\',\''.$encoded.'\' )';
         Clipbucket_db::getInstance()->execute($sql);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function launchVideoConversion()
+    {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.2', '148') ) {
+            $this->end();
+            return true;
+        }
+        if (empty($this->tasks_total)) {
+            $this->tasks_total = 0;
+            $this->tasks_processed = 0;
+            $this->tasks = [];
+            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.2', '186')) {
+                $select_audio_track = ', VCQ.audio_track';
+            } else {
+                $select_audio_track = '';
+            }
+            $sql = 'SELECT VCQ.videoid, VCQ.id, V.file_name, V.file_type, VCQ.date_started ' . $select_audio_track . ' FROM ' . tbl('video_conversion_queue') . ' AS VCQ 
+            INNER JOIN '.tbl('video').' AS V ON V.videoid = VCQ.videoid 
+            WHERE is_completed =  FALSE
+            ORDER BY VCQ.date_added ASC LIMIT ' . config('max_conversion');
+            $videos_to_convert = Clipbucket_db::getInstance()->_select($sql);
+            $datas = [];
+            $max_conversion = config('max_conversion');
+            $nb_lock = count(glob(DirPath::get('temp') . 'conv_lock*.loc'));
+            foreach ($videos_to_convert as $video) {
+                if ($max_conversion >= $nb_lock && empty($video['date_started'])) {
+                    $datas[] = $video;
+                    $nb_lock++;
+                }
+            }
+            $this->insertTaskData($datas);
+        }
+        $this->executeTool('AdminTool::convert_videos');
+        return true;
+    }
+
+    /**
+     * @throws Exception
+     */
+    public static function convert_videos($video)
+    {
+        $logFile = DirPath::get('logs') . $video['file_directory'] . DIRECTORY_SEPARATOR . $video['file_name'] . '.log';
+        $log = new SLog($logFile);
+        $cmd = FFmpeg::launchConversion($video['file_name'] , $video['audio_track'] ?? '');
+        if( System::isInDev() ){
+            $log->writeLine(date('Y-m-d H:i:s').' - Conversion command : ' . $cmd);
+        }
+
+        if ($cmd) {
+            Clipbucket_db::getInstance()->update(tbl('video_conversion_queue'), ['date_started'],['|no_mc||f|NOW()'], 'id = ' . (int)$video['id']);
+            $log->writeLine(date('Y-m-d H:i:s').' - Video Conversion File executed successfully with Target File > ' . DirPath::get('temp') . $video['file_name']);
+        }
+
+    }
+
+    /**
+     * @return void
+     * @throws Exception
+     */
+    public function installMissingConfigs()
+    {
+        if (empty($this->tasks_total)) {
+            $this->tasks_total = 0;
+            $this->tasks_processed = 0;
+            $this->tasks = [];
+            $config_install_file = DirPath::get('sql') . 'configs.sql';
+            if (!file_exists($config_install_file)) {
+                throw new Exception('Missing config file');
+            }
+            $lines = file($config_install_file);
+            $requests = [];
+            $templine = '';
+            foreach ($lines as $line) {
+                $templine .= $line;
+                if (str_ends_with(trim($line), ';')) {
+                    $requests[] = $templine;
+                    $templine = '';
+                }
+            }
+            $this->insertTaskData($requests);
+        }
+        $this->executeTool('AdminTool::executeSqlRequestsIgnore');
+    }
+
+    /**
+     * @return void
+     * @throws Exception
+     */
+    public function installMissingTranslations()
+    {
+        if (empty($this->tasks_total)) {
+            $this->tasks_total = 0;
+            $this->tasks_processed = 0;
+            $this->tasks = [];
+            //@remind : if you update $files, don't forget to update $files in upload/cb_install/ajax.php mode=sitesettings
+            $files = [
+                DirPath::get('sql') . 'languages.sql',
+                DirPath::get('sql') . 'language_ENG.sql',
+                DirPath::get('sql') . 'language_FRA.sql',
+                DirPath::get('sql') . 'language_DEU.sql',
+                DirPath::get('sql') . 'language_POR.sql',
+                DirPath::get('sql') . 'language_ESP.sql'
+            ];
+            $requests = [];
+            foreach ($files as $item) {
+                $requests = array_merge(getSQLRequestsFromFile($item), $requests);
+            }
+            $this->insertTaskData($requests);
+        }
+        $this->executeTool('AdminTool::executeSqlRequestsIgnore');
+    }
+
+    /**
+     * @param string $request
+     * @return bool
+     * @throws Exception
+     */
+    public static function executeSqlRequestsIgnore(string $request): bool
+    {
+        require_once DirPath::get('classes') . 'migration' . DIRECTORY_SEPARATOR . 'migration.class.php';
+        $request = \Migration::prepare($request);
+        $request = preg_replace('/INSERT INTO/', 'INSERT IGNORE INTO', $request);
+        return (bool)Clipbucket_db::getInstance()->execute($request);
+    }
+
+    public function regenerateAllVideoThumbs()
+    {
+        if (empty($this->tasks_total)) {
+            $limit = 100;
+            $offset = 0;
+            do {
+                $videos = Video::getInstance()->getAll([
+                    'limit'                       => $offset . ', ' . $limit,
+                    'disable_generic_constraints' => true
+                ]);
+                $offset += $limit;
+                foreach ($videos as $video) {
+                    $this->insertTaskData(['videoid'=>$video['videoid']]);
+                }
+            } while (!empty($videos));
+        }
+        $this->executeTool('AdminTool::generateVideoThumbs');
+    }
+
+    /**
+     * @param $video
+     * @return bool
+     * @throws Exception
+     */
+    public static function generateVideoThumbs($data): bool
+    {
+        generatingMoreThumbs(['videoid'=>$data], true);
+        return true;
+    }
+
+    /**
+     * @return void
+     * @throws Exception
+     */
+    public function updateTmdbInfo(): void
+    {
+        if (empty($this->tasks_total)) {
+            $this->tasks_total = 0;
+            $this->tasks_processed = 0;
+            $this->tasks = [];
+            $limit = 100;
+            $offset = 0;
+            do {
+                $videos = Video::getInstance()->getAll([
+                    'limit'          => $offset . ', ' . $limit,
+                    'get_tmdb'       => true,
+                    'not_empty_tmdb' => true
+                ]);
+                $offset += $limit;
+                foreach ($videos as $video) {
+                    $this->insertTaskData([0=>['videoid'=>$video['videoid'], 'tmdb_id'=>$video['tmdb_id'], 'tmdb_type'=>$video['tmdb_type']]]);
+                }
+            } while (!empty($videos));
+        }
+        $this->executeTool('AdminTool::reimportTmdbInfo');
+    }
+
+    /**
+     * @param $info
+     * @return bool
+     * @throws Exception
+     */
+    public static function reimportTmdbInfo($info): bool
+    {
+        if (empty($info['videoid']) || empty($info['tmdb_id']) || empty($info['tmdb_type']))  {
+            return false;
+        }
+        Tmdb::getInstance()->importDataFromTmdb($info['videoid'], $info['tmdb_id'], $info['tmdb_type']);
+        return true;
+    }
+
+    public function cleanUpTask(): void
+    {
+        if (empty($this->tasks_total)) {
+            $limit = 100;
+            $offset = 0;
+            do {
+                $sql = 'SELECT TH.id_histo
+            FROM ' . tbl('tools') . ' T
+            INNER JOIN ' . tbl('tools_histo') . ' TH ON T.id_tool = TH.id_tool
+            
+            WHERE TH.date_end < (NOW() - INTERVAL 1 MONTH)
+            AND TH.id_histo != (SELECT tools_histo.id_histo
+                FROM ' . tbl('tools_histo') . ' AS tools_histo
+                WHERE tools_histo.id_tool = T.id_tool
+                ORDER BY tools_histo.date_start DESC
+                LIMIT 1
+            )
+            LIMIT ' . $offset . ', ' . $limit;
+                $histo = Clipbucket_db::getInstance()->_select($sql);
+                $this->insertTaskData($histo);
+                $offset += $limit;
+            } while (!empty($histo));
+        }
+        $this->executeTool('AdminTool::deleteHistoAndTask');
+    }
+
+    /**
+     * @param $data
+     * @return bool
+     * @throws Exception
+     */
+    public static function deleteHistoAndTask($data): bool
+    {
+        $delete_histo = $data['id_histo'];
+        $sql = 'DELETE FROM ' . tbl('tools_tasks'). ' WHERE id_histo = ' . (int)$delete_histo;
+        $success = (bool)Clipbucket_db::getInstance()->execute($sql);
+        $sql = 'DELETE FROM ' . tbl('tools_histo_log'). ' WHERE id_histo = ' . (int)$delete_histo;
+        $success = Clipbucket_db::getInstance()->execute($sql) || $success;
+        $sql = 'DELETE FROM ' . tbl('tools_histo') . ' WHERE id_histo = ' . (int)$delete_histo;
+        $success = Clipbucket_db::getInstance()->execute($sql) || $success;
+        return $success;
+    }
+
+    /**
+     * @return void
+     * @throws Exception
+     */
+    public function recalculRates(): void
+    {
+        $limit = 100;
+        $offset = 0;
+        do {
+            $sql = 'select videoid from ' . tbl('video') . ' V where total_rate_up + total_rate_down != 0 OR (select count(id_rate) from ' . tbl('video_rates') . ' R where R.id_video = V.videoid) != 0 LIMIT ' . $offset . ', ' . $limit;
+            $videos = Clipbucket_db::getInstance()->_select($sql);
+            foreach ($videos as $video) {
+                $this->insertTaskData([['id' => $video['videoid'], 'type' => 'video']]);
+            }
+            $offset += $limit;
+        } while (!empty($videos));
+
+        $offset = 0;
+        do {
+            $sql = 'select photo_id from ' . tbl('photos') . ' P where total_rate_up + total_rate_down != 0 OR (select count(id_rate) from ' . tbl('photo_rates') . ' R where R.id_photo = P.photo_id) != 0 LIMIT ' . $offset . ', ' . $limit;
+            $photos = Clipbucket_db::getInstance()->_select($sql);
+            foreach ($photos as $photo) {
+                $this->insertTaskData([['id' => $photo['photo_id'], 'type' => 'photo']]);
+            }
+            $offset += $limit;
+        } while (!empty($photos));
+
+        $offset = 0;
+        do {
+            $sql = 'select collection_id from ' . tbl('collections') . ' C where total_rate_up + total_rate_down != 0 OR (select count(id_rate) from ' . tbl('collection_rates') . ' R where R.id_collection = C.collection_id) != 0 LIMIT ' . $offset . ', ' . $limit;
+            $collections = Clipbucket_db::getInstance()->_select($sql);
+            foreach ($collections as $collection) {
+                $this->insertTaskData([['id' => $collection['collection_id'], 'type' => 'collection']]);
+            }
+            $offset += $limit;
+        } while (!empty($collections));
+
+        $offset = 0;
+        do {
+            $sql = 'select user_profile_id from ' . tbl('user_profile') . ' U where total_rate_up + total_rate_down != 0 OR (select count(id_rate) from ' . tbl('channel_rates') . ' R where R.id_channel = U.user_profile_id) != 0 LIMIT ' . $offset . ', ' . $limit;
+            $user_profiles = Clipbucket_db::getInstance()->_select($sql);
+            foreach ($user_profiles as $user_profile) {
+                $this->insertTaskData([['id' => $user_profile['user_profile_id'], 'type' => 'channel']]);
+            }
+            $offset += $limit;
+        } while (!empty($user_profiles));
+
+        $offset = 0;
+        do {
+            $sql = 'select comment_id from ' . tbl('comments') . ' C where total_rate_up + total_rate_down != 0 OR (select count(id_rate) from ' . tbl('comment_rates') . ' R where R.id_comment = C.comment_id) != 0 LIMIT ' . $offset . ', ' . $limit;
+            $comments = Clipbucket_db::getInstance()->_select($sql);
+            foreach ($comments as $comment) {
+                $this->insertTaskData([['id' => $comment['comment_id'], 'type' => 'comment']]);
+            }
+            $offset += $limit;
+        } while (!empty($comments));
+
+
+        $this->executeTool('AdminTool::recalculateRates');
+    }
+
+    public function recalculateRates($data)
+    {
+        $id = $data['id'];
+        switch ($data['type']) {
+            case 'video':
+                Video::resetTotal($id);
+                break;
+            case 'photo':
+                Photo::resetTotal($id);
+                break;
+            case 'collection':
+                Collection::resetTotal($id);
+                break;
+            case 'channel':
+                User::resetTotal($id);
+                break;
+            case 'comment':
+                Comments::resetTotal($id);
+                break;
+        }
     }
 }
 

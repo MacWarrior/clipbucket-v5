@@ -9,14 +9,15 @@ if( config('videosSection') != 'yes' ){
     redirect_to(cblink(['name' => 'my_account']));
 }
 
-$udetails = userquery::getInstance()->get_user_details(user_id());
+$udetails = userquery::getInstance()->get_user_details(User::getInstance()->getCurrentUserID());
 assign('user', $udetails);
 assign('p', userquery::getInstance()->get_user_profile($udetails['userid']));
 
 $mode = $_GET['mode'];
 
 $page = (int)$_GET['page'];
-$get_limit = create_query_limit($page, config('videos_list_per_page'));
+$videos_per_page = config('videos_items_uvid_page') ?: config('videos_list_per_page');
+$get_limit = create_query_limit($page, $videos_per_page);
 
 $favorites = User::getInstance()->getFavoritesVideos();
 assign('favorites', $favorites);
@@ -34,7 +35,7 @@ switch ($mode) {
         //Deleting Video
         if (!empty($_GET['vid_delete'])) {
             $videoid = (int)$_GET['vid_delete'];
-            if (CBvideo::getInstance()->is_video_owner($videoid, user_id())) {
+            if (CBvideo::getInstance()->is_video_owner($videoid, User::getInstance()->getCurrentUserID())) {
                 CBvideo::getInstance()->delete_video($videoid);
             }
         }
@@ -50,7 +51,7 @@ switch ($mode) {
 
         $videos = Video::getInstance()->getAll($params_video);
 
-        if( $page == 1 && is_array($videos) && count($videos) < config('videos_list_per_page') ){
+        if( $page == 1 && is_array($videos) && count($videos) < $videos_per_page ){
             $total_rows = count($videos);
         } else {
             $params_video['count'] = true;
@@ -58,7 +59,7 @@ switch ($mode) {
             $total_rows = Video::getInstance()->getAll($params_video);
         }
 
-        $total_pages = count_pages($total_rows, config('videos_list_per_page'));
+        $total_pages = count_pages($total_rows, $videos_per_page);
 
         subtitle(lang("vdo_manage_vdeos"));
         break;
@@ -74,29 +75,28 @@ switch ($mode) {
         //Removing video from favorites
         if (!empty($_GET['remove_fav_videoid']) && in_array($_GET['remove_fav_videoid'], $favorites) ) {
             $videoid = (int)$_GET['remove_fav_videoid'];
-            CBvideo::getInstance()->action->remove_favorite($videoid);
+            Video::getInstance()->removeFromFavorites($videoid);
         }
         $cond = '';
         if (get('query') != '') {
             $cond = " (video.title LIKE '%" . mysql_clean(get('query')) . "%' OR video.tags LIKE '%" . mysql_clean(get('query')) . "%' )";
         }
         $params = [
-            'userid' => user_id()
-            ,'limit' => $get_limit
+            'limit' => $get_limit
             ,'cond' => $cond
         ];
 
-        $videos = CBvideo::getInstance()->action->get_favorites($params);
+        $videos = Video::getInstance()->getAllFavorites($params);
 
-        if( $page == 1 && is_array($videos) && count($videos) < config('videos_list_per_page') ){
+        if( $page == 1 && is_array($videos) && count($videos) < $videos_per_page ){
             $favorites_count = count($videos);
         } else {
             $params['count_only'] = 'yes';
             unset($params['limit']);
-            $favorites_count = CBvideo::getInstance()->action->get_favorites($params);
+            $favorites_count = Video::getInstance()->getAllFavorites($params);
         }
 
-        $total_pages = count_pages($favorites_count, config('videos_list_per_page'));
+        $total_pages = count_pages($favorites_count, $videos_per_page);
         subtitle(lang('com_manage_fav'));
         break;
 }

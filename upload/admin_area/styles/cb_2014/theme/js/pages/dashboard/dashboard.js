@@ -117,7 +117,7 @@ $(document).ready(function(){
 
     $("#todolist .delete").on("click", function(e){
         e.preventDefault();
-
+        const button = $(this);
         $.ajax({
             url: page,
             type: "post",
@@ -126,7 +126,7 @@ $(document).ready(function(){
                 mode: "delete_todo"
             },
             success: function (data) {
-                this.parents("li").remove();
+                button.parents("li").remove();
             }
         });
     });
@@ -151,9 +151,6 @@ $(document).ready(function(){
         e.stopPropagation();
     });
 
-    if (can_sse === 'true' && is_update_processing === 'true') {
-        // connectSSE();
-    }
     if (is_update_processing === 'true') {
         refreshUpdateProgression();
     }
@@ -169,216 +166,257 @@ $(document).ready(function(){
             });
         });
     }
+    let piechart_dataProvider = [];
+    if (typeof piechart_users !== 'undefined') {
+        piechart_dataProvider.push({
+            "category": lang['users'],
+            "column-1": piechart_users
+        });
+    }
+    if (typeof piechart_photos !== 'undefined') {
+        piechart_dataProvider.push({
+            "category": lang['photos'],
+            "column-1": piechart_photos
+        });
+    }
+    if (typeof piechart_videos !== 'undefined') {
+        piechart_dataProvider.push({
+            "category": lang['videos'],
+            "column-1": piechart_videos
+        });
+    }
+    if (typeof piechart_collections !== 'undefined') {
+        piechart_dataProvider.push({
+            "category": lang['collections'],
+            "column-1": piechart_collections
+        })
+    }
 
-    AmCharts.makeChart("piechart", {
-        "type": "pie",
-        "adjustPrecision": true,
-        "angle": 12,
-        "balloonText": "[[title]]<br><span style='font-size:14px;'><b>[[value]]</b> ([[percents]]%)</span>",
-        "depth3D": 15,
-        "maxLabelWidth": 150,
-        "titleField": "category",
-        "valueField": "column-1",
-        "processTimeout": 5,
-        "theme": "light",
-        "allLabels": [],
-        "balloon": {},
-        "legend": {
-            "enabled": true,
-            "align": "left",
-            "markerType": "circle"
-        },
-        "titles": [
-            {
-                "bold": false,
-                "id": "Title-1",
-                "size": 15,
-                "text": lang['overall_statistics']
-            }
-        ],
-        "dataProvider": [
-            {
-                "category": lang['users'],
-                "column-1": piechart_users
+    if (piechart_dataProvider.length > 0) {
+        AmCharts.makeChart("piechart", {
+            "type": "pie",
+            "adjustPrecision": true,
+            "angle": 12,
+            "balloonText": "[[title]]<br><span style='font-size:14px;'><b>[[value]]</b> ([[percents]]%)</span>",
+            "depth3D": 15,
+            "maxLabelWidth": 150,
+            "titleField": "category",
+            "valueField": "column-1",
+            "processTimeout": 5,
+            "theme": "light",
+            "allLabels": [],
+            "balloon": {},
+            "legend": {
+                "enabled": true,
+                "align": "left",
+                "markerType": "circle"
             },
-            {
-                "category": lang['photos'],
-                "column-1": piechart_photos
-            },
-            {
-                "category": lang['videos'],
-                "column-1": piechart_videos
-            },
-            {
-                "category": lang['collections'],
-                "column-1": piechart_collections
-            },
+            "titles": [
+                {
+                    "bold": false,
+                    "id": "Title-1",
+                    "size": 15,
+                    "text": lang['overall_statistics']
+                }
+            ],
+            "dataProvider": piechart_dataProvider
+        });
+    }
 
-        ]
-    });
+    let donutchart_dataProvider = [];
+    if (typeof donutchart_users !== 'undefined') {
+        donutchart_dataProvider.push({
+            "category": lang['users'],
+            "column-1": donutchart_users
+        });
+    }
+    if (typeof donutchart_photos !== 'undefined') {
+        donutchart_dataProvider.push({
+            "category": lang['photos'],
+            "column-1": donutchart_photos
+        });
+    }
+    if (typeof donutchart_videos !== 'undefined') {
+        donutchart_dataProvider.push({
+            "category": lang['videos'],
+            "column-1": donutchart_videos
+        });
+    }
+    if (typeof donutchart_collections !== 'undefined') {
+        donutchart_dataProvider.push({
+            "category": lang['collections'],
+            "column-1": donutchart_collections
+        })
+    }
 
-    AmCharts.makeChart("donutchart", {
-        "type": "pie",
-        "angle": 12,
-        "balloonText": "[[title]]<br><span style='font-size:14px;'><b>[[value]]</b> ([[percents]]%)</span>",
-        "depth3D": 15,
-        "innerRadius": "30%",
-        "titleField": "category",
-        "valueField": "column-1",
-        "processTimeout": 5,
-        "theme": "light",
-        "allLabels": [],
-        "balloon": {},
-        "legend": {
-            "enabled": true,
-            "align": "center",
-            "markerType": "circle"
-        },
-        "titles": [
-            {
-                "bold": false,
-                "id": "Title-1",
-                "size": 15,
-                "text": lang['flagged_obj']
-            }
-        ],
-        "dataProvider": [
 
-            {
-                "category": lang['photos'],
-                "column-1": donutchart_photos
+    if (donutchart_dataProvider.length > 0) {
+        AmCharts.makeChart("donutchart", {
+            "type": "pie",
+            "angle": 12,
+            "balloonText": "[[title]]<br><span style='font-size:14px;'><b>[[value]]</b> ([[percents]]%)</span>",
+            "depth3D": 15,
+            "innerRadius": "30%",
+            "titleField": "category",
+            "valueField": "column-1",
+            "processTimeout": 5,
+            "theme": "light",
+            "allLabels": [],
+            "balloon": {},
+            "legend": {
+                "enabled": true,
+                "align": "center",
+                "markerType": "circle"
             },
-            {
-                "category": lang['videos'],
-                "column-1": donutchart_videos
-            },
-            {
-                "category": lang['users'],
-                "column-1": donutchart_users
-            },
-            {
-                "category": lang['collections'],
-                "column-1": donutchart_collections
-            }
-        ]
-    });
+            "titles": [
+                {
+                    "bold": false,
+                    "id": "Title-1",
+                    "size": 15,
+                    "text": lang['flagged_obj']
+                }
+            ],
+            "dataProvider": donutchart_dataProvider
+        });
+    }
 
-    AmCharts.makeChart("ubarchart", {
-        "type": "serial",
-        "pathToImages": "https://www.amcharts.com/lib/3/images/",
-        "categoryField": "category",
-        "startDuration": 1,
-        "mouseWheelZoomEnabled": true,
-        "startEffect": "easeOutSine",
-        "autoDisplay": true,
-        "theme": "light",
-        "categoryAxis": {
-            "gridPosition": "start"
-        },
-        "trendLines": [],
-        "graphs": [
-            {
-                "colorField": "color",
-                "fillAlphas": 1,
-                "id": "AmGraph-1",
-                "lineColorField": "color",
-                "title": "graph 1",
-                "type": "column",
-                "valueField": "column-1"
-            }
-        ],
-        "guides": [],
-        "valueAxes": [
-            {
-                "id": "ValueAxis-1",
-                "title": lang['users']
-            }
-        ],
-        "allLabels": [],
-        "balloon": {},
-        "titles": [
-            {
-                "bold": false,
-                "id": "Title-1",
-                "size": 15,
-                "text": lang['user_statistics']
-            }
-        ],
-        "dataProvider": [
-            {
-                "category": lang["total"],
-                "column-1": ubarchart_users
+    let ubarchart_dataProvider = [];
+    if (typeof ubarchart_users !== 'undefined') {
+        ubarchart_dataProvider.push({
+            "category": lang['total'],
+            "column-1": ubarchart_users
+        });
+    }
+    if (typeof ubarchart_users_active !== 'undefined') {
+        ubarchart_dataProvider.push({
+            "category": lang['active'],
+            "column-1": ubarchart_users_active
+        });
+    }
+    if (typeof ubarchart_users_inactive !== 'undefined') {
+        ubarchart_dataProvider.push({
+            "category": lang['inactive'],
+            "column-1": ubarchart_users_inactive
+        });
+    }
+
+    if (ubarchart_dataProvider.length > 0) {
+        AmCharts.makeChart("ubarchart", {
+            "type": "serial",
+            "pathToImages": "https://www.amcharts.com/lib/3/images/",
+            "categoryField": "category",
+            "startDuration": 1,
+            "mouseWheelZoomEnabled": true,
+            "startEffect": "easeOutSine",
+            "autoDisplay": true,
+            "theme": "light",
+            "categoryAxis": {
+                "gridPosition": "start"
             },
-            {
-                "category": lang["active"],
-                "column-1": ubarchart_users_active
+            "trendLines": [],
+            "graphs": [
+                {
+                    "colorField": "color",
+                    "fillAlphas": 1,
+                    "id": "AmGraph-1",
+                    "lineColorField": "color",
+                    "title": "graph 1",
+                    "type": "column",
+                    "valueField": "column-1"
+                }
+            ],
+            "guides": [],
+            "valueAxes": [
+                {
+                    "id": "ValueAxis-1",
+                    "title": lang['users']
+                }
+            ],
+            "allLabels": [],
+            "balloon": {},
+            "titles": [
+                {
+                    "bold": false,
+                    "id": "Title-1",
+                    "size": 15,
+                    "text": lang['user_statistics']
+                }
+            ],
+            "dataProvider": ubarchart_dataProvider
+        });
+    }
+
+    let vbarchart_dataProvider = [];
+    if (typeof vbarchart_total !== 'undefined') {
+        vbarchart_dataProvider.push({
+            "category": lang['total'],
+            "column-1": vbarchart_total
+        });
+    }
+    if (typeof vbarchart_active !== 'undefined') {
+        vbarchart_dataProvider.push({
+            "category": lang['active'],
+            "column-1": vbarchart_active
+        });
+    }
+    if (typeof vbarchart_deactive !== 'undefined') {
+        vbarchart_dataProvider.push({
+            "category": lang['inactive'],
+            "column-1": vbarchart_deactive
+        });
+    }
+    if (typeof vbarchart_reported !== 'undefined') {
+        vbarchart_dataProvider.push({
+            "category": lang['reported'],
+            "column-1": vbarchart_reported
+        });
+    }
+
+    if( vbarchart_dataProvider.length > 0 ) {
+        AmCharts.makeChart("vbarchart", {
+            "type": "serial",
+            "pathToImages": "https://www.amcharts.com/lib/3/images/",
+            "categoryField": "category",
+            "startDuration": 1,
+            "mouseWheelZoomEnabled": true,
+            "startEffect": "easeOutSine",
+            "autoDisplay": true,
+            "theme": "light",
+            "categoryAxis": {
+                "gridPosition": "start"
             },
-            {
-                "category": lang["inactive"],
-                "column-1": ubarchart_users_inactive
-            }
-        ]
-    }); 
-    AmCharts.makeChart("vbarchart", {
-        "type": "serial",
-        "pathToImages": "https://www.amcharts.com/lib/3/images/",
-        "categoryField": "category",
-        "startDuration": 1,
-        "mouseWheelZoomEnabled": true,
-        "startEffect": "easeOutSine",
-        "autoDisplay": true,
-        "theme": "light",
-        "categoryAxis": {
-            "gridPosition": "start"
-        },
-        "trendLines": [],
-        "graphs": [
-            {
-                "colorField": "color",
-                "fillAlphas": 1,
-                "id": "AmGraph-1",
-                "lineColorField": "color",
-                "title": "graph 1",
-                "type": "column",
-                "valueField": "column-1"
-            }
-        ],
-        "guides": [],
-        "valueAxes": [
-            {
-                "id": "ValueAxis-1",
-                "title": lang["videos"]
-            }
-        ],
-        "allLabels": [],
-        "balloon": {},
-        "titles": [
-            {
-                "bold": false,
-                "id": "Title-1",
-                "size": 15,
-                "text": lang['video_statistics']
-            }
-        ],
-        "dataProvider": [
-            {
-                "category": lang['total'],
-                "column-1": vbarchart_total
-            },
-            {
-                "category": lang['active'],
-                "column-1": vbarchart_active
-            },
-            {
-                "category": lang['inactive'],
-                "column-1": vbarchart_deactive
-            },
-            {
-                "category": lang['reported'],
-                "column-1": vbarchart_reported
-            }
-        ]
-    });
+            "trendLines": [],
+            "graphs": [
+                {
+                    "colorField": "color",
+                    "fillAlphas": 1,
+                    "id": "AmGraph-1",
+                    "lineColorField": "color",
+                    "title": "graph 1",
+                    "type": "column",
+                    "valueField": "column-1"
+                }
+            ],
+            "guides": [],
+            "valueAxes": [
+                {
+                    "id": "ValueAxis-1",
+                    "title": lang["videos"]
+                }
+            ],
+            "allLabels": [],
+            "balloon": {},
+            "titles": [
+                {
+                    "bold": false,
+                    "id": "Title-1",
+                    "size": 15,
+                    "text": lang['video_statistics']
+                }
+            ],
+            "dataProvider": vbarchart_dataProvider
+        });
+    }
 
     $('#update_dp_options').on('click', function () {
         var val = $(this).parent().find('input').val();
@@ -392,14 +430,78 @@ $(document).ready(function(){
            }
        })
     });
+
+    setInterval(function () {
+        $.ajax({
+            url: admin_url + 'actions/statistics_online.php',
+            type: "post",
+            dataType: "json",
+            data: {active: $('#online_statistics').find('li.active').attr('id')},
+            success: function (data) {
+                if (data.html) {
+                    $('#online_statistics').html(data.html);
+                }
+                if (data.msg) {
+                    $(".page-content").prepend(data.msg);
+                }
+            }
+        });
+    }, 30000)
 });
 
+function setMaintenance() {
+    return new Promise((resolve, reject) => {
+        showSpinner();
+        $.ajax({
+            url: admin_url + 'actions/update_set_maintenance.php',
+            type: "post",
+            dataType: "json",
+            success: function (data) {
+                hideSpinner();
+                if (data.success == false) {
+                    $(".page-content").prepend(data.msg)
+                }
+                resolve(true);
+            },
+            error: function (data) {
+                hideSpinner();
+                reject(false);
+            }
+        });
+    });
+}
+
 function updateListeners () {
-    $('.update_core').on('click', function () {
-        update('core')
+    $('.update_core').on('click', async function () {
+
+        if (message_php !== '') {
+            if (await popinConfirm._confirm_it({message: message_php, title: lang['update']} )) {
+                update('core');
+            }
+        } else if (message_breaking_version !== '') {
+            const okUpdate = await popinConfirm._confirm_it({
+                message: message_breaking_version,
+                title: lang['update']
+            });
+
+            if (okUpdate) {
+                const wantsMaintenance = await popinConfirm._confirm_it({
+                    message: lang['maintenance_recommended'],
+                    title: lang['update'],
+                    text_button_confirm: lang['yes'],
+                    text_button_cancel: lang['no']
+                });
+                if (wantsMaintenance) {
+                    await setMaintenance();
+                }
+                update('core');
+            }
+        } else {
+            update('core');
+        }
     });
     $('.update_db').on('click', function () {
-        update('db')
+        update('db');
     });
 
     $('.launch_wip').on('click', async function () {
@@ -427,19 +529,24 @@ function updateListeners () {
 
     $('.mark_as_failed').off('click').on('click', function () {
         var id = $(this).data('id');
-        if (confirm(lang.confirm_mark_as_failed)) {
+        let promise = popinConfirm._confirm_it({
+            'message': lang.confirm_mark_as_failed,
+            'title': lang.update
+        });
+        promise.then(function (result) {
+            showSpinner();
             $.ajax({
                 url: admin_url + "actions/tool_force_to_error.php",
                 type: "POST",
                 data: {id_tool: id},
-                dataType: 'json',
-                success: function (result) {
-                    showSpinner();
-                }
+                dataType: 'json'
+            }).done(function (data) {
+                $(".page-content").prepend(data.msg);
+            }).always(function () {
+                updateInfo(0);
+                hideSpinner();
             });
-        } else {
-            return false;
-        }
+        })
     })
 }
 
@@ -469,6 +576,7 @@ async function update(type){
     //check conversion
     var is_checked = await check_before_launch_update();
     if (!is_checked) {
+        updateListeners();
         return;
     }
     $.ajax({
@@ -496,8 +604,10 @@ async function update(type){
                 $('#update_div').html(response.html);
             }
 
-            // connectSSE();
-            refreshUpdateProgression();
+            setTimeout(function () {
+                refreshUpdateProgression(type);
+            }, 5000);
+
         }
     });
 }
@@ -565,37 +675,46 @@ async function check_before_launch_update() {
     return true;
 }
 
-function refreshUpdateProgression() {
+function refreshUpdateProgression(type) {
     var interval = setInterval(function () {
-        $.ajax({
-            url: admin_url + "actions/update_info.php",
-            type: "post",
-            dataType: "json",
-            success: function (data) {
-                $('#update_div').html(data.html);
-                updateListeners();
-                hideSpinner();
-                if (data.msg_template) {
-                    $(".page-content").prepend(data.msg_template)
-                }
-                if (data.is_updating === 'false') {
-                    clearInterval(interval);
-                    checkStatus();
-                } else {
-                    var tool = data.update_info;
-                    $('.launch_wip').off('click');
-
-                    if (tool && tool.elements_done > 0) {
-                        $('#progress_div').show();
-                    }
-                    $('#progress-bar').attr('aria-valuenow', tool.pourcent).width(tool.pourcent + '%');
-                    $('#pourcent').html(tool.pourcent);
-                    $('#done').html(tool.elements_done);
-                    $('#total').html(tool.elements_total);
-                }
+        updateInfo(interval, type);
+    }, 10000);
+}
+function updateInfo(interval, type) {
+    $.ajax({
+        url: admin_url + "actions/update_info.php",
+        type: "post",
+        data: {type: type},
+        dataType: "json",
+        success: function (data) {
+            $('#update_div').html(data.html);
+            updateListeners();
+            hideSpinner();
+            if (data.msg_template) {
+                $(".page-content").prepend(data.msg_template)
             }
-        });
-    }, 5000);
+            if (data.modal_error != 0) {
+                var modal = $('#myModal');
+                modal.find('#error_update').html(data.modal_error);
+                modal.modal();
+            }
+            if (data.is_updating === 'false') {
+                clearInterval(interval);
+                checkStatus();
+            } else {
+                var tool = data.update_info;
+                $('.launch_wip').off('click');
+
+                if (tool && tool.elements_done > 0) {
+                    $('#progress_div').show();
+                }
+                $('#progress-bar').attr('aria-valuenow', tool.pourcent).width(tool.pourcent + '%');
+                $('#pourcent').html(tool.pourcent);
+                $('#done').html(tool.elements_done);
+                $('#total').html(tool.elements_total);
+            }
+        }
+    });
 }
 
 function checkStatus() {

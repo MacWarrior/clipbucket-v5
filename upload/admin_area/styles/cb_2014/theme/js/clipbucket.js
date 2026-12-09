@@ -79,34 +79,6 @@
 				},'text');
 		};
 
-		/**
-		 * functio used to get photos through ajax
-		 */
-		this.getAjaxPhoto = function(type,div){
-			var self = this;
-			$(div).css('display','block');
-			var preservedHTML = $(div).html();
-			$.ajax({
-				url : self.page,
-				type : 'POST',
-				dataType : 'json',
-				data : ({ mode : 'loadAjaxPhotos', 'photosType' : type }),
-				beforeSend : function ()
-				{
-					$(div).html(this.loading);
-				},
-				success : function (data)
-				{
-					if(data['failed']) {
-						$(div).html(preservedHTML);
-					}
-
-					if(data['completed']) {
-						$(div).html(data['photoBlocks']);
-					}
-				}
-			});
-		};
 
 
 		this.rating_over = function(msg,disable){
@@ -468,32 +440,6 @@
 			document.locati= url;
 		};
 
-		this.get_item = function(obj,ci_id,cid,type,direction){
-			var btn_text = $(obj).html();
-			$(obj).html(this.loading);
-
-			$.post(page,
-				{
-					mode : 'get_item',
-					ci_id: ci_id,
-					cid : cid,
-					type: type,
-					direction: direction
-				},
-				function(data)
-				{
-					if(!data)
-					{
-						alert('No '+type+' returned');
-						$(obj).text(btn_text);
-					} else {
-						var jsArray = new Array(type,data['cid'],data['key']);
-						construct_url(jsArray);
-						$('#collectionItemView').html(data['content']);
-					}
-				},'json')
-		};
-
 		this.construct_url = function(jsArr){
 			var url;
 			if(Seo === 'yes')
@@ -548,7 +494,7 @@
 				type: 'post',
 				dataType: 'json',
 				data: {
-					mode: 'moreItems',
+					mode: 'more_items',
 					page : pageNumber,
 					cid: cid,
 					type: type
@@ -598,18 +544,6 @@
 					}
 				}
 			});
-		};
-
-		this.getDetails = function(obj){
-			var forms = getInputs(obj), ParamArray = new Array(forms.length);
-
-			$.each(forms,function(index,form) {
-				query = $('#'+form.id+' *').serialize();
-				query += '&mode=ajaxPhotos';
-				ParamArray[index] = query;
-			})
-
-			return ParamArray;
 		};
 
 		this.getName = function(File){
@@ -680,90 +614,8 @@
 			}
 		};
 
-		this.loadObject = function(currentDOM,type,objID,container){
-			var self = this;
-			var object = new Array(4);
-			object['this'] = currentDOM, object['type'] = type,
-				object['objID'] = objID, object['container'] = container;
-
-			var obj = $(object['this']);
-
-			{
-				obj.parent().css('position','relative');
-
-				$.ajax({
-					url : self.page,
-					type : 'POST',
-					dataType : 'json',
-					data  : ({ mode : 'channelFeatured',
-						contentType : object['type'],
-						objID : object['objID']
-					}),
-					beforeSend : function()
-					{
-						obj.find('img').animate({ opacity : .5 });
-						$('#'+object['container']).animate({ opacity : .5 });
-					},
-					success : function(data)
-					{
-						if(data['error']) {
-							obj.find('img').animate({ opacity : 1 });
-							$('#'+object['container']).animate({ opacity : 1 });
-							alert(data['error']);
-						} else {
-							obj.parent().children('.selected').removeClass('selected');
-							obj.addClass('selected');
-							obj.find('img').animate({ opacity : 1 });
-							$('#'+object['container']).html(data['data']).animate({ opacity : 1 });
-						}
-					}
-				})
-			}
-		};
-
 		var comments_voting = 'no';
-		this.getComments = function(type,type_id,last_update,pageNum,total,object_type,admin){
-			var self = this;
-			$('#comments').html("<div style='padding:5px 0;'>"+this.loading+'</div>');
-			$.ajax({
-				type: 'POST',
-				url: self.page,
-				data:  {mode:'getComments',
-					page:pageNum,type:type,
-					type_id:type_id,
-					object_type : object_type,
-					last_update : last_update,
-					total_comments : total,
-					comments_voting : comments_voting,admin : admin},
-				success: function(data)
-				{
-					$('#comments').hide().html(data).fadeIn('slow');
-				},
-				dataType: 'text'
-			});
-		};
 
-		/**
-		 * Function used to rate object
-		 */
-		this.rate = function(id,rating,type){
-			let page = baseurl+'ajax.php';
-			$.post(page,
-				{
-					mode : 'rating',
-					id:id,
-					rating:rating,
-					type:type
-				},
-				function(data)
-				{
-					if(!data){
-						alert('No data');
-					} else {
-						$('#rating_container').html(data);
-					}
-				},'text');
-		};
 
 		this.setPageHash = function(Page){
 			// Removing this.baseurl
@@ -811,35 +663,6 @@
 			});
 		};
 
-		this.getCommentsNew = function(type,type_id,last_update,pageNum,total,object_type,admin){
-			$.ajax({
-				type: 'POST',
-				url: page,
-				data: {
-					mode:'getCommentsNew',
-					page:pageNum,
-					type:type,
-					type_id:type_id,
-					object_type : object_type,
-					last_update : last_update,
-					total_comments : total,
-					comments_voting : comments_voting,
-					admin : admin
-				},
-				beforeSend: function() {
-					$(document).find('#load-more-comments').text(lang_loading);
-				},
-				success: function(comments){
-					if (comments === 'none') {
-						$('#load-more-comments').text('End of comments list').attr('disabled','disabled');
-					} else {
-						$('#userCommentsList').append(comments);
-						$(document).find('#load-more-comments').text(lang_load_more);
-					}
-				},
-				dataType: 'text'
-			});
-		};
 
 		this.addToFav = function(type,id){
 			$('#messageFav').show();
@@ -911,56 +734,6 @@
 
 			$('<div id="headErr" class="alert_messages_holder" style="display:none;"><div class="alert alert-'+tclass+' alert-messages alert-ajax" role="alert"><button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>'+msg+'</div></div>').insertAfter('#header').fadeIn('slow').delay(hideAfter).fadeOut();
 		};
-
-		/**
-		 * New improved version of ClipBucket rating system
-		 * @since: 8th, April 2016 ClipBucket 2.8.1
-		 * @author: Saqib Razzaq
-		 */
-
-		this.rateNew = function (id,rating,type) {
-			curObj = this;
-			var page = baseurl+'ajax.php';
-			$.post(page, {
-					mode : 'rating',
-					id:id,
-					rating:rating,
-					type:type
-				},
-				function(data)
-				{
-					if(!data) {
-						alert('No data');
-					} else {
-						likesSect = $('.likes').find('span:nth-child(2)').html();
-						dislikesSect = $('.dislikes').find('span:nth-child(2)').html();
-						currLikes = parseInt(likesSect);
-						currDislikes = parseInt(dislikesSect);
-
-						isError = $(data).find('span.error').html();
-						isOk = $(data).find('span.msg').html();
-						if (isError) {
-							if (isError.length > 2) {
-								curObj.throwHeadMsg('danger',isError, 5000, true);
-							}
-						} else if (isOk) {
-							if (isOk.length > 2) {
-								if (rating == 5) {
-									newRating = currLikes + 1;
-									$('.likes').addClass('rated').find('span:nth-child(2)').html(newRating);
-								} else {
-									newRating = currDislikes + 1;
-									if (newRating < 0) {
-										newRating = 0;
-									}
-									$('.dislikes').addClass('rated').find('span:nth-child(2)').html(newRating);
-								}
-								curObj.throwHeadMsg('success',isOk, 5000, true);
-							}
-						}
-					}
-				},'text');
-		}
 
 		this.showMeTheMsg = function(data, alertDiv) {
 			curObj = this;

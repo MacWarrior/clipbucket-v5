@@ -1,4 +1,9 @@
 <h2>{lang code='manage_items'} - <a href="{DirPath::getUrl('admin_area')}edit_collection.php?collection={$smarty.get.collection}">{display_clean($collection.collection_name)}</a></h2>
+
+{if $type == 'videos'}
+    <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#collection-items-modal">{lang('add_to_collection')}</button>
+{/if}
+{include file="$style_dir/blocks/collection_items_search.html" collection_items_id=$collection.collection_id}
 <form method="post">
     <table width="100%" border="0" align="center" cellpadding="0" cellspacing="0">
         <tr>
@@ -28,7 +33,6 @@
                     <td>
                         <input type="checkbox" name="checkall" onclick="checkUncheckAll(this);"/>
                     </td>
-                    <td>Object Id</td>
                     <td>{lang code='details'}</td>
                 </tr>
                 {section name=list loop=$obj}
@@ -39,13 +43,12 @@
                                     <input name="check_obj[]" type="checkbox" id="check_obj-{$collection.videoid}" value="{$obj[list].photo_id}" style="display:inline;"/>
                                 </div>
                             </td>
-                            <td>{$obj[list].photo_id}</td>
                             <td>
                                 <div class="row">
                                     <div class="col-md-10">
                                         <div class="row">
                                             <div class="col-md-3">
-                                                <img src="{get_photo details=$obj[list]}" class="img-responsive" id="photo" style="padding:2px;border:1px solid #ccc;"/>
+                                                <img src="{PhotoThumbs::getThumbFile($obj[list].photo_id, '300')}" class="img-responsive" id="photo" style="padding:2px;border:1px solid #ccc;"/>
                                             </div>
                                             <div class="col-md-9">
                                                 <a class="block" href="{DirPath::getUrl('admin_area')}edit_photo.php?photo={$obj[list].photo_id}">{display_clean($obj[list].photo_title)}</a>
@@ -76,16 +79,15 @@
                                     <input name="check_obj[]" type="checkbox" id="check_obj-{$collection.videoid}" value="{$obj[list].videoid}" style="display:inline;"/>
                                 </div>
                             </td>
-                            <td>{$obj[list].videoid}</td>
                             <td>
                                 <div class="row">
                                     <div class="col-md-10">
                                         <div class="row">
                                             <div class="col-md-3">
-                                                <img src="{get_thumb($obj[list],FALSE,'168x105')}" width="120" height="70" id="video_{$obj[list].videoid}" style="padding:2px; border:1px solid #ccc" />
+                                                <img src="{VideoThumbs::getDefaultThumbFile($obj[list].videoid)}" width="120" height="70" id="video_{$obj[list].videoid}" class="collection-item-thumb" style="padding:2px; border:1px solid #ccc" {Video::get_thumbs_preview($obj[list])} />
                                             </div>
                                             <div class="col-md-9">
-                                                <a href="{DirPath::getUrl('admin_area')}edit_collection.php?collection={$obj[list].collection_id}" target="_blank">{display_clean($obj[list].title)}</a>
+                                                <a href="{DirPath::getUrl('admin_area')}edit_video.php?video={$obj[list].videoid}" target="_blank">{display_clean($obj[list].title)}</a>
                                                 <br/>
                                                 <span>
                                                     <strong>{$obj[list].date_added|niceTime}</strong>
@@ -117,7 +119,6 @@
                                     <input name="check_collection[]" type="checkbox" id="check_collection-{ $obj[list].collection_id}" value="{$obj[list].collection_id}" style="display:inline;"/>
                                 </div>
                             </td>
-                            <td>{$obj[list].collection_id}</td>
                             {$collection = $obj[list]}
                             <td>
                                 <div class="row">
@@ -125,11 +126,6 @@
                                         <div class="row">
                                             <div class="col-md-3 collections-grid">
                                                 <div class="clearfix collection-item col-lg-6 col-md-6 col-sm-12 col-xs-6">
-                                                    {if config('seo') != 'yes'}
-                                                        {$main_url = "view_collection.php?cid={$collection.collection_id}"}
-                                                    {else}
-                                                        {$main_url = "collection/{$collection.collection_id}/{$collection.type}/{display_clean($collection.collection_name)}"}
-                                                    {/if}
 
                                                     {$first_elem = Collection::getInstance()->getFirstItem(['collection_id' => $collection.collection_id])}
                                                     {if $collection.type == 'videos'}
@@ -140,8 +136,8 @@
 
                                                     <div class="collection-holder">
                                                         <div class="photo-block no_select no_overflow">
-                                                            <a href="{DirPath::getUrl('root')}{$main_url}" title="{display_clean($collection.collection_name)}">
-                                                                <img alt="{display_clean($collection.collection_name)}" title="{display_clean($collection.collection_name)}" class="img-responsive {if $blur}blur{/if}" id="collection_{$collection.collection_id}" src="{Collections::getInstance()->coll_first_thumb($collection,'l')}"/>
+                                                            <a href="{Collections::getInstance()->collection_links($collection,'view')}" title="{display_clean($collection.collection_name)}">
+                                                                <img alt="{display_clean($collection.collection_name)}" title="{display_clean($collection.collection_name)}" class="img-responsive{if $blur} blur{/if}" id="collection_{$collection.collection_id}" src="{Collections::getInstance()->coll_first_thumb($collection,'l')}"/>
                                                                 {ANCHOR place='in_collection_thumb' data=$collection}
                                                                 <div class="collection-info">
                                                                     <span>{$collection.total_objects}</span>{lang code=$collection.type}
@@ -185,6 +181,7 @@
 </form>
 <script>
     $(function () {
+        listenerPreviewThumbs(document.querySelectorAll('.collection-item-thumb[data-thumbs]'));
         $('#collection_id').select2({
             width: '20%'
         });

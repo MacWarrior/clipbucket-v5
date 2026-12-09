@@ -3,21 +3,17 @@ function headerFooter()
     let headerheight = "";
     let footerheight = "";
     let cookie_banner = 0;
-    let cont_height = "";
-    let cont_height_new = "";
 
-    cont_height = $("#container").height();
     headerheight = $("#header").outerHeight();
     footerheight = $("#footer").outerHeight();
     if( $("#cookie-banner").length > 0 ){
         cookie_banner = $("#cookie-banner").is(":visible") ? $("#cookie-banner").outerHeight() : 0;
     }
 
-    cont_height_new = cont_height - (headerheight + footerheight + cookie_banner);
     $("#container").css('padding-top',headerheight+'px');
     $("#container").css('padding-bottom',(footerheight+cookie_banner)+'px');
 
-    $(".account-container, .page-error").css('height',cont_height_new+'px');
+    $(".account-container, .page-error").css('height','calc(100vh - '+(headerheight + footerheight + cookie_banner)+'px) ');
 }
 
 function shortKeys()
@@ -160,14 +156,14 @@ function thakkiLoading(yawnTo) {
 }
 
 function preLoadingBlock(){
-    //two videos in a row
-    var ftthumbWidth = $('.featured-videos .thumb-video').width();
-    var	ftthumbHeight = ftthumbWidth * (10/16);
-    $(".featured-videos .thumb-video").css('height', ftthumbHeight+'px');
-    //three videos in a row
-    var thumbWidth = $('.videos .thumb-video').width();
-    var	thumbHeight = thumbWidth * (10/16);
-    $(".videos .thumb-video").css('height', thumbHeight+'px');
+    [
+        '.featured-videos .thumb-video',
+        '.videos .thumb-video',
+        '.videos .video-link'
+    ].forEach(selector => {
+        let height = ($(selector).width() * (10/16));
+        $(selector).css('height', height + 'px');
+    });
 }
 function loginHeight(){
     var loginHeight = $("#login_form").outerHeight();
@@ -471,6 +467,16 @@ function homePageVideos(qlist_items)
                 $('#container').find('.total_videos_featured').hide();
                 AddingListenerModernThumbVideo();
                 AddingListenerModernThumbVideoPopinView();
+                $('.manage_favorite').on('click', function(){
+                    const button = $(this);
+                    button.removeClass('glyphicon-heart').html(_cb.loading_img);
+                    _cb.remove_from_fav('video', button.data('id')).then(function (data) {
+                        button.remove();
+                        $('.manage_favorite[data-id="'+button.data('id')+'"]').remove();
+                    }).catch(function (err) {
+                        button.addClass('glyphicon-heart').html('');
+                    });
+                });
             }
         });
     });
@@ -491,9 +497,10 @@ $(window).resize(function(){
     headerFooter();
 });
 
-document.addEventListener("DOMContentLoaded", function () {
-    /* Thumbs preview */
-    let images = document.querySelectorAll("img[data-thumbs]");
+// force same size for all thumb even without resize
+$(window).on('load', preLoadingBlock);
+
+function listenerPreviewThumbs (images) {
     images.forEach(img => {
         let thumbnails;
         try {
@@ -525,7 +532,13 @@ document.addEventListener("DOMContentLoaded", function () {
             index = 0;
         });
     });
+}
+document.addEventListener("DOMContentLoaded", function () {
     /* Thumbs preview */
+    let images = document.querySelectorAll("img[data-thumbs]");
+
+    /* Thumbs preview */
+    listenerPreviewThumbs(images);
 
     /* Theme switch */
     function postThemeSwitch(selected_theme){
@@ -634,7 +647,7 @@ function updateCookieBannerPosition() {
 }
 
 function showCookieBanner() {
-    if (!cookieConsent) {
+    if (typeof cookieConsent !== 'undefined' && !cookieConsent ) {
         let banner = document.getElementById('cookie-banner');
         if (banner) {
             banner.style.display = '';
@@ -645,14 +658,14 @@ function showCookieBanner() {
 function hideCookieBanner() {
     document.getElementById('cookie-banner').style.display = 'none';
 }
-function showModal() {
+function showCookieModal() {
     let modal = document.getElementById('cookieListModal');
     modal.classList.add('in');
     modal.style.display = 'block';
     if (!document.querySelector('.modal-backdrop')) {
         let backdrop = document.createElement('div');
         backdrop.className = 'modal-backdrop fade in';
-        backdrop.onclick = closeModal;
+        backdrop.onclick = closeCookieModal;
         document.body.appendChild(backdrop);
     }
     document.body.classList.add('modal-open');
@@ -679,7 +692,7 @@ function showModal() {
         saveCookiePreferences();
     };
 }
-function closeModal() {
+function closeCookieModal() {
     let modal = document.getElementById('cookieListModal');
     modal.classList.remove('in');
     modal.style.display = 'none';
@@ -698,7 +711,7 @@ function renderCookieList() {
                 let response = JSON.parse(xhr.responseText);
                 if (response && response.template) {
                     document.getElementById('cookie-list-content').innerHTML = response.template;
-                    showModal();
+                    showCookieModal();
                 } else {
                     document.getElementById('cookie-list-content').innerHTML = '<div class="alert alert-danger">Erreur lors de la récupération du contenu.</div>';
                 }
@@ -823,7 +836,7 @@ function saveCookiePreferences() {
         data[input.name] = input.checked ? 1 : 0;
     });
     ajaxSetConsent(JSON.stringify(data), function(response) {
-        closeModal();
+        closeCookieModal();
         hideCookieBanner();
         checkDisabledFeatured(data);
     });
@@ -842,13 +855,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 renderCookieList();
             };
         }
-        document.getElementById('modal-close-btn').onclick = closeModal;
+        document.getElementById('modal-close-btn').onclick = closeCookieModal;
 
         let acceptButtons = document.querySelectorAll('.accept-cookies');
         acceptButtons.forEach(function(btn) {
             btn.onclick = function() {
                 ajaxSetConsent('all', function() {
-                    closeModal();
+                    closeCookieModal();
                     hideCookieBanner();
                 });
             };
@@ -857,7 +870,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (e.key === 'Escape') {
                 let modal = document.getElementById('cookieListModal');
                 if (modal && window.getComputedStyle(modal).display !== 'none') {
-                    closeModal();
+                    closeCookieModal();
                 }
             }
         });

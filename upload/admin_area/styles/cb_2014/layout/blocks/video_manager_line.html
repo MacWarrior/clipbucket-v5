@@ -5,9 +5,9 @@
     <td>
         <div class="row">
             {if config('enable_video_poster') == 'yes' && !empty($video.default_poster)}
-                {$img_url = get_thumb($video, false, 'original', 'poster')}
+                {$img_url = VideoThumbs::getDefaultThumbFile($video.videoid, 90, 140, 'poster')}
             {else}
-                {$img_url = get_thumb($video, false, '168x105')}
+                {$img_url = VideoThumbs::getDefaultThumbFile($video.videoid, '168', '105')}
             {/if}
             <div class="col-md-2" style="text-align:center;">
                 <img src="{$img_url}" id="thumbs_{$video.videoid}" alt="video_thumb" style="max-height:80px; max-width:100%;"/>
@@ -60,7 +60,7 @@
                     {/if}
 
                     {if $video.is_flagged == 1}
-                        <span class="label label-danger">{lang('flagged')}</span>
+                        <a href="{$baseurl}admin_area/flagged_item.php?type=video"><span class="label label-danger">{lang('flagged')}</span></a>
                     {/if}
 
                     <div class="clearfix"></div>
@@ -110,7 +110,7 @@
                 <li><a role="menuitem" tabindex="-1" href="{DirPath::getUrl('admin_area')}edit_video.php?video={$video.videoid}">{lang code='edit'}</a></li>
 
                 {if $video.status|lower == 'successful'}
-                    <li><a role="menuitem" tabindex="-1" href="{DirPath::getUrl('root')}watch_video.php?v={$video.videokey}" target="_blank">{lang code='watch'}</a></li>
+                    <li><a role="menuitem" tabindex="-1" href="{video_link($video)}" target="_blank">{lang code='watch'}</a></li>
                 {/if}
 
                 {if $video.featured == yes}
@@ -125,10 +125,10 @@
                     <li><a role="menuitem" tabindex="-1" href="?activate={$video.videoid}">{lang code='activate'}</a></li>
                 {/if}
                 <li><a role="menuitem" tabindex="-1" href="{DirPath::getUrl('admin_area')}view_conversion_log.php?file_name={$video.file_name}">File conversion details</a></li>
+                {if isReconvertAble($video)}
+                    <li><a role="menuitem" tabindex="-1" href="?reconvert_video={$video.videoid}">Reconvert</a></li>
+                {/if}
                 {if $video.status=='Successful'}
-                    {if isReconvertAble($video)}
-                        <li><a role="menuitem" tabindex="-1" href="?reconvert_video={$video.videoid}">Reconvert</a></li>
-                    {/if}
                     {if config('chromecast')=='yes' && !$video.is_castable}
                         <li><a href="?check_castable={$video.videoid}">{lang code='castable_status_check'}</a></li>
                     {/if}

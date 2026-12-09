@@ -1,6 +1,7 @@
 <?php
 
-class Video
+class Video extends Objects
+
 {
     private static array $video;
     private $tablename = '';
@@ -14,6 +15,7 @@ class Video
     private $video_data = [];
     private $broadcast_option = [];
     private $status_list= [];
+    public const TYPE = 'video';
 
     /**
      * @throws Exception
@@ -39,9 +41,6 @@ class Video
             ,'datecreated'
             ,'country'
             ,'allow_embedding'
-            ,'rating'
-            ,'rated_by'
-            ,'voter_ids'
             ,'allow_comments'
             ,'comment_voting'
             ,'comments_count'
@@ -65,8 +64,6 @@ class Video
             ,'video_files'
             ,'file_server_path'
             ,'video_version'
-            ,'thumbs_version'
-            ,'re_conv_status'
             ,'subscription_email'
         ];
 
@@ -93,6 +90,33 @@ class Video
         if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.2', '72')) {
             $this->fields[] = 'video_users';
         }
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+            $this->fields[] = 'thumbs_version';
+        } else {
+            $this->fields[] = 'default_thumbnail';
+        }
+
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '117')) {
+            $this->fields[] = 'total_rate_up';
+            $this->fields[] = 'total_rate_down';
+        } else {
+            $this->fields[] = 'rating';
+            $this->fields[] = 'rated_by';
+            $this->fields[] = 'voter_ids';
+        }
+
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '107')) {
+            $this->fields[] = 'use_backdrop_as_default_thumb';
+        }
+
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '128')) {
+            $this->fields[] = 'last_modified';
+        }
+
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '138')) {
+            $this->fields[] = 'external_rate';
+            $this->fields[] = 'external_ratings';
+        }
 
         $this->fields_categories = [
             'category_id'
@@ -104,8 +128,12 @@ class Video
             ,'category_thumb'
             ,'isdefault'
         ];
-
-        $this->display_block = LAYOUT . '/blocks/videos/video.html';
+        if (config('videos_video_style') == 'modern') {
+            $template = "video-modern.html";
+        } else {
+            $template = 'video-classic.html';
+        }
+        $this->display_block = LAYOUT . '/blocks/videos/' . $template;
         $this->display_var_name = 'video';
         $this->search_limit = (int)config('videos_items_search_page');
 
@@ -138,6 +166,14 @@ class Video
             self::$video[$video_id] = new self($video_id);
         }
         return self::$video[$video_id];
+    }
+
+    /**
+     * @return void
+     */
+    public static function clearInstance(): void
+    {
+        self::$video = new self();
     }
 
     public function getTableName(): string
@@ -199,6 +235,11 @@ class Video
         return $this->getSQLFields('video', $prefix);
     }
 
+    public function getFieldId(): string
+    {
+        return $this->field_id;
+    }
+
     private function getCategoriesFields($prefix = false): array
     {
         return $this->getSQLFields('categories', $prefix);
@@ -250,7 +291,14 @@ class Video
                 break;
 
             case 'top_rated':
-                $params['order'] = $this->getTableName() . '.rating DESC, ' . $this->getTableName() . '.rated_by DESC';
+                if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '117')) {
+                    //order by average like desc , total votes desc
+                    $params['order'] = '('.$this->getTableName(). '.total_rate_up - '.$this->getTableName(). '.total_rate_down) / ('.$this->getTableName(). '.total_rate_up + '.$this->getTableName(). '.total_rate_down) DESC
+                    , ' . $this->getTableName(). '.total_rate_up + '.$this->getTableName(). '.total_rate_down DESC';
+                } else {
+                    $params['order'] = $this->getTableName() . '.rating DESC, ' . $this->getTableName() . '.rated_by DESC';
+                }
+
                 break;
 
             case 'longer':
@@ -277,6 +325,10 @@ class Video
 
             case 'reverse_alphabetical':
                 $params['order'] = $this->getTableName() . '.title DESC';
+                break;
+
+            case 'random':
+                $params['order'] = 'RAND()';
                 break;
 
             case 'all_time':
@@ -309,8 +361,11 @@ class Video
             unset($sorts[array_search('most_commented', $sorts)]);
         }
 
-        if (config('video_rating') != '1') {
+        if (config('video_rating') != 'yes') {
             unset($sorts[array_search('top_rated', $sorts)]);
+        }
+        if (config('random_video_order') != 'yes') {
+            unset($sorts[array_search('random', $sorts)]);
         }
 
         return $sorts;
@@ -346,26 +401,30 @@ class Video
         $param_count = $params['count'] ?? false;
         $param_disable_generic_constraints = $params['disable_generic_constraints'] ?? false;
         $param_public = $params['public'];
-        $param_join_user_profile = $params['join_user_profile'] ?? false;
         $param_not_join_user_profile = $params['not_join_user_profile'] ?? false;
         $param_join_flag= $params['join_flag'];
         $param_get_detail = $params['get_detail'] ?? false;
+        $param_date_span = $params['date_span'] ?? false;
+        $param_get_tmdb = $params['get_tmdb'] ?? false;
+        $param_not_empty_tmdb = $params['not_empty_tmdb'] ?? false;
 
         $conditions = [];
-        if( $param_videoid ){
-            $conditions[] = $this->getTableName() . '.videoid = \''.mysql_clean($param_videoid).'\'';
-        }
-        if( $param_videoids ){
-            $conditions[] = $this->getTableName() . '.videoid IN ( '.mysql_clean(implode(', ', $param_videoids)).')';
+        if( $param_videoid !== false ){
+            $conditions[] = $this->getTableName() . '.videoid = ' . (int)$param_videoid;
+        } else if( $param_videoids ){
+            $videoIds = clean_int_list($param_videoids);
+            if (!empty($videoIds)) {
+                $conditions[] = $this->getTableName() . '.videoid IN (' . $videoIds . ')';
+            }
         }
         if( $param_videokey ){
-            $conditions[] = $this->getTableName() . '.videokey = \''.mysql_clean($param_videokey).'\'';
+            $conditions[] = $this->getTableName() . '.videokey = \'' . mysql_clean($param_videokey) . '\'';
         }
         if( $param_userid ){
-            $conditions[] = $this->getTableName() . '.userid = \''.mysql_clean($param_userid).'\'';
+            $conditions[] = $this->getTableName() . '.userid = ' . (int)$param_userid;
         }
         if( $param_file_name ){
-            $conditions[] = $this->getTableName() . '.file_name = \''.mysql_clean($param_file_name).'\'';
+            $conditions[] = $this->getTableName() . '.file_name = \'' . mysql_clean($param_file_name) . '\'';
         }
         if( $param_featured ){
             $conditions[] = $this->getTableName() . '.featured = \'yes\'';
@@ -381,6 +440,9 @@ class Video
         }
         if( $param_condition ){
             $conditions[] = '(' . $param_condition . ')';
+        }
+        if ($param_date_span) {
+            $conditions[] = Search::date_margin($this->getTableName() . '.date_added ', $param_date_span);
         }
 
         if( $param_search ){
@@ -427,11 +489,16 @@ class Video
         }
 
         if( $param_tags && Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '264') ){
-            $conditions[] = 'MATCH(tags.name) AGAINST (\'' . mysql_clean($param_search) . '\' IN NATURAL LANGUAGE MODE) OR LOWER(tags.name) LIKE \'%' . mysql_clean($param_search) . '%\'';
+            if (!is_array($param_tags)) {
+                $param_tags = explode(',', $param_tags);
+            }
+            foreach ($param_tags as $param_tag) {
+                $conditions[] = '(MATCH(tags.name) AGAINST (\'' . mysql_clean($param_tag) . '\' IN NATURAL LANGUAGE MODE) OR LOWER(tags.name) LIKE \'%' . mysql_clean($param_tag) . '%\' )';
+            }
         }
 
         if ($param_title) {
-            $conditions[] = 'MATCH(video.title) AGAINST (\'' . mysql_clean($param_title) . '\' IN NATURAL LANGUAGE MODE) OR LOWER(' . $this->getTableName() . '.title) LIKE \'%' . mysql_clean($param_title) . '%\'';
+            $conditions[] = '(MATCH(video.title) AGAINST (\'' . mysql_clean($param_title) . '\' IN NATURAL LANGUAGE MODE) OR LOWER(' . $this->getTableName() . '.title) LIKE \'%' . mysql_clean($param_title) . '%\' )';
         }
 
         if (!User::getInstance()->hasAdminAccess() && !$param_exist && !$param_disable_generic_constraints) {
@@ -440,16 +507,15 @@ class Video
 
         $group = [];
 
-        if( $param_count ){
+        if ($param_count) {
             $select = ['COUNT(DISTINCT ' . $this->getTableName() . '.videoid) AS count'];
         } else {
             $select = $this->getVideoFields();
-
             foreach ($this->fields as $field) {
                 $group[] = $this->tablename . '.' . $field;
             }
-                $select[] = 'users.username AS user_username';
-                $group[] = 'users.username';
+            $select[] = 'users.username AS user_username';
+            $group[] = 'users.username';
         }
 
         $join = [];
@@ -458,7 +524,7 @@ class Video
             if( !$param_count ){
                 $types = Tags::getVideoTypes();
                 foreach ($types as $type) {
-                    $select[] = 'GROUP_CONCAT( DISTINCT(CASE WHEN tags.id_tag_type = ' . mysql_clean($type['id_tag_type']) . ' THEN tags.name END) SEPARATOR \',\') AS tags_' . mysql_clean($type['name']);
+                    $select[] = 'GROUP_CONCAT( DISTINCT(CASE WHEN tags.id_tag_type = ' . (int)$type['id_tag_type'] . ' THEN tags.name END) SEPARATOR \',\') AS tags_' . mysql_clean($type['name']);
                 }
                 $group[] = $this->getTableName() . '.videoid';
             }
@@ -479,11 +545,14 @@ class Video
                 $select[] = 'CONCAT(\'[\', GROUP_CONCAT(DISTINCT JSON_OBJECT(\'id\', categories.category_id, \'name\', categories.category_name)),\']\') AS category_list';
             }
 
-            if( $param_category ){
+            if( !empty($param_category) ){
                 if( !is_array($param_category) ){
-                    $conditions[] = 'categories.category_id = '.mysql_clean($param_category);
+                    $conditions[] = 'categories.category_id = ' . (int)$param_category;
                 } else {
-                    $conditions[] = 'categories.category_id IN (' . implode(', ', $param_category) . ')';
+                    $categotyIds = clean_int_list($param_category);
+                    if( !empty($categotyIds) ){
+                        $conditions[] = 'categories.category_id IN (' . $categotyIds . ')';
+                    }
                 }
             }
         }
@@ -500,9 +569,10 @@ class Video
             $collection_items_table = Collection::getInstance()->getTableNameItems();
 
             if( is_array($param_collection_id) ){
-                $tmp_cond = ' IN (' . implode(',', $param_collection_id) . ')';
+                $parentCollectionIds = clean_int_list($param_collection_id);
+                $tmp_cond = ' IN (' . $parentCollectionIds . ')';
             } else {
-                $tmp_cond = ' = ' . $param_collection_id;
+                $tmp_cond = ' = ' . (int)$param_collection_id;
             }
             $join[] = 'INNER JOIN ' . cb_sql_table($collection_items_table) . ' ON ' . $collection_items_table . '.collection_id' . $tmp_cond . ' AND ' . $this->getTableName() . '.videoid = ' . $collection_items_table . '.object_id';
         }
@@ -517,9 +587,34 @@ class Video
         }
 
         if ($param_join_flag && Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '248') && !$param_count) {
-            $join[] = ' LEFT JOIN ' . cb_sql_table(Flag::getTableName()) . ' ON ' . Flag::getTableName() . '.id_element = ' . $this->tablename . '.videoid AND ' . Flag::getTableName() . '.id_flag_element_type = (SELECT id_flag_element_type FROM ' . tbl(Flag::getTableNameElementType()) . ' WHERE name = \'video\' ) ';
-            $select[] = ' IF(COUNT(distinct ' . Flag::getTableName() . '.flag_id) > 0, 1, 0) AS is_flagged ';
+            $flag_constraint = self::getFlagConstraint();
+            $join[] = $flag_constraint['join'];
+            $select[] = $flag_constraint['select'];
+        }
 
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '101')) {
+            $join_tmdb = false;
+            if ($param_get_tmdb) {
+                if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '138')) {
+                    $join_tmdb = true;
+                    $select[] = Tmdb::getTableName() . '.tmdb_id';
+                    $select[] = Tmdb::getTableName() . '.tmdb_type';
+                } else {
+                    $select[] = $this->getTableName() . '.id_tmdb AS tmdb_id';
+                    $select[] = $this->getTableName() . '.type_tmdb AS tmdb_type';
+                }
+            }
+            if ($param_not_empty_tmdb) {
+                if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '138')) {
+                    $join_tmdb = true;
+                    $conditions[] = Tmdb::getTableName() . '.tmdb_id IS NOT NULL';
+                } else {
+                    $conditions[] = $this->getTableName() . '.id_tmdb IS NOT NULL';
+                }
+            }
+            if ($join_tmdb) {
+                $join[] = ' LEFT JOIN ' . cb_sql_table(Tmdb::getTableName()) . ' ON ' . $this->getTableName() . '.videoid = ' . Tmdb::getTableName() . '.video_id';
+            }
         }
 
         if( $param_group ){
@@ -615,18 +710,18 @@ class Video
         }
         $cond .= ')';
 
-        $current_user_id = user_id();
+        $current_user_id = User::getInstance()->getCurrentUserID();
         if ($current_user_id) {
-            $select_contacts = 'SELECT contact_userid FROM ' . tbl('contacts') . ' WHERE confirmed = \'yes\' AND userid = ' . $current_user_id;
+            $select_contacts = 'SELECT contact_userid FROM ' . tbl('contacts') . ' WHERE confirmed = \'yes\' AND userid = ' . (int)$current_user_id;
             $condition_video_users = '';
             if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.2', '72')) {
                 if ($sub_request) {
-                    $condition_video_users = ' OR video.videoid IN (SELECT videoid FROM '.tbl('video_users').' WHERE userid = ' . $current_user_id . ' )';
+                    $condition_video_users = ' OR video.videoid IN (SELECT videoid FROM '.tbl('video_users').' WHERE userid = ' . (int)$current_user_id . ' )';
                 } else {
-                    $condition_video_users = ' OR video_users.userid = ' . $current_user_id . ' ';
+                    $condition_video_users = ' OR video_users.userid = ' . (int)$current_user_id . ' ';
                 }
             }
-            $cond .= ' OR video.userid = ' . $current_user_id . ')';
+            $cond .= ' OR video.userid = ' . (int)$current_user_id . ')';
             $cond .= ' OR (video.active = \'yes\' AND video.status = \'Successful\'' ;
             $cond .= ' AND video.broadcast = \'private\' AND (video.userid IN(' . $select_contacts . ') ' . $condition_video_users . ' )' . $sql_age_restrict . ')';
         } else {
@@ -645,42 +740,6 @@ class Video
         if( !empty($video['age_restriction']) ){
             echo '<span class="restricted" title="' . lang('access_forbidden_under_age', $video['age_restriction']) . '">-' . $video['age_restriction'] . '</span>';
         }
-    }
-
-    private static function getRating($video, $type = 'like')
-    {
-        $rating = $video['rating'];
-        $ratings = $video['ratings'];
-        $total = $video['total'];
-
-        if (empty($ratings)) {
-            $ratings = $video['rated_by'];
-        }
-        //Checking Percent
-        if ($total <= 10) {
-            $total = 10;
-        }
-        $perc = round($rating * 100 / $total);
-        $likes = round($ratings * $perc / 100);
-
-        switch($type)
-        {
-            default:
-            case 'like':
-                return $likes;
-            case 'dislike':
-                return $ratings - $likes;
-        }
-    }
-
-    public static function getLike($video): int
-    {
-        return self::getRating($video, 'like');
-    }
-
-    public static function getDislike($video): int
-    {
-        return self::getRating($video, 'dislike');
     }
 
     /**
@@ -704,17 +763,28 @@ class Video
             return false;
         }
 
-        if( !User::getInstance()->isUserConnected() ){
-            return true;
+
+        if (config('enable_global_age_restriction')=='yes'&&  Session::isCookieConsent('age_restrict')) {
+            $age_restriction = !User::getInstance()->isUserConnected()
+                ? config('min_age_reg')
+                : (User::getInstance()->getCurrentUserAge() > config('min_age_reg') ? config('min_age_reg') : User::getInstance()->getCurrentUserAge());
+            if( $age_restriction < $video['age_restriction'] ){
+                return true;
+            }
+        } else {
+            if( !User::getInstance()->isUserConnected() ){
+                return true;
+            }
+
+            if( User::getInstance()->getCurrentUserID() == $video['userid'] ){
+                return false;
+            }
+
+            if( User::getInstance()->getCurrentUserAge() < $video['age_restriction'] ){
+                return true;
+            }
         }
 
-        if( User::getInstance()->getCurrentUserID() == $video['userid'] ){
-            return false;
-        }
-
-        if( User::getInstance()->getCurrentUserAge() < $video['age_restriction'] ){
-            return true;
-        }
         return false;
     }
 
@@ -732,61 +802,113 @@ class Video
     /**
      * @throws Exception
      */
-    public function setDefaultPicture($video_id, string $poster, string $type = 'auto'): void
+    public function setDefaultPicture($video_id, string $poster, string $type = 'thumbnail'): void
     {
         if (empty($poster)) {
             e(lang('missing_params'));
             return;
         }
-        if (!in_array($type, ['auto', 'custom', 'poster', 'backdrop']) ) {
-            if( System::isInDev() ){
-                e(lang('unknown_type', $type));
-            } else {
-                e(lang('technical_error'));
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+            if (!in_array($type, ['thumbnail', 'poster', 'backdrop']) ) {
+                if( System::isInDev() ){
+                    e(lang('unknown_type', $type));
+                } else {
+                    e(lang('technical_error'));
+                }
+                return;
             }
-            return;
-        }
+            //check if poster is valable ID
+            if (!empty(VideoThumbs::getOne(['id_video_image' => (int)$poster]))) {
+                Clipbucket_db::getInstance()->update(tbl('video'), ['default_' . $type], [$poster], ' videoid=' . (int)$video_id);
+            }
+        } else {
+            if (!in_array($type, ['auto', 'custom', 'poster', 'backdrop']) ) {
+                if( System::isInDev() ){
+                    e(lang('unknown_type', $type));
+                } else {
+                    e(lang('technical_error'));
+                }
+                return;
+            }
 
-        if( in_array($type, ['auto', 'custom'])){
-            $type = 'thumb';
-        }
+            if( in_array($type, ['auto', 'custom'])){
+                $type = 'thumb';
+            }
 
-        $num = get_thumb_num($poster);
-        if( empty($num) ){
-            return;
+            $num = get_thumb_num($poster);
+            if( empty($num) ){
+                return;
+            }
+            Clipbucket_db::getInstance()->update(tbl('video'), ['default_' . $type], [$num], ' videoid=' . (int)$video_id);
         }
-        Clipbucket_db::getInstance()->update(tbl('video'), ['default_' . $type], [$num], ' videoid=\'' . mysql_clean($video_id) . '\'');
     }
     /**
      * @throws Exception
      */
     public function resetDefaultPicture($video_id, string $type = 'auto'): void
     {
-        if (!in_array($type, ['auto', 'custom', 'poster', 'backdrop']) ) {
-            if( System::isInDev() ){
+
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+            $allowed_array = [
+                'thumbnail',
+                'poster',
+                'backdrop'
+            ];
+            $sub_request = /** @lang MySQL */
+                'SELECT id_video_image 
+                     FROM ' . tbl(VideoThumbs::getTableName()) . ' 
+                     WHERE videoid = ' . (int)$video_id . ' 
+                         AND type = \'' . $type . '\' 
+                     GROUP BY videoid, type HAVING MIN(num)';
+        } else {
+            $allowed_array = [
+                'auto',
+                'custom',
+                'poster',
+                'backdrop'
+            ];
+            $sub_request = /** @lang MySQL */
+                'IFNULL (SELECT MIN(CASE WHEN num = \'\' THEN 0 ELSE CAST(num AS INTEGER) END) 
+                     FROM ' . tbl('video_thumbs') . ' 
+                     WHERE videoid = ' . (int)$video_id . ' 
+                         AND type = \'' . $type . '\'' . ', 0)';
+        }
+        if (!in_array($type, $allowed_array)) {
+            if (System::isInDev()) {
                 e(lang('unknown_type', $type));
             } else {
                 e(lang('technical_error'));
             }
             return;
         }
-
-        if( in_array($type, ['auto', 'custom'])){
+        if (in_array($type, ['auto', 'custom'])) {
             $type = 'thumb';
         }
 
-        Clipbucket_db::getInstance()->update(tbl('video'), ['default_' . $type], ['|f|null'], ' videoid=\'' . mysql_clean($video_id) . '\'');
+        $sql = /** @lang MySQL */
+            'UPDATE ' . tbl('video') . '
+            SET `default_' . $type . '` = ( ' . $sub_request . ')
+            WHERE videoid = ' . (int)$video_id;
+        Clipbucket_db::getInstance()->execute($sql, 'update');
     }
 
     /**
      * @param array $video_detail
      * @param string $type must one of following : thumb, poster, backdrop
+     * @param bool $is_auto
      * @return void
      * @throws Exception
      */
-    public function deletePictures(array $video_detail, string $type): void
+    public function dropPictures(array $video_detail, string $type, bool $is_auto = null): void
     {
-        if (!in_array($type, ['auto', 'custom', 'poster', 'backdrop']) ) {
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+            $allowed_array = ['thumbnail', 'poster', 'backdrop'];
+            $results = VideoThumbs::getAll(['type' => $type, 'videoid' => $video_detail['videoid'], 'is_auto' => $is_auto, 'get_is_default'=>true]);
+        } else {
+            $allowed_array = ['auto', 'custom', 'poster', 'backdrop'];
+            $results = Clipbucket_db::getInstance()->select(tbl('video_thumbs'), 'num', ' type= \''. mysql_clean($type) .'\' and videoid = ' . (int)$video_detail['videoid']);
+        }
+        if (!in_array($type, $allowed_array) ) {
             if( System::isInDev() ){
                 e(lang('unknown_type', $type));
             } else {
@@ -794,10 +916,13 @@ class Video
             }
             return;
         }
-        $results = Clipbucket_db::getInstance()->select(tbl('video_thumbs'), 'num', ' type= \''. mysql_clean($type) .'\' and videoid = ' . mysql_clean($video_detail['videoid']));
         if (!empty($results)) {
             foreach ($results as $result) {
-                delete_video_thumb($video_detail, $result['num'], $type);
+                if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+                    VideoThumbs::deleteVideoImage($result, false);
+                } else {
+                    delete_video_thumb($video_detail, $result['num'], $type);
+                }
             }
             Video::getInstance()->resetDefaultPicture($video_detail['videoid'], $type);
         }
@@ -859,7 +984,7 @@ class Video
         $total+= $this->getVideoFilesUsage($video['file_directory'], json_decode($video['video_files']), $video['file_type'], $video['file_name'], $video['video_version']);
         $total+= $this->getThumbsUsage($video['file_directory'], $video['file_name']);
         $total+= $this->getLogsUsage($video['file_name'], $video['file_directory']);
-        $total+= $this->getSubtitlesUsage($video_id, $video['file_directory'], $video['file_name']);
+        $total+= Subtitle::getSubtitlesUsage($video_id, $video['file_directory'], $video['file_name']);
         return $total;
     }
 
@@ -899,8 +1024,10 @@ class Video
                         $total += filesize($file);
                     }
                     break;
+
                 default:
-                    e(lang('unknown_type'));
+                    e(lang('unknown_type', $file_type));
+                    break;
             }
         }
         return $total;
@@ -939,48 +1066,6 @@ class Video
 
     }
 
-    /**
-     * @param $video_id
-     * @param string $file_directory
-     * @param string $file_name
-     * @return int
-     * @throws Exception
-     */
-    public function getSubtitlesUsage($video_id, string $file_directory, string $file_name):int
-    {
-        $total = 0;
-        $directory = DirPath::get('subtitles') . $file_directory . DIRECTORY_SEPARATOR;
-        $query = 'SELECT * FROM ' . tbl('video_subtitle') . ' WHERE videoid = ' .$video_id;
-        $result = db_select($query);
-        if ($result) {
-            foreach ($result as $row) {
-                $filepath = $directory . $file_name . '-' . $row['number'] . '.srt';
-                if (file_exists($filepath)) {
-                    $total += filesize($filepath);
-                }
-            }
-        }
-        return $total;
-    }
-
-    /**
-     * @throws Exception
-     */
-    public function setDefautThumb($num, $type, $videoid)
-    {
-        if (!empty(Upload::getInstance()->types_thumb[$type])) {
-            $type_db = Upload::getInstance()->types_thumb[$type];
-        } elseif (in_array($type, Upload::getInstance()->types_thumb) || $type == 'thumb') {
-            $type_db = $type;
-        } else {
-            e(lang('error'));
-            return false;
-        }
-        if ($type_db == 'auto' || $type_db == 'custom') {
-            $type_db = 'thumb';
-        }
-        Clipbucket_db::getInstance()->update(tbl($this->tablename), ['default_' . $type_db], [(int)$num], ' videoid = ' . mysql_clean($videoid));
-    }
 
     /**
      * @param int $videoid
@@ -990,7 +1075,7 @@ class Video
      */
     public function getVideoViewHistory(int $videoid, int $page): array
     {
-        $sql = 'SELECT COUNT(`id_video_view`) as total FROM ' . cb_sql_table('video_views') . ' WHERE `id_video` = ' . mysql_clean($videoid);
+        $sql = 'SELECT COUNT(`id_video_view`) as total FROM ' . cb_sql_table('video_views') . ' WHERE `id_video` = ' . (int)$videoid;
         $total = Clipbucket_db::getInstance()->_select($sql)[0]['total'] ?? 0;
 
         $sql_limit = '';
@@ -999,7 +1084,7 @@ class Video
         }
         $sql = 'SELECT video_views.*, users.username FROM ' . cb_sql_table('video_views') . '
          LEFT JOIN ' . cb_sql_table('users') . ' ON video_views.id_user = users.userid
-        WHERE id_video = ' . mysql_clean($videoid) . ' ORDER BY view_date DESC' . $sql_limit;
+        WHERE id_video = ' . (int)$videoid . ' ORDER BY view_date DESC' . $sql_limit;
         $results = Clipbucket_db::getInstance()->_select($sql);
 
         return [
@@ -1060,7 +1145,7 @@ class Video
             return;
         }
 
-        $sql = 'UPDATE ' . tbl($this->tablename) . ' SET ' . mysql_clean($field) . ' = \'' . mysql_clean($value) . '\' WHERE ' . $this->field_id . ' = ' . $id_video;
+        $sql = 'UPDATE ' . tbl($this->tablename) . ' SET ' . mysql_clean($field) . ' = \'' . mysql_clean($value) . '\' WHERE ' . $this->field_id . ' = ' . (int)$id_video;
         Clipbucket_db::getInstance()->execute($sql);
     }
 
@@ -1073,7 +1158,8 @@ class Video
             return '';
         }
 
-        $thumbs = get_thumb($vdetails, true, $size, 'auto');
+        $sizes = VideoThumbs::getWidthHeightFromSize($size);
+        $thumbs = VideoThumbs::getAllThumbFiles($vdetails['videoid'], $sizes['width'],  $sizes['height']);
         if( empty($thumbs) ){
             return '';
         }
@@ -1319,6 +1405,77 @@ class Video
     }
 
     /**
+     * @return int
+     */
+    public static function getMaxAllowedSubtitleSize():int
+    {
+        return min((int)config('maximum_allowed_subtitle_size'), (int)config('max_upload_size'));
+    }
+
+    /**
+     * @param mixed $data
+     * @return bool
+     */
+    public static function getUseBackdropDefault(mixed $data): bool
+    {
+        if( !Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '107') ){
+            return false;
+        }
+
+        return (
+            config('enable_video_backdrop') == 'yes'
+            && (
+                (config('use_backdrop_as_default_thumb') == 'allowed' && !empty($data['default_backdrop']) && $data['use_backdrop_as_default_thumb'] == 'yes')
+                || config('use_backdrop_as_default_thumb') == 'forced' && !empty($data['default_backdrop'])
+            )
+        );
+    }
+
+    /**
+     * @param $videoid
+     * @return bool
+     * @throws Exception
+     */
+    public function updateLastModified($videoid): bool
+    {
+        if ( !Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '128') ) {
+            return false;
+        }
+        $sql = 'UPDATE ' . tbl('video') . ' SET last_modified = \'' . now() . '\' WHERE videoid = ' . (int)$videoid;
+        return (bool)Clipbucket_db::getInstance()->execute($sql);
+    }
+
+    /**
+     * @param $videoid
+     * @return string
+     * @throws Exception
+     */
+    public function getVideoCacheKeyById($videoid): string
+    {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '128')) {
+            return '';
+        }
+        $video = $this->getOne(['videoid' => $videoid]);
+        if (empty($video)) {
+            return '';
+        }
+        return $this->getVideoCacheKey($video['last_modified']);
+    }
+
+    /**
+     * @param $last_modified
+     * @return string
+     */
+    public function getVideoCacheKey($last_modified): string
+    {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '128') || empty($last_modified)) {
+            return '';
+        }
+        return '?v=' . preg_replace('/\D/', '', $last_modified);
+    }
+
+
+    /**
      * @throws Exception
      */
     public function addCastAuth()
@@ -1544,13 +1701,16 @@ class CBvideo extends CBCategory
         $basic_fields = [
             'videoid', 'videokey', 'video_password', 'username', 'userid', 'title', 'file_name', 'file_type'
             , 'file_directory', 'description', 'broadcast', 'location', 'datecreated'
-            , 'country', 'allow_embedding', 'rating', 'rated_by', 'voter_ids', 'allow_comments'
+            , 'country', 'allow_embedding', 'allow_comments'
             , 'comment_voting', 'comments_count', 'last_commented', 'featured', 'featured_date', 'allow_rating'
             , 'active', 'favourite_count', 'playlist_count', 'views', 'last_viewed', 'date_added', 'flagged', 'duration', 'status'
             , 'default_thumb', 'embed_code', 'downloads', 'uploader_ip'
-            , 'video_files', 'file_server_path', 'video_version', 'thumbs_version'
-            , 're_conv_status', 'subscription_email'
+            , 'video_files', 'file_server_path', 'video_version', 'subscription_email'
         ];
+
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+            $basic_fields[] = 'thumbs_version';
+        }
 
         if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.3.0', '1')) {
             $basic_fields[] = 'is_castable';
@@ -1571,6 +1731,15 @@ class CBvideo extends CBCategory
 
         if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '329')) {
             $basic_fields[] = 'aspect_ratio';
+        }
+
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '117')) {
+            $basic_fields[] = 'total_rate_up';
+            $basic_fields[] = 'total_rate_down';
+        } else {
+            $basic_fields[] = 'rating';
+            $basic_fields[] = 'rated_by';
+            $basic_fields[] = 'voter_ids';
         }
 
         return $this->set_basic_fields($basic_fields);
@@ -1598,17 +1767,15 @@ class CBvideo extends CBCategory
     /**
      * Function used to check weather video exists or not
      *
-     * @param int|string $vid
-     *
-     * @return bool|int
+     * @param int $videoid
+     * @return bool
      * @throws Exception
+     *@deprecated
+     * @TODO remove action-> exist
      */
-    function video_exists($vid)
+    function video_exists($videoid): bool
     {
-        if (is_numeric($vid)) {
-            return Clipbucket_db::getInstance()->count(tbl('video'), 'videoid', ' videoid = ' . (int)$vid);
-        }
-        return Clipbucket_db::getInstance()->count(tbl('video'), 'videoid', ' videokey=\'' . mysql_clean($vid) . '\' ');
+        return (bool)Video::getInstance()->getOne(['videoid' => $videoid, 'count' =>true]);
     }
 
     /**
@@ -1619,6 +1786,7 @@ class CBvideo extends CBCategory
      *
      * @return bool|mixed|STRING
      * @throws Exception
+     * @deprecated
      */
     function get_video($vid, bool $filename = false)
     {
@@ -1642,7 +1810,7 @@ class CBvideo extends CBCategory
         if( Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '264') ){
             $types = Tags::getVideoTypes();
             foreach ($types as $type) {
-                $select_tag .= ', GROUP_CONCAT( DISTINCT(CASE WHEN tags.id_tag_type = ' . mysql_clean($type['id_tag_type']) . ' THEN tags.name ELSE \'\' END) SEPARATOR \',\') AS tags_' . mysql_clean($type['name']);
+                $select_tag .= ', GROUP_CONCAT( DISTINCT(CASE WHEN tags.id_tag_type = ' . (int)$type['id_tag_type'] . ' THEN tags.name ELSE \'\' END) SEPARATOR \',\') AS tags_' . mysql_clean($type['name']);
             }
             $join_tag = ' LEFT JOIN ' . cb_sql_table('video_tags') . ' ON video.videoid = video_tags.id_video 
                     LEFT JOIN ' . cb_sql_table('tags') .' ON video_tags.id_tag = tags.id_tag';
@@ -1809,12 +1977,12 @@ class CBvideo extends CBCategory
             }
 
             if (isset($array['videoid'])) {
-                $vid = $array['videoid'];
+                $vid = (int)$array['videoid'];
             } else {
                 if (isset($array['file_name'])) {
                     $params = [
                         'filename' => $array['file_name']
-                        , 'user'   => user_id()
+                        , 'user'   => User::getInstance()->getCurrentUserID()
                     ];
                     $video = get_videos($params);
                     if (isset($video[0])) {
@@ -1829,7 +1997,7 @@ class CBvideo extends CBCategory
                 $name = formObj::rmBrackets($field['name']);
                 $val = $array[$name];
                 //TODO dont check if db_field is empty
-                if (!empty($val) || !$field['use_if_value']) {
+                if (!empty($val) || (!$field['use_if_value'])) {
                     if (!empty($field['validate_function'])) {
                         if (isset($field['second_parameter_validate'])) {
                             $val = $field['validate_function']($val,$field['second_parameter_validate']);
@@ -1841,7 +2009,7 @@ class CBvideo extends CBCategory
                         }
                     }
 
-                    if (!empty($field['db_field'])) {
+                    if (!empty($field['db_field']) ) {
                         $query_field[] = $field['db_field'];
                     }
 
@@ -1871,20 +2039,6 @@ class CBvideo extends CBCategory
                     $query_val[] = $array['views'];
                 }
 
-                if (!empty($array['rating'])) {
-                    $query_field[] = 'rating';
-                    $rating = $array['rating'];
-                    if (!is_numeric($rating) || $rating < 0 || $rating > 10) {
-                        $rating = 1;
-                    }
-                    $query_val[] = $rating;
-                }
-
-                if (!empty($array['rated_by'])) {
-                    $query_field[] = 'rated_by';
-                    $query_val[] = $array['rated_by'];
-                }
-
                 if (!empty($array['embed_code'])) {
                     $query_field[] = 'embed_code';
                     $query_val[] = $array['embed_code'];
@@ -1905,20 +2059,25 @@ class CBvideo extends CBCategory
             //Tag index
             $query_val[3] = strtolower($query_val[3]);
 
-            if (!user_id()) {
+            if (!User::getInstance()->getCurrentUserID()) {
                 e(lang('you_dont_have_permission_to_update_this_video'));
                 return;
             }
-            if (!$this->video_exists($vid)) {
+            if (!Video::getInstance()->getOne(['videoid' => $vid, 'count'=>true])) {
                 e(lang('class_vdo_del_err'));
                 return;
             }
-            if (!$this->is_video_owner($vid, user_id()) && !User::getInstance()->hasAdminAccess()) {
+            if (!$this->is_video_owner($vid, User::getInstance()->getCurrentUserID()) && !User::getInstance()->hasAdminAccess()) {
                 e(lang('no_edit_video'));
                 return;
             }
 
-            Clipbucket_db::getInstance()->update(tbl('video'), $query_field, $query_val, ' videoid=\'' . $vid . '\'');
+            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '128')) {
+                $query_field[] = 'last_modified';
+                $query_val[] = now();
+            }
+
+            Clipbucket_db::getInstance()->update(tbl('video'), $query_field, $query_val, ' videoid = ' . (int)$vid);
 
             foreach ($array as $key => $item) {
                 $matches = [];
@@ -1956,21 +2115,11 @@ class CBvideo extends CBCategory
             ]);
 
             $videoDetails = CBvideo::getInstance()->get_video($vid);
-            if( !empty($videoDetails) && $videoDetails['status'] == 'Successful' && in_array($videoDetails['broadcast'], ['public', 'logged']) && $videoDetails['subscription_email'] == 'pending' && $videoDetails['active'] == 'yes' ){
+            if( !empty($videoDetails) && $videoDetails['status'] == 'Successful' && in_array($videoDetails['broadcast'], ['public', 'logged']) && $videoDetails['subscription_email'] == 'pending' && $videoDetails['active'] == 'yes' && $videoDetails['userid'] != userquery::getInstance()->get_anonymous_user()){
                 userquery::getInstance()->sendSubscriptionEmail($videoDetails, true);
             }
 
             e(lang('class_vdo_update_msg'), 'm');
-        }
-    }
-
-    /**
-     * @throws Exception
-     */
-    function update_subtitle ($videoid, $number, $title)
-    {
-        if ($this->video_exists($videoid)) {
-            Clipbucket_db::getInstance()->update(tbl('video_subtitle'), ['title'], [$title], ' videoid = ' . mysql_clean($videoid) . ' AND number LIKE \'' . $number . '\'');
         }
     }
 
@@ -1982,14 +2131,19 @@ class CBvideo extends CBCategory
      */
     function delete_video($vid): void
     {
-        if ($this->video_exists($vid)) {
-            $vdetails = $this->get_video($vid);
-
-            if ($this->is_video_owner($vid, user_id()) || User::getInstance()->hasAdminAccess()) {
+        $vdetails = Video::getInstance()->getOne(['videoid'=>$vid]);
+        if ($vdetails) {
+            if ($this->is_video_owner($vid, User::getInstance()->getCurrentUserID()) || User::getInstance()->hasAdminAccess()) {
                 #THIS SHOULD NOT BE REMOVED :O
                 //list of functions to perform while deleting a video
                 $del_vid_funcs = $this->video_delete_functions;
-
+                /*
+                 register_action_remove_video('remove_video_thumbs');
+                register_action_remove_video('remove_video_subtitles');
+                register_action_remove_video('remove_video_embed');
+                register_action_remove_video('remove_video_log');
+                register_action_remove_video('remove_video_files');
+                */
                 if (is_array($del_vid_funcs)) {
                     foreach ($del_vid_funcs as $func) {
                         if (function_exists($func)) {
@@ -2006,16 +2160,20 @@ class CBvideo extends CBCategory
                 Category::getInstance()->unlinkAll('video', $vdetails['videoid']);
 
                 Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl('playlist_items') . ' WHERE object_id = ' . (int)$vdetails['videoid'] . ' AND playlist_item_type=\'v\'');
-                Clipbucket_db::getInstance()->delete(tbl('favorites'), ['type', 'id'], ['v', $vdetails['videoid']]);
+                Video::getInstance()->removeFromFavoritesForAllUsers($vdetails['videoid']);
+                Video::deleteObjectRatingByObjectId($vdetails['videoid']);
                 Clipbucket_db::getInstance()->delete(tbl('video_views'), ['id_video'], [$vdetails['videoid']]);
                 Clipbucket_db::getInstance()->delete(tbl('video_users'), ['videoid'], [$vdetails['videoid']]);
-                Clipbucket_db::getInstance()->delete(tbl('conversion_queue'), ['cqueue_name'], [$vdetails['file_name']]);
 
+                Clipbucket_db::getInstance()->delete(tbl(VideoConversionQueue::getTableName()), ['videoid'], [$vdetails['videoid']]);
+                Clipbucket_db::getInstance()->delete(tbl(Tmdb::getTableName()), ['video_id'], [$vdetails['videoid']]);
                 //Removing video Comments
                 $params = [];
                 $params['type'] = 'v';
                 $params['type_id'] = $vdetails['videoid'];
                 Comments::delete($params);
+
+                VideoAudioTrack::deleteAudioTracks($vdetails['videoid']);
 
                 //Finally Removing Database entry of video
                 Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl('video') . ' WHERE videoid = ' . (int)$vdetails['videoid']);
@@ -2034,23 +2192,18 @@ class CBvideo extends CBCategory
     }
 
     /**
-     * Function used to remove video thumbs
+     * Function used to remove all video thumbs
      *
      * @param $vdetails
      * @throws Exception
      */
-    function remove_thumbs($vdetails)
+    function remove_thumbs($vdetails): void
     {
-        //delete olds thumbs from db and on disk
-        Clipbucket_db::getInstance()->delete(tbl('video_thumbs'), ['videoid'], [$vdetails['videoid']]);
-        $pattern = DirPath::get('thumbs') . $vdetails['file_directory'] . DIRECTORY_SEPARATOR . $vdetails['file_name'] . '*';
-        $glob = glob($pattern);
-        foreach ($glob as $thumb) {
-            unlink($thumb);
+        $video_images = VideoThumbs::getAll(['videoid' => $vdetails['videoid']]);
+        foreach ($video_images as $video_image) {
+            VideoThumbs::deleteVideoImage($video_image);
         }
-
-        //reset default thumb
-        Clipbucket_db::getInstance()->update(tbl('video'), ['default_thumb'], [1], ' videoid = ' . mysql_clean($vdetails['videoid']));
+        remove_empty_parent_directory(DirPath::get('thumbs') . 'video' . DIRECTORY_SEPARATOR . $vdetails['file_directory'] . DIRECTORY_SEPARATOR . $vdetails['file_name'], DirPath::get('thumbs'));
         e(lang('vid_thumb_removed_msg'), 'm');
     }
 
@@ -2060,47 +2213,15 @@ class CBvideo extends CBCategory
      * @param $vdetails
      * @throws Exception
      */
-    function remove_log($vdetails)
+    function remove_log($vdetails): void
     {
         $str = $vdetails['file_directory'] . DIRECTORY_SEPARATOR;
         $file1 = DirPath::get('logs') . $str . $vdetails['file_name'] . '.log';
         if (file_exists($file1) && is_file($file1)) {
             unlink($file1);
         }
+        remove_empty_parent_directory(DirPath::get('logs') . $str, DirPath::get('logs'));
         e(lang('vid_log_delete_msg'), 'm');
-    }
-
-    /**
-     * @param $vdetails
-     * @param string|null $number
-     * @throws Exception
-     */
-    function remove_subtitles($vdetails, string $number = null)
-    {
-        $directory = DirPath::get('subtitles') . $vdetails['file_directory'] . DIRECTORY_SEPARATOR;
-        $query = 'SELECT * FROM ' . tbl('video_subtitle') . ' WHERE videoid = ' . $vdetails['videoid'];
-        if ($number !== null) {
-            $query .= ' AND number = \'' . mysql_clean($number) . '\'';
-        }
-        $result = db_select($query);
-        if ($result) {
-            foreach ($result as $row) {
-                $filepath = $directory . $vdetails['file_name'] . '-' . $row['number'] . '.srt';
-                if (file_exists($filepath)) {
-                    unlink($filepath);
-                }
-            }
-            $query_delete = 'DELETE FROM ' . tbl('video_subtitle') . ' WHERE videoid = ' . $vdetails['videoid'];
-            if ($number !== null) {
-                $query_delete .= ' AND number = \'' . mysql_clean($number) . '\'';
-            }
-            Clipbucket_db::getInstance()->execute($query_delete);
-        }
-        if ($number !== null) {
-            e(str_replace('%s', $number,lang('video_subtitles_deleted_num')), 'm');
-        } else {
-            e(lang('video_subtitles_deleted'), 'm');
-        }
     }
 
     /**
@@ -2109,7 +2230,7 @@ class CBvideo extends CBCategory
      * @return void
      * @throws Exception
      */
-    function remove_resolution($resolution, &$video_detail)
+    function remove_resolution($resolution, &$video_detail): void
     {
         $directory_path = DirPath::get('videos') . $video_detail['file_directory'] . DIRECTORY_SEPARATOR;
         switch ($video_detail['file_type']) {
@@ -2136,13 +2257,12 @@ class CBvideo extends CBCategory
                 }
                 //TODO regenerate index
                 break;
-
         }
 
         $video_detail['video_files'] = json_encode(array_values(array_filter(json_decode($video_detail['video_files']), function ($reso) use ($resolution) {
             return $reso != $resolution;
         })));
-        Clipbucket_db::getInstance()->update(tbl('video'), ['video_files'], [$video_detail['video_files']], 'videoid = ' . mysql_clean($video_detail['videoid']));
+        Clipbucket_db::getInstance()->update(tbl('video'), ['video_files'], [$video_detail['video_files']], 'videoid = ' . (int)$video_detail['videoid']);
     }
 
     /**
@@ -2163,6 +2283,11 @@ class CBvideo extends CBCategory
         //Calling Video Delete Functions
         call_delete_video_function($vdetails);
 
+        $conversion_queue_path = DirPath::get('video_conversion_queue') . $vdetails['file_name'] . '*';
+        $conversion_queue_files = glob($conversion_queue_path);
+        foreach ($conversion_queue_files as $file) {
+            unlink($file);
+        }
         if ($vdetails['file_type'] === 'mp4') {
             $files = json_decode($vdetails['video_files']);
 
@@ -2179,6 +2304,7 @@ class CBvideo extends CBCategory
                 rmdir($directory_path);
             }
         }
+        remove_empty_parent_directory(DirPath::get('videos') . $vdetails['file_directory'], DirPath::get('videos'));
         e(lang('vid_files_removed_msg'), 'm');
     }
 
@@ -2192,6 +2318,7 @@ class CBvideo extends CBCategory
      * @param $params
      *
      * @return bool|array|void|int
+     * @deprecated
      * @throws Exception
      */
     function get_videos($params)
@@ -2677,7 +2804,6 @@ class CBvideo extends CBCategory
         $this->action->type = 'v';
         $this->action->name = 'video';
         $this->action->obj_class = self::class;
-        $this->action->check_func = 'video_exists';
         $this->action->type_tbl = $this->dbtbl['video'];
         $this->action->type_id_field = 'videoid';
     }
@@ -2693,7 +2819,7 @@ class CBvideo extends CBCategory
             'video_description' => $details['description'],
             'video_title'       => $details['title'],
             'video_link'        => video_link($details),
-            'video_thumb'       => get_thumb($details)
+            'video_thumb'       => VideoThumbs::getDefaultThumbFile($details['videoid'])
         ];
 
         $this->action->share_template_name = 'share_video';
@@ -2776,206 +2902,6 @@ class CBvideo extends CBCategory
     }
 
     /**
-     * Function used to get video rating details
-     *
-     * @param $id
-     *
-     * @return bool|array
-     * @throws Exception
-     */
-    function get_video_rating($id)
-    {
-        if (is_numeric($id)) {
-            $cond = ' videoid=\'' . mysql_clean($id) . '\'';
-        } else {
-            $cond = ' videokey=\'' . mysql_clean($id) . '\'';
-        }
-        $results = Clipbucket_db::getInstance()->select(tbl('video'), 'userid,allow_rating,rating,rated_by,voter_ids', $cond);
-
-        if (count($results) > 0) {
-            return $results[0];
-        }
-        return false;
-    }
-
-    /**
-     * Function used to display rating option for videos
-     * this is an OLD TYPICAL RATING SYSTEM
-     * and yes, still with AJAX
-     *
-     * @param $params
-     *
-     * @return array|void
-     */
-    function show_video_rating($params)
-    {
-        $rating = $params['rating'];
-        $ratings = $params['ratings'];
-        $total = $params['total'];
-        $id = $params['id'];
-        $type = $params['type'];
-        $data_only = $params['data_only'];
-
-        if (empty($ratings)) {
-            $ratings = $params['rated_by'];
-        }
-        //Checking Percent
-        if ($total <= 10) {
-            $total = 10;
-        }
-        $perc = $rating * 100 / $total;
-        $perc = round($perc);
-        $disperc = 100 - $perc;
-        if ($ratings <= 0 && $disperc == 100) {
-            $disperc = 0;
-        }
-
-        $perc = $perc . '%';
-        $disperc = $disperc . '%';
-
-        if ($params['is_rating']) {
-            if (error()) {
-                $rating_msg = error();
-                $rating_msg = '<span class="error">' . $rating_msg[0]['val'] . '</span>';
-            }
-            if (msg()) {
-                $rating_msg = msg();
-                $rating_msg = '<span class="msg">' . $rating_msg[0]['val'] . '</span>';
-            }
-        }
-
-        $likes = Video::getLike($params);
-        $dislikes = Video::getDislike($params);
-
-        if ($data_only) {
-            return [
-                'perc'       => $perc,
-                'disperc'    => $disperc,
-                'id'         => $id,
-                'type'       => $type,
-                'rating_msg' => $rating_msg,
-                'likes'      => $likes,
-                'dislikes'   => $dislikes,
-                'disable'    => $params['disable']
-            ];
-        }
-        assign('perc', $perc);
-        assign('disperc', $disperc);
-        assign('id', $id);
-        assign('type', $type);
-        assign('id', $id);
-        assign('rating_msg', $rating_msg);
-        assign('likes', $likes);
-        assign('dislikes', $dislikes);
-        assign('disable', $params['disable']);
-
-        Template('blocks/common/rating.html');
-    }
-
-    /**
-     * Function used to rate video
-     *
-     * @param $id
-     * @param $rating
-     *
-     * @return array
-     * @throws Exception
-     */
-    function rate_video($id, $rating): array
-    {
-        if (!is_numeric($rating) || $rating <= 9) {
-            $rating = 0;
-        }
-        if ($rating >= 10) {
-            $rating = 10;
-        }
-
-        $rating_details = $this->get_video_rating($id);
-        $voter_id = $rating_details['voter_ids'];
-
-        $new_by = $rating_details['rated_by'];
-        $newrate = $rating_details['rating'];
-
-        $Oldvoters = explode('|', $voter_id);
-
-        if (is_array($Oldvoters) && count($Oldvoters) > 2) {
-            foreach ($Oldvoters as $voter) {
-                if ($voter) {
-                    $voters[$voter] = [
-                        'userid' => $voter,
-                        'time'   => now(),
-                        'method' => 'old'
-                    ];
-                }
-            }
-        } else {
-            if (!empty($js)) {
-                $voters = $js->json_decode($voter_id, true);
-            } else {
-                $voters = json_decode($voter_id, true);
-            }
-        }
-
-        if (!empty($voters)) {
-            $already_voted = array_key_exists(user_id(), $voters);
-        }
-
-        if (!user_id()) {
-            e(lang('please_login_to_rate'));
-        } elseif (user_id() == $rating_details['userid'] && !config('own_video_rating')) {
-            e(lang('you_cant_rate_own_video'));
-        } elseif (!empty($already_voted)) {
-            e(lang('you_hv_already_rated_vdo'));
-        } elseif (!config('video_rating') || $rating_details['allow_rating'] != 'yes') {
-            e(lang('vid_rate_disabled'));
-        } else {
-            $voters[user_id()] = [
-                'userid'   => user_id(),
-                'username' => user_name(),
-                'time'     => now(),
-                'rating'   => $rating
-            ];
-
-            $total_voters = count($voters);
-
-            if (!empty($js)) {
-                $voters = $js->json_encode($voters);
-            } else {
-                $voters = json_encode($voters);
-            }
-
-            $t = $rating_details['rated_by'] * $rating_details['rating'];
-            $new_by = $total_voters;
-
-            $newrate = ($t + $rating) / $new_by;
-            if ($newrate > 10) {
-                $newrate = 10;
-            }
-            Clipbucket_db::getInstance()->update(tbl($this->dbtbl['video']), ['rating', 'rated_by', 'voter_ids'], [$newrate, $new_by, '|no_mc|' . $voters], ' videoid=\'' . mysql_clean($id) . '\'');
-            $userDetails = [
-                'object_id' => $id,
-                'type'      => 'video',
-                'time'      => now(),
-                'rating'    => $rating,
-                'userid'    => user_id(),
-                'username'  => user_name()
-            ];
-            /* Updating user details */
-            update_user_voted($userDetails);
-            e(lang('thnx_for_voting'), 'm');
-        }
-
-        return [
-            'rating'    => $newrate
-            , 'ratings' => $new_by
-            , 'total'   => 10
-            , 'id'      => $id
-            , 'type'    => 'video'
-            , 'disable' => 'disabled'
-        ];
-    }
-
-    /**
      * Function used to get playlist items
      *
      * @param      $playlist_id
@@ -3003,7 +2929,10 @@ class CBvideo extends CBCategory
         $query = 'SELECT ' . table_fields($fields) . ' FROM ' . cb_sql_table('playlist_items');
         $query .= ' LEFT JOIN ' . cb_sql_table('playlists') . ' ON playlist_items.playlist_id = playlists.playlist_id';
         $query .= ' LEFT JOIN ' . cb_sql_table('video') . ' ON playlist_items.object_id = video.videoid';
-        $query .= ' WHERE playlist_items.playlist_id = \'' . $playlist_id . '\'' . $where;
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.2', '72')) {
+            $query .= ' LEFT JOIN ' . cb_sql_table('video_users') . ' ON video_users.videoid = video.videoid';
+        }
+        $query .= ' WHERE playlist_items.playlist_id = ' . (int)$playlist_id . $where;
 
         if (!is_null($order)) {
             $query .= ' ORDER BY ' . $order;

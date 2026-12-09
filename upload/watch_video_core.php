@@ -2,15 +2,11 @@
 
 require 'includes/config.inc.php';
 
-if (!User::getInstance()->hasPermission('view_video') || config('videosSection') != 'yes') {
-    redirect_to(Network::get_server_url());
+if ( config('videosSection') != 'yes') {
+    redirect_to(User::getInstance()->getDefaultHomepageFromUserLevel());
 }
 
 $vkey = $_GET['v'] ?? false;
-
-if( empty($vkey) ){
-    redirect_to(Network::get_server_url());
-}
 
 if(is_numeric($vkey)){
     $search = 'videoid';
@@ -19,8 +15,11 @@ if(is_numeric($vkey)){
 }
 
 $vdo = Video::getInstance()->getOne([$search => $vkey]);
+if (!empty($vdo) && (($vdo['broadcast'] == 'public' || $vdo['active'] == 'yes') && !User::getInstance()->hasPermission('view_video') )) {
+    SessionMessageHandler::add_message(lang('video_not_exist_or_cant_access'), 'w', cblink(['name' => 'signin']));
+}
 if( !video_playable($vdo) ) {
-    redirect_to(Network::get_server_url());
+    addErrorHandlerMessagesToSessionMessageHandler('all', User::getInstance()->getDefaultHomepageFromUserLevel());
 }
 $ids_to_check_progress=[];
 if (in_array($vdo['status'], ['Processing', 'Waiting'])) {
@@ -71,7 +70,6 @@ if( !$is_playlist ){
               'tags'              => $vdo['tags'],
               'limit'             => 12,
               'order'             => 'RAND()',
-              'join_user_profile' => true,
               'status'            => 'Successful'
     ];
     $param_public = [];
@@ -90,7 +88,6 @@ if( !$is_playlist ){
         $relMode = 'ono';
         $param = ['limit'             => 12,
                   'order'             => 'date_added DESC',
-                  'join_user_profile' => true,
                   'status'            => 'Successful'
         ];
         $param = array_merge($param_public, $param);
@@ -134,6 +131,12 @@ ClipBucket::getInstance()->addCSS([
     ,'readonly_tag' . $min_suffixe . '.css'     => 'admin'
 ]);
 
+if (THIS_PAGE === 'watch_video' && ClipBucket::getInstance()->template === 'cb_28') {
+    ClipBucket::getInstance()->addCSS([
+        'watch-video-theater' . $min_suffixe . '.css' => 'admin'
+    ]);
+}
+
 if( config('enable_comments_video') == 'yes' ) {
     ClipBucket::getInstance()->addJS(['pages/add_comment/add_comment' . $min_suffixe . '.js' => 'admin']);
 
@@ -158,6 +161,8 @@ if( config('enable_comments_video') == 'yes' ) {
         }
     }
 }
+
+assign('is_favorite', Video::isFavorite($vdo['videoid']));
 
 if (config('enable_video_categories')!='no') {
     $category_links = [];

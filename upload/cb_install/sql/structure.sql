@@ -54,19 +54,25 @@ CREATE TABLE `{tbl_prefix}collections` (
   `userid` int(10) NOT NULL,
   `date_added` datetime NOT NULL,
   `featured` varchar(4) NOT NULL DEFAULT 'no',
+  `hierarchy_featured` ENUM('yes', 'no') DEFAULT 'no',
+  `sub_item_featured` ENUM('yes', 'no') DEFAULT 'no',
+  `sub_collection_featured` ENUM('yes', 'no') DEFAULT 'no',
   `broadcast` varchar(10) NOT NULL,
   `allow_comments` enum('yes','no') NOT NULL DEFAULT 'yes',
   `allow_rating` enum('yes','no') NOT NULL DEFAULT 'yes',
   `total_comments` bigint(20) NOT NULL DEFAULT 0,
   `last_commented` datetime DEFAULT NULL,
-  `rating` bigint(20) NOT NULL DEFAULT 0,
-  `rated_by` bigint(20) NOT NULL DEFAULT 0,
-  `voters` longtext DEFAULT NULL,
   `active` varchar(4) NOT NULL,
   `public_upload` varchar(4) NOT NULL,
   `type` ENUM('photos', 'videos') NOT NULL,
   `thumb_objectid` BIGINT(20) NULL DEFAULT NULL,
-  sort_type INT NULL
+  `sort_type` INT NULL,
+  `total_rate_up` INT NOT NULL DEFAULT 0,
+  `total_rate_down` INT NOT NULL DEFAULT 0,
+  `default_thumbnail` INT NULL,
+  `default_poster` INT NULL,
+  `default_backdrop` INT NULL,
+  `use_backdrop_as_default_thumb` ENUM('yes', 'no') NOT NULL DEFAULT 'no'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
 CREATE TABLE `{tbl_prefix}collection_items` (
@@ -88,19 +94,20 @@ CREATE TABLE `{tbl_prefix}comments` (
   `parent_id` int(60) NOT NULL,
   `type_id` int(225) NOT NULL,
   `type_owner_id` int(255) NOT NULL,
-  `vote` varchar(225) NOT NULL DEFAULT '',
-  `voters` text NULL DEFAULT NULL,
   `spam_votes` bigint(20) NOT NULL DEFAULT 0,
   `spam_voters` text NULL DEFAULT NULL,
   `date_added` datetime NOT NULL,
-  `comment_ip` text NOT NULL
+  `comment_ip` text NOT NULL,
+  `total_rate_up` INT NOT NULL DEFAULT 0,
+  `total_rate_down` INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
 CREATE TABLE `{tbl_prefix}config` (
   `configid` int(20) NOT NULL,
   `name` varchar(100) NOT NULL DEFAULT '',
   `value` mediumtext NOT NULL,
-  `allow_stat` BOOL DEFAULT TRUE
+  `allow_stat` BOOL DEFAULT TRUE,
+  `description_key` varchar(191) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
 CREATE TABLE `{tbl_prefix}contacts` (
@@ -111,17 +118,6 @@ CREATE TABLE `{tbl_prefix}contacts` (
   `contact_group_id` int(255) NOT NULL DEFAULT 0,
   `request_type` enum('in','out') NOT NULL,
   `date_added` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
-
-CREATE TABLE `{tbl_prefix}conversion_queue` (
-  `cqueue_id` int(11) NOT NULL,
-  `cqueue_name` varchar(32) NOT NULL,
-  `cqueue_ext` varchar(5) NOT NULL,
-  `cqueue_tmp_ext` varchar(3) NOT NULL,
-  `cqueue_conversion` enum('yes','no','p') NOT NULL DEFAULT 'no',
-  `date_added` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `time_started` varchar(32) NOT NULL DEFAULT '0',
-  `time_completed` varchar(32) NOT NULL DEFAULT '0'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
 CREATE TABLE `{tbl_prefix}counters` (
@@ -149,13 +145,22 @@ CREATE TABLE `{tbl_prefix}email_templates` (
   `email_template` text NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}object_type`
+(
+    `id_object_type`   INT         NOT NULL AUTO_INCREMENT,
+    `name`             VARCHAR(32) NOT NULL UNIQUE ,
+    PRIMARY KEY (`id_object_type`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE utf8mb4_unicode_520_ci;
+
 CREATE TABLE `{tbl_prefix}favorites` (
-  `favorite_id` int(225) NOT NULL,
-  `type` varchar(4) NOT NULL,
-  `id` int(225) NOT NULL,
-  `userid` int(225) NOT NULL,
-  `date_added` datetime NOT NULL
+  `favorite_id` INT(225) NOT NULL,
+  `id_type` INT NOT NULL,
+  `id` INT(225) NOT NULL,
+  `userid` BIGINT(20) NOT NULL,
+  `date_added` DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
+
+
 
 CREATE TABLE `{tbl_prefix}flags`
 (
@@ -166,13 +171,6 @@ CREATE TABLE `{tbl_prefix}flags`
     `id_flag_type`         INT        NOT NULL,
     `date_added`           DATETIME   NOT NULL,
     PRIMARY KEY (`flag_id`)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE utf8mb4_unicode_520_ci;
-
-CREATE TABLE IF NOT EXISTS `{tbl_prefix}flag_element_type`
-(
-    `id_flag_element_type` INT         NOT NULL AUTO_INCREMENT,
-    `name`                 VARCHAR(32) NOT NULL UNIQUE ,
-    PRIMARY KEY (`id_flag_element_type`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
 CREATE TABLE IF NOT EXISTS `{tbl_prefix}flag_type`
@@ -187,7 +185,8 @@ CREATE TABLE `{tbl_prefix}languages` (
   `language_name` varchar(20) NOT NULL DEFAULT '0',
   `language_code` varchar(5) NOT NULL UNIQUE ,
   `language_active` enum('yes','no') NOT NULL DEFAULT 'yes',
-  `language_default` enum('yes','no') NOT NULL
+  `language_default` enum('yes','no') NOT NULL,
+  `language_flag` VARCHAR(4) NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
 CREATE TABLE `{tbl_prefix}mass_emails` (
@@ -225,8 +224,6 @@ CREATE TABLE `{tbl_prefix}pages` (
   `page_order` bigint(100) NOT NULL,
   `display` enum('yes','no') NOT NULL DEFAULT 'yes',
   `page_name` varchar(225) NOT NULL,
-  `page_title` varchar(225) NOT NULL,
-  `page_content` text NOT NULL,
   `userid` int(225) NOT NULL,
   `active` enum('yes','no') NOT NULL,
   `delete_able` enum('yes','no') NOT NULL DEFAULT 'yes',
@@ -253,17 +250,15 @@ CREATE TABLE `{tbl_prefix}photos` (
   `total_comments` int(255) NOT NULL DEFAULT 0,
   `last_commented` datetime DEFAULT NULL,
   `total_favorites` int(255) NOT NULL DEFAULT 0,
-  `rating` int(15) NOT NULL DEFAULT 0,
-  `rated_by` int(25) NOT NULL DEFAULT 0,
-  `voters` mediumtext DEFAULT NULL,
   `filename` varchar(100) NOT NULL,
   `file_directory` varchar(25) NOT NULL,
   `ext` char(5) NOT NULL,
   `downloaded` bigint(255) NOT NULL DEFAULT 0,
   `server_url` text NULL DEFAULT NULL,
   `owner_ip` varchar(45) NOT NULL DEFAULT '',
-  `photo_details` text NULL DEFAULT NULL,
-  `age_restriction` INT DEFAULT NULL
+  `age_restriction` INT DEFAULT NULL,
+  `total_rate_up` INT NOT NULL DEFAULT 0,
+  `total_rate_down` INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
 CREATE TABLE `{tbl_prefix}playlists` (
@@ -362,6 +357,7 @@ CREATE TABLE `{tbl_prefix}users` (
   `country` varchar(20) NOT NULL DEFAULT 'PK',
   `level` int(6) NOT NULL DEFAULT 2,
   `avcode` mediumtext NOT NULL,
+  `password_reset_expires_at` BIGINT UNSIGNED NULL DEFAULT NULL,
   `doj` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `last_logged` datetime NOT NULL DEFAULT '1000-01-01 00:00:00',
   `num_visits` bigint(20) NOT NULL DEFAULT 0,
@@ -379,7 +375,6 @@ CREATE TABLE `{tbl_prefix}users` (
   `total_collections` bigint(255) NOT NULL DEFAULT 0,
   `comments_count` bigint(20) NOT NULL DEFAULT 0,
   `last_commented` datetime DEFAULT NULL,
-  `voted` int(11) NOT NULL DEFAULT 0,
   `ban_status` enum('yes','no') NOT NULL DEFAULT 'no',
   `upload` varchar(20) NOT NULL DEFAULT '1',
   `subscribers` bigint(225) NOT NULL DEFAULT 0,
@@ -482,15 +477,14 @@ CREATE TABLE `{tbl_prefix}user_profile` (
   `fav_music` mediumtext NOT NULL,
   `fav_books` mediumtext NOT NULL,
   `background` mediumtext NOT NULL,
-  `rating` tinyint(2) NOT NULL DEFAULT 0,
-  `voters` text NOT NULL,
-  `rated_by` int(150) NOT NULL DEFAULT 0,
   `show_my_videos` enum('yes','no') NOT NULL DEFAULT 'yes',
   `show_my_photos` enum('yes','no') NOT NULL DEFAULT 'yes',
   `show_my_subscriptions` enum('yes','no') NOT NULL DEFAULT 'yes',
   `show_my_subscribers` enum('yes','no') NOT NULL DEFAULT 'yes',
   `show_my_friends` enum('yes','no') NOT NULL DEFAULT 'yes',
-  `disabled_channel` ENUM('yes','no') NOT NULL DEFAULT 'no'
+  `disabled_channel` ENUM('yes','no') NOT NULL DEFAULT 'no',
+  `total_rate_up` INT NOT NULL DEFAULT 0,
+  `total_rate_down` INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
 CREATE TABLE `{tbl_prefix}video` (
@@ -501,7 +495,7 @@ CREATE TABLE `{tbl_prefix}video` (
   `userid` int(11) NULL DEFAULT NULL,
   `title` text DEFAULT NULL,
   `file_name` varchar(32) NOT NULL DEFAULT '',
-  `file_type` VARCHAR(3) NULL DEFAULT NULL,
+  `file_type` VARCHAR(4) NULL DEFAULT NULL,
   `file_directory` varchar(25) NOT NULL DEFAULT '',
   `description` text DEFAULT NULL,
   `broadcast` varchar(10) NOT NULL DEFAULT '',
@@ -509,9 +503,6 @@ CREATE TABLE `{tbl_prefix}video` (
   `datecreated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `country` mediumtext DEFAULT NULL,
   `allow_embedding` char(3) NOT NULL DEFAULT '',
-  `rating` int(15) NOT NULL DEFAULT 0,
-  `rated_by` varchar(20) NOT NULL DEFAULT '0',
-  `voter_ids` mediumtext NOT NULL,
   `allow_comments` char(3) NOT NULL DEFAULT '',
   `comment_voting` char(3) NOT NULL DEFAULT '',
   `comments_count` int(15) NOT NULL DEFAULT 0,
@@ -534,19 +525,24 @@ CREATE TABLE `{tbl_prefix}video` (
   `uploader_ip` varchar(45) NOT NULL DEFAULT '',
   `video_files` tinytext NULL DEFAULT NULL,
   `file_server_path` text NULL DEFAULT NULL,
-  `video_version` varchar(8) NOT NULL DEFAULT '5.5.1',
-  `thumbs_version` varchar(8) NOT NULL DEFAULT '5.5.1',
-  `re_conv_status` tinytext NULL DEFAULT NULL,
+  `video_version` varchar(8) NOT NULL DEFAULT '5.5.3',
   `is_castable` tinyint(1) NOT NULL DEFAULT 0,
   `bits_color` tinyint(4) DEFAULT NULL,
   `subscription_email` enum('pending','sent') NOT NULL DEFAULT 'pending',
   `age_restriction` INT DEFAULT NULL,
+  `default_thumbnail` int NULL DEFAULT NULL,
   `default_poster` int(3) NULL DEFAULT NULL,
   `default_backdrop` int(3) NULL DEFAULT NULL,
   `fov` varchar(3) NULL DEFAULT NULL,
   `convert_percent` FLOAT NULL DEFAULT 0,
   `aspect_ratio` DECIMAL(10,6) NULL DEFAULT NULL,
-  `remote_play_url` TEXT NULL DEFAULT NULL
+  `remote_play_url` TEXT NULL DEFAULT NULL,
+  `use_backdrop_as_default_thumb` ENUM ('yes','no') NOT NULL DEFAULT 'no',
+  `total_rate_up` INT NOT NULL DEFAULT 0,
+  `total_rate_down` INT NOT NULL DEFAULT 0,
+  `last_modified` DATETIME NOT NULL DEFAULT NOW(),
+  `external_rate` FLOAT NOT NULL DEFAULT 0,
+  `external_ratings` INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
 CREATE TABLE `{tbl_prefix}video_views` (
@@ -597,10 +593,6 @@ ALTER TABLE `{tbl_prefix}config`
 ALTER TABLE `{tbl_prefix}contacts`
   ADD PRIMARY KEY (`contact_id`);
 
-ALTER TABLE `{tbl_prefix}conversion_queue`
-  ADD PRIMARY KEY (`cqueue_id`),
-  ADD KEY `cqueue_conversion` (`cqueue_conversion`);
-
 ALTER TABLE `{tbl_prefix}counters`
   ADD PRIMARY KEY (`counter_id`),
   ADD UNIQUE KEY `query_md5` (`query_md5`);
@@ -635,7 +627,6 @@ ALTER TABLE `{tbl_prefix}photos`
   ADD KEY `userid` (`userid`),
   ADD KEY `featured` (`featured`),
   ADD KEY `last_viewed` (`last_viewed`),
-  ADD KEY `rating` (`rating`),
   ADD KEY `total_comments` (`total_comments`),
   ADD FULLTEXT KEY `photo_title` (`photo_title`);
 
@@ -682,7 +673,6 @@ ALTER TABLE `{tbl_prefix}video`
   ADD KEY `userid` (`userid`),
   ADD KEY `featured` (`featured`),
   ADD KEY `last_viewed` (`last_viewed`),
-  ADD KEY `rating` (`rating`),
   ADD KEY `comments_count` (`comments_count`),
   ADD KEY `status` (`status`,`active`,`broadcast`,`userid`),
   ADD KEY `videoid` (`videoid`,`videokey`(255)),
@@ -719,9 +709,6 @@ ALTER TABLE `{tbl_prefix}config`
 
 ALTER TABLE `{tbl_prefix}contacts`
   MODIFY `contact_id` int(225) NOT NULL AUTO_INCREMENT;
-
-ALTER TABLE `{tbl_prefix}conversion_queue`
-  MODIFY `cqueue_id` int(11) NOT NULL AUTO_INCREMENT;
 
 ALTER TABLE `{tbl_prefix}counters`
   MODIFY `counter_id` int(100) NOT NULL AUTO_INCREMENT;
@@ -848,21 +835,6 @@ ALTER TABLE `{tbl_prefix}languages_translations`
     ADD CONSTRAINT `languages_translations_ibfk_1` FOREIGN KEY (`language_id`) REFERENCES `{tbl_prefix}languages` (`language_id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
     ADD CONSTRAINT `languages_translations_ibfk_2` FOREIGN KEY (`id_language_key`) REFERENCES `{tbl_prefix}languages_keys` (`id_language_key`) ON DELETE NO ACTION ON UPDATE NO ACTION;
 
-CREATE TABLE `{tbl_prefix}video_thumbs`(
-    `videoid`    BIGINT(20)  NOT NULL,
-    `resolution` VARCHAR(16) NOT NULL,
-    `num`        VARCHAR(4)  NOT NULL,
-    `extension`  VARCHAR(4)  NOT NULL,
-    `version`    VARCHAR(30) NOT NULL,
-    `type`       VARCHAR(15) NOT NULL,
-    PRIMARY KEY `resolution` (`videoid`, `resolution`, `num`),
-    KEY `videoid` (`videoid`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
-
-ALTER TABLE `{tbl_prefix}video_thumbs`
-    ADD CONSTRAINT `video_thumbs_ibfk_1` FOREIGN KEY (`videoid`) REFERENCES `{tbl_prefix}video` (`videoid`) ON DELETE RESTRICT ON UPDATE NO ACTION,
-    ADD INDEX(`type`);
-
 CREATE TABLE `{tbl_prefix}tools`(
     `id_tool`                  INT          NOT NULL AUTO_INCREMENT,
     `language_key_label`       VARCHAR(128) NOT NULL,
@@ -881,7 +853,7 @@ CREATE TABLE `{tbl_prefix}tools`(
 
 CREATE TABLE `{tbl_prefix}tools_histo_status`(
     `id_tools_histo_status`    INT          NOT NULL AUTO_INCREMENT,
-    `language_key_title` VARCHAR(128) NOT NULL,
+    `language_key_title` VARCHAR(128) UNIQUE NOT NULL,
     PRIMARY KEY (`id_tools_histo_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
@@ -972,7 +944,9 @@ CREATE TABLE IF NOT EXISTS `{tbl_prefix}categories`
     `category_desc`    TEXT              NULL     DEFAULT NULL,
     `date_added`       DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `category_thumb`   MEDIUMTEXT        NULL,
-    `is_default`        ENUM ('yes','no') NOT NULL DEFAULT 'no'
+    `is_default`       BOOLEAN           DEFAULT NULL,
+    UNIQUE KEY (`category_name`,`id_category_type`),
+    UNIQUE KEY (`is_default`, `id_category_type`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE utf8mb4_unicode_520_ci;
@@ -980,17 +954,17 @@ ALTER TABLE `{tbl_prefix}categories`
     ADD CONSTRAINT `categorie_parent` FOREIGN KEY (`parent_id`) REFERENCES `{tbl_prefix}categories` (`category_id`) ON DELETE NO ACTION ON UPDATE NO ACTION;
 ALTER TABLE `{tbl_prefix}categories` ADD FULLTEXT KEY `categorie` (`category_name`);
 
-CREATE TABLE IF NOT EXISTS `{tbl_prefix}categories_type`
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}object_type`
 (
-    `id_category_type` INT         NOT NULL AUTO_INCREMENT,
-    `name`             VARCHAR(32) NOT NULL,
-    PRIMARY KEY (`id_category_type`)
+    `id_object_type`   INT         NOT NULL AUTO_INCREMENT,
+    `name`             VARCHAR(32) NOT NULL UNIQUE ,
+    PRIMARY KEY (`id_object_type`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE utf8mb4_unicode_520_ci;
 
 ALTER TABLE `{tbl_prefix}categories`
-    ADD CONSTRAINT `categorie_type` FOREIGN KEY (`id_category_type`) REFERENCES `{tbl_prefix}categories_type` (`id_category_type`) ON DELETE RESTRICT ON UPDATE RESTRICT;
+    ADD CONSTRAINT `categorie_type` FOREIGN KEY (`id_category_type`) REFERENCES `{tbl_prefix}object_type` (`id_object_type`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 
 CREATE TABLE IF NOT EXISTS `{tbl_prefix}videos_categories`
 (
@@ -1124,13 +1098,6 @@ CREATE TABLE IF NOT EXISTS `{tbl_prefix}tmdb_search_result`
 ALTER TABLE `{tbl_prefix}tmdb_search_result`
     ADD CONSTRAINT `search_result` FOREIGN KEY (`id_tmdb_search`) REFERENCES `{tbl_prefix}tmdb_search` (`id_tmdb_search`) ON DELETE CASCADE ON UPDATE CASCADE;
 
-CREATE TABLE IF NOT EXISTS `{tbl_prefix}timezones` (
-   `id` INT AUTO_INCREMENT PRIMARY KEY,
-   `timezone` VARCHAR(255) NOT NULL UNIQUE
-) ENGINE = InnoDB
-DEFAULT CHARSET = utf8mb4
-COLLATE utf8mb4_unicode_520_ci;
-
 CREATE TABLE IF NOT EXISTS `{tbl_prefix}users_storage_histo`
 (
     `id_user`       BIGINT   NOT NULL,
@@ -1230,7 +1197,7 @@ ALTER TABLE `{tbl_prefix}email_variable_link`
     ADD CONSTRAINT `email_variable_link_email_variable_email_fk` FOREIGN KEY (`id_email_variable`) REFERENCES `{tbl_prefix}email_variable` (`id_email_variable`) ON DELETE NO ACTION ON UPDATE NO ACTION;
 
 ALTER TABLE `{tbl_prefix}flags`
-    ADD CONSTRAINT `fk_id_flag_element_type` FOREIGN KEY (`id_flag_element_type`) REFERENCES `{tbl_prefix}flag_element_type` (`id_flag_element_type`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+    ADD CONSTRAINT `fk_id_flag_element_type_new` FOREIGN KEY (`id_flag_element_type`) REFERENCES `{tbl_prefix}object_type` (`id_object_type`) ON DELETE NO ACTION ON UPDATE NO ACTION,
     ADD CONSTRAINT `fk_id_flag_type` FOREIGN KEY (`id_flag_type`) REFERENCES `{tbl_prefix}flag_type` (`id_flag_type`) ON DELETE NO ACTION ON UPDATE NO ACTION,
     ADD CONSTRAINT `fk_flag_userid` FOREIGN KEY (`userid`) REFERENCES `{tbl_prefix}users` (`userid`) ON DELETE NO ACTION ON UPDATE NO ACTION;
 
@@ -1298,3 +1265,200 @@ ALTER TABLE `{tbl_prefix}video_embed`
 ALTER TABLE `{tbl_prefix}video_embed`
   ADD CONSTRAINT `video_embed_ibfk_1` FOREIGN KEY (`videoid`) REFERENCES `{tbl_prefix}video` (`videoid`),
   ADD CONSTRAINT `video_embed_ibfk_2` FOREIGN KEY (`id_fontawesome_icon`) REFERENCES `{tbl_prefix}fontawesome_icons` (`id_fontawesome_icon`);
+
+CREATE TABLE `{tbl_prefix}video_conversion_queue`
+(
+    `id`           INT(11)      NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `videoid`      BIGINT(20)   NOT NULL,
+    `date_added`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `date_started` DATETIME              DEFAULT NULL,
+    `date_ended`   DATETIME              DEFAULT NULL,
+    `is_completed` BOOLEAN               DEFAULT 0 NOT NULL,
+    `audio_track`  VARCHAR(255) NULL,
+    INDEX (is_completed)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;;
+
+ALTER TABLE `{tbl_prefix}video_conversion_queue`
+    ADD CONSTRAINT `video_conversion_fk` FOREIGN KEY (`videoid`) REFERENCES `{tbl_prefix}video` (`videoid`) ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+ALTER TABLE `{tbl_prefix}favorites`
+    ADD CONSTRAINT `fk_id_favorite_type` FOREIGN KEY (`id_type`) REFERENCES `{tbl_prefix}object_type` (`id_object_type`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+    ADD CONSTRAINT `fk_favorites_userid` FOREIGN KEY (`userid`) REFERENCES `{tbl_prefix}users` (`userid`) ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+CREATE TABLE `{tbl_prefix}video_image`
+(
+    id_video_image INT                                     NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    videoid        BIGINT(20)                              NOT NULL,
+    type           ENUM ('thumbnail','poster', 'backdrop') NOT NULL,
+    num            INT                                     NOT NULL,
+    is_auto        BOOL DEFAULT TRUE                       NOT NULL,
+    UNIQUE KEY (videoid, type, num, is_auto)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;;
+
+ALTER TABLE `{tbl_prefix}video_image`
+    ADD CONSTRAINT `video_image_ibfk_1` FOREIGN KEY (videoid) REFERENCES `{tbl_prefix}video` (videoid);
+
+CREATE TABLE `{tbl_prefix}video_thumb`
+(
+    id_video_thumb   INT                NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    id_video_image   INT                NOT NULL,
+    width            INT                NOT NULL,
+    height           INT                NOT NULL,
+    extension        VARCHAR(4)         NOT NULL,
+    version          VARCHAR(16)        NOT NULL,
+    is_original_size BOOL DEFAULT FALSE NOT NULL,
+    UNIQUE KEY (id_video_image, width, height)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;;
+ALTER TABLE `{tbl_prefix}video_thumb`
+    ADD CONSTRAINT `video_thumb_ibfk_1` FOREIGN KEY (id_video_image) REFERENCES `{tbl_prefix}video_image` (id_video_image);
+
+CREATE TABLE `{tbl_prefix}photo_thumb`
+(
+    id_photo_thumb   INT                NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    photo_id         BIGINT(255)        NOT NULL,
+    width            INT                NOT NULL,
+    extension        VARCHAR(4)         NOT NULL,
+    version          VARCHAR(16)        NOT NULL,
+    is_original_size BOOL DEFAULT FALSE NOT NULL,
+    UNIQUE KEY (photo_id, width)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;;
+ALTER TABLE `{tbl_prefix}photo_thumb`
+    ADD CONSTRAINT `photo_thumb_ibfk_1` FOREIGN KEY (photo_id) REFERENCES `{tbl_prefix}photos` (photo_id);
+
+ALTER TABLE `{tbl_prefix}video`
+    ADD CONSTRAINT `video_default_poster_ibfk_1` FOREIGN KEY (default_poster) REFERENCES `{tbl_prefix}video_image` (id_video_image) ON DELETE SET NULL;
+ALTER TABLE `{tbl_prefix}video`
+    ADD CONSTRAINT `video_default_backdrop_ibfk_1` FOREIGN KEY (default_backdrop) REFERENCES `{tbl_prefix}video_image` (id_video_image) ON DELETE SET NULL;
+ALTER TABLE `{tbl_prefix}video`
+    ADD CONSTRAINT `video_default_thumb_ibfk_1` FOREIGN KEY (default_thumbnail) REFERENCES `{tbl_prefix}video_image` (id_video_image) ON DELETE SET NULL;
+
+CREATE TABLE `{tbl_prefix}video_rates` (
+    id_rate INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    id_video BIGINT(20) NOT NULL,
+    id_user BIGINT(20) NOT NULL,
+    date_rated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    value BOOL NOT NULL,
+    UNIQUE KEY (id_video , id_user)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
+ALTER TABLE `{tbl_prefix}video_rates`
+    ADD CONSTRAINT `votes_id_video_ibfk_1` FOREIGN KEY (id_video) REFERENCES `{tbl_prefix}video` (videoid) ON DELETE NO ACTION ON UPDATE NO ACTION,
+    ADD CONSTRAINT `votes_id_user_ibfk_1` FOREIGN KEY (id_user) REFERENCES `{tbl_prefix}users` (userid) ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}photo_rates` (
+    id_rate INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    id_photo BIGINT(255) NOT NULL,
+    id_user BIGINT(20) NOT NULL,
+    date_rated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    value BOOL NOT NULL,
+    UNIQUE KEY (id_photo , id_user)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
+ALTER TABLE `{tbl_prefix}photo_rates`
+    ADD CONSTRAINT `votes_id_photo_ibfk_1` FOREIGN KEY (id_photo) REFERENCES `{tbl_prefix}photos` (photo_id) ON DELETE NO ACTION ON UPDATE NO ACTION,
+    ADD CONSTRAINT `votes_id_user_ibfk_2` FOREIGN KEY (id_user) REFERENCES `{tbl_prefix}users` (userid) ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}comment_rates` (
+    id_rate INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    id_comment INT(60) NOT NULL,
+    id_user BIGINT(20) NOT NULL,
+    date_rated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    value BOOL NOT NULL,
+    UNIQUE KEY (id_comment , id_user)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
+ALTER TABLE `{tbl_prefix}comment_rates`
+    ADD CONSTRAINT `votes_id_comment_ibfk_1` FOREIGN KEY (id_comment) REFERENCES `{tbl_prefix}comments` (comment_id) ON DELETE NO ACTION ON UPDATE NO ACTION,
+    ADD CONSTRAINT `votes_id_user_ibfk_3` FOREIGN KEY (id_user) REFERENCES `{tbl_prefix}users` (userid) ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}channel_rates` (
+    id_rate INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    id_channel BIGINT(20) NOT NULL,
+    id_user BIGINT(20) NOT NULL,
+    date_rated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    value BOOL NOT NULL,
+    UNIQUE KEY (id_channel , id_user)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
+ALTER TABLE `{tbl_prefix}channel_rates`
+    ADD CONSTRAINT `votes_id_channel_ibfk_1` FOREIGN KEY (id_channel) REFERENCES `{tbl_prefix}users` (userid) ON DELETE NO ACTION ON UPDATE NO ACTION,
+    ADD CONSTRAINT `votes_id_user_ibfk_4` FOREIGN KEY (id_user) REFERENCES `{tbl_prefix}users` (userid) ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}collection_rates` (
+    id_rate INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    id_collection BIGINT(25) NOT NULL,
+    id_user BIGINT(20) NOT NULL,
+    date_rated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    value BOOL NOT NULL,
+    UNIQUE KEY (id_collection , id_user)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
+
+ALTER TABLE `{tbl_prefix}collection_rates`
+    ADD CONSTRAINT `votes_id_collection_ibfk_1` FOREIGN KEY (id_collection) REFERENCES `{tbl_prefix}collections` (collection_id) ON DELETE NO ACTION ON UPDATE NO ACTION,
+    ADD CONSTRAINT `votes_id_user_ibfk_5` FOREIGN KEY (id_user) REFERENCES `{tbl_prefix}users` (userid) ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}video_tmdb` (
+    video_id     BIGINT(20)   NOT NULL PRIMARY KEY,
+    tmdb_id      INT          NOT NULL,
+    tmdb_type    VARCHAR(255) NOT NULL
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_520_ci;
+
+ALTER TABLE `{tbl_prefix}video_tmdb`
+    ADD CONSTRAINT `tmdb_video_ibfk_1` FOREIGN KEY (`video_id`) REFERENCES `{tbl_prefix}video` (`videoid`) ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}pages_translations`
+(
+    `page_id`      INT(11)      NOT NULL,
+    `language_id`  INT(9)       NOT NULL,
+    `page_title`   VARCHAR(225) NOT NULL,
+    `page_content` TEXT         NOT NULL,
+    PRIMARY KEY (`page_id`, `language_id`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE utf8mb4_unicode_520_ci;
+
+ALTER TABLE `{tbl_prefix}pages_translations`
+    ADD CONSTRAINT `pages_translations_ibfk_1` FOREIGN KEY (`page_id`) REFERENCES `{tbl_prefix}pages` (`page_id`) ON DELETE NO ACTION ON UPDATE NO ACTION,
+    ADD CONSTRAINT `pages_translations_ibfk_2` FOREIGN KEY (`language_id`) REFERENCES `{tbl_prefix}languages` (`language_id`) ON DELETE NO ACTION ON UPDATE NO ACTION;
+
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}collection_image` (
+    id_collection_image INT                                      NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    collection_id       BIGINT(25)                               NOT NULL,
+    type                ENUM ('thumbnail', 'poster', 'backdrop') NOT NULL,
+    num                 INT                                      NOT NULL,
+    is_auto             BOOL DEFAULT TRUE                        NOT NULL,
+    UNIQUE KEY (collection_id, type, num, is_auto)
+);
+
+ALTER TABLE `{tbl_prefix}collection_image`
+    ADD CONSTRAINT `collection_image_ibfk_1` FOREIGN KEY (collection_id) REFERENCES `{tbl_prefix}collections` (collection_id);
+
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}collection_thumb` (
+    id_collection_thumb INT                NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    id_collection_image INT                NOT NULL,
+    width               INT                NOT NULL,
+    height              INT                NOT NULL,
+    extension           VARCHAR(4)         NOT NULL,
+    version             VARCHAR(16)        NOT NULL,
+    is_original_size    BOOL DEFAULT FALSE NOT NULL,
+    UNIQUE KEY `collection_image_resolution` (id_collection_image, width, height, is_original_size)
+);
+ALTER TABLE `{tbl_prefix}collection_thumb`
+    ADD CONSTRAINT `collection_thumb_image_ibfk_1` FOREIGN KEY (id_collection_image) REFERENCES `{tbl_prefix}collection_image` (id_collection_image) ON DELETE NO ACTION ON UPDATE NO ACTION;
+ALTER TABLE `{tbl_prefix}collections`
+    ADD CONSTRAINT `collection_default_thumb_ibfk_1` FOREIGN KEY (default_thumbnail) REFERENCES `{tbl_prefix}collection_image` (id_collection_image) ON DELETE SET NULL;
+ALTER TABLE `{tbl_prefix}collections`
+    ADD CONSTRAINT `collection_default_poster_ibfk_1` FOREIGN KEY (default_poster) REFERENCES `{tbl_prefix}collection_image` (id_collection_image) ON DELETE SET NULL;
+ALTER TABLE `{tbl_prefix}collections`
+    ADD CONSTRAINT `collection_default_backdrop_ibfk_1` FOREIGN KEY (default_backdrop) REFERENCES `{tbl_prefix}collection_image` (id_collection_image) ON DELETE SET NULL;
+
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}video_audio_tracks`
+(
+    `videoid`      BIGINT(20)  NOT NULL,
+    `track_number` TINYINT     NULL,
+    `title`        VARCHAR(64) NOT NULL,
+    `order`        TINYINT     NOT NULL,
+    PRIMARY KEY (`videoid`, `track_number`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE utf8mb4_unicode_520_ci;
+ALTER TABLE `{tbl_prefix}video_audio_tracks`
+    ADD CONSTRAINT `video_audio_tracks_ibfk_1` FOREIGN KEY (`videoid`) REFERENCES `{tbl_prefix}video` (`videoid`) ON DELETE RESTRICT ON UPDATE NO ACTION;

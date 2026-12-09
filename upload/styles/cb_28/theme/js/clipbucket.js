@@ -82,34 +82,6 @@
 				},'text');
 		};
 
-		/**
-		 * functio used to get photos through ajax
-		 */
-		this.getAjaxPhoto = function(type,div){
-			var self = this;
-			$(div).css('display','block');
-			var preservedHTML = $(div).html();
-			$.ajax({
-				url : self.page,
-				type : 'POST',
-				dataType : 'json',
-				data : ({ mode : 'loadAjaxPhotos', 'photosType' : type }),
-				beforeSend : function ()
-				{
-					$(div).html(this.loading);
-				},
-				success : function (data)
-				{
-					if(data['failed']) {
-						$(div).html(preservedHTML);
-					}
-
-					if(data['completed']) {
-						$(div).html(data['photoBlocks']);
-					}
-				}
-			});
-		};
 
 
 		this.rating_over = function(msg,disable){
@@ -269,30 +241,28 @@
 			$('#playlist_form_result').css('display','block').html(this.loading);
 			switch(mode)
 			{
-				case 'add':
-					$.post(page,
-						{
-							mode : 'add_playlist',
-							id : vid,
-							objtype : objtype,
-							pid : $('#playlist_id option:selected').val()
-						},
-						function(data)
-						{
-							if(!data){
-								alert('No data');
-							} else {
-								if(data.err !== '') {
-									$('#playlist_form_result').css('display','block').html(data.err);
-								}
+                case 'add':
+                    $.post(page, {
+                            mode: 'add_playlist',
+                            id: vid,
+                            objtype: objtype,
+                            pid: $('#playlist_id option:selected').val()
+                        },
+                        function (data) {
+                            if (!data) {
+                                alert('No data');
+                            } else {
+                                if (data.err !== '') {
+                                    $('#playlist_form_result').css('display', 'block').html(data.err);
+                                }
 
-								if(data.msg !== '') {
-									$('#playlist_form_result').css('display','block').html(data.msg);
-									$('#'+form_id).css('display','none');
-								}
-							}
-						},'json');
-					break;
+                                if (data.msg !== '') {
+                                    $('#playlist_form_result').css('display', 'block').html(data.msg);
+                                    $('#' + form_id).css('display', 'none');
+                                }
+                            }
+                        }, 'json');
+                    break;
 
 				case 'new':
 					$.post(page,
@@ -470,32 +440,6 @@
 			document.locati= url;
 		};
 
-		this.get_item = function(obj,ci_id,cid,type,direction){
-			var btn_text = $(obj).html();
-			$(obj).html(this.loading);
-
-			$.post(page,
-				{
-					mode : 'get_item',
-					ci_id: ci_id,
-					cid : cid,
-					type: type,
-					direction: direction
-				},
-				function(data)
-				{
-					if(!data)
-					{
-						alert('No '+type+' returned');
-						$(obj).text(btn_text);
-					} else {
-						var jsArray = new Array(type,data['cid'],data['key']);
-						construct_url(jsArray);
-						$('#collectionItemView').html(data['content']);
-					}
-				},'json')
-		};
-
 		this.construct_url = function(jsArr){
 			var url;
 			if(Seo === 'yes')
@@ -550,7 +494,7 @@
 				type: 'post',
 				dataType: 'json',
 				data: {
-					mode: 'moreItems',
+					mode: 'more_items',
 					page : pageNumber,
 					cid: cid,
 					type: type
@@ -600,18 +544,6 @@
 					}
 				}
 			});
-		};
-
-		this.getDetails = function(obj){
-			var forms = getInputs(obj), ParamArray = new Array(forms.length);
-
-			$.each(forms,function(index,form) {
-				query = $('#'+form.id+' *').serialize();
-				query += '&mode=ajaxPhotos';
-				ParamArray[index] = query;
-			})
-
-			return ParamArray;
 		};
 
 		this.getName = function(File){
@@ -682,68 +614,7 @@
 			}
 		};
 
-		this.loadObject = function(currentDOM,type,objID,container){
-			var self = this;
-			var object = new Array(4);
-			object['this'] = currentDOM, object['type'] = type,
-				object['objID'] = objID, object['container'] = container;
-
-			var obj = $(object['this']);
-
-			{
-				obj.parent().css('position','relative');
-
-				$.ajax({
-					url : self.page,
-					type : 'POST',
-					dataType : 'json',
-					data  : ({ mode : 'channelFeatured',
-						contentType : object['type'],
-						objID : object['objID']
-					}),
-					beforeSend : function()
-					{
-						obj.find('img').animate({ opacity : .5 });
-						$('#'+object['container']).animate({ opacity : .5 });
-					},
-					success : function(data)
-					{
-						if(data['error']) {
-							obj.find('img').animate({ opacity : 1 });
-							$('#'+object['container']).animate({ opacity : 1 });
-							alert(data['error']);
-						} else {
-							obj.parent().children('.selected').removeClass('selected');
-							obj.addClass('selected');
-							obj.find('img').animate({ opacity : 1 });
-							$('#'+object['container']).html(data['data']).animate({ opacity : 1 });
-						}
-					}
-				})
-			}
-		};
-
 		var comments_voting = 'no';
-		this.getComments = function(type,type_id,last_update,pageNum,total,object_type,admin){
-			var self = this;
-			$('#comments').html("<div style='padding:5px 0;'>"+this.loading+'</div>');
-			$.ajax({
-				type: 'POST',
-				url: self.page,
-				data:  {mode:'getComments',
-					page:pageNum,type:type,
-					type_id:type_id,
-					object_type : object_type,
-					last_update : last_update,
-					total_comments : total,
-					comments_voting : comments_voting,admin : admin},
-				success: function(data)
-				{
-					$('#comments').hide().html(data).fadeIn('slow');
-				},
-				dataType: 'text'
-			});
-		};
 
 		this.checkUncheckAll = function(theElement) {
 			var theForm = theElement.form, z = 0;
@@ -755,27 +626,6 @@
 			}
 		};
 
-		/**
-		 * Function used to rate object
-		 */
-		this.rate = function(id,rating,type){
-			var page = baseurl+'actions/ajax.php';
-			$.post(page,
-				{
-					mode : 'rating',
-					id:id,
-					rating:rating,
-					type:type
-				},
-				function(data)
-				{
-					if(!data){
-						alert('No data');
-					} else {
-						$('#rating_container').html(data);
-					}
-				},'text');
-		};
 
 		this.setPageHash = function(Page){
 			// Removing this.baseurl
@@ -823,35 +673,6 @@
 			});
 		};
 
-		this.getCommentsNew = function(type,type_id,last_update,pageNum,total,object_type,admin){
-			$.ajax({
-				type: 'POST',
-				url: page,
-				data: {
-					mode:'getCommentsNew',
-					page:pageNum,
-					type:type,
-					type_id:type_id,
-					object_type : object_type,
-					last_update : last_update,
-					total_comments : total,
-					comments_voting : comments_voting,
-					admin : admin
-				},
-				beforeSend: function() {
-					$(document).find('#load-more-comments').text(lang_loading);
-				},
-				success: function(comments){
-					if (comments === 'none') {
-						$('#load-more-comments').text('End of comments list').attr('disabled','disabled');
-					} else {
-						$('#userCommentsList').append(comments);
-						$(document).find('#load-more-comments').text(lang_load_more);
-					}
-				},
-				dataType: 'text'
-			});
-		};
 
 		this.addToFav = function(type,id){
 			$('#messageFav').show();
@@ -909,7 +730,7 @@
 			};
 		}
 
-		this.throwHeadMsg = function(tclass, msg, hideAfter,scroll) {
+		this.throwHeadMsg = function(tclass, msg, hideAfter) {
 			$(document).find('#headErr').remove();
 			hideAfter = parseInt(hideAfter);
 
@@ -923,65 +744,94 @@
 
 			$('<div id="headErr" class="alert_messages_holder" style="display:none;"><div class="alert alert-'+tclass+' alert-messages alert-ajax" role="alert"><button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>'+msg+'</div></div>').insertAfter('#header').fadeIn('slow').delay(hideAfter).fadeOut();
 		};
+		this.throwHeadDivMsg = function(msg, hideAfter) {
+			$(document).find('#headErr').remove();
+			hideAfter = parseInt(hideAfter);
+			if (hideAfter < 10) {
+				hideAfter = 3000;
+			}
+			$('<div id="headErr" class="alert_messages_holder alert-ajax" style="display:none;">'+msg+'</div>').insertAfter('#header').fadeIn('slow').delay(hideAfter).fadeOut();
+		};
 
-		/**
-		 * New improved version of ClipBucket rating system
-		 * @since: 8th, April 2016 ClipBucket 2.8.1
-		 * @author: Saqib Razzaq
-		 */
-
-		this.rateNew = function (id,rating,type) {
-			curObj = this;
-			var page = baseurl+'actions/ajax.php';
-			$.post(page, {
-					mode : 'rating',
-					id:id,
-					rating:rating,
-					type:type
-				},
-				function(data)
-				{
-					if(!data) {
-						alert('No data');
-					} else {
-						likesSect = $('.likes').find('span:nth-child(2)').html();
-						dislikesSect = $('.dislikes').find('span:nth-child(2)').html();
-						currLikes = parseInt(likesSect);
-						currDislikes = parseInt(dislikesSect);
-
-						isError = $(data).find('span.error').html();
-						isOk = $(data).find('span.msg').html();
-						if (isError) {
-							if (isError.length > 2) {
-								curObj.throwHeadMsg('danger',isError, 5000, true);
-							}
-						} else if (isOk) {
-							if (isOk.length > 2) {
-								if (rating == 5) {
-									newRating = currLikes + 1;
-									$('.likes').addClass('rated').find('span:nth-child(2)').html(newRating);
-								} else {
-									newRating = currDislikes + 1;
-									if (newRating < 0) {
-										newRating = 0;
-									}
-									$('.dislikes').addClass('rated').find('span:nth-child(2)').html(newRating);
-								}
-								curObj.throwHeadMsg('success',isOk, 5000, true);
-							}
-						}
-					}
-				},'text');
-		}
+        this.is_rating = false;
+        this.rateNew = function (id, rating, type, button) {
+            if (this.is_rating) {
+                return false;
+            }
+            this.is_rating = true;
+            let rating_parent = document;
+            if (typeof button !== 'undefined') {
+                rating_parent = $(button).parents('.rating-holder');
+            }
+            const curObj = this;
+            const page = baseurl + 'actions/rating_update.php';
+            const icon = $(button).children().first();
+            const classe = icon.attr('class');
+            icon.removeClass(classe).html(curObj.loading_img);
+            $.post(page, {
+                    id: id,
+                    rating: rating,
+                    type: type
+                },
+                function (data) {
+                    if (data.success) {
+                        const currLikes = parseInt($(rating_parent).find('.likes').find('span:nth-child(2)').html());
+                        const currDislikes = parseInt($(rating_parent).find('.dislikes').find('span:nth-child(2)').html());
+                        let newRating;
+                        if (rating == 5) {
+                            if ($(rating_parent).find('.likes').hasClass('rated')) {
+                                newRating = currLikes - 1;
+                                if (newRating < 0) {
+                                    newRating = 0;
+                                }
+                                $(rating_parent).find('.likes').removeClass('rated').find('span:nth-child(2)').html(newRating);
+                            } else {
+                                newRating = currLikes + 1;
+                                $(rating_parent).find('.likes').addClass('rated').find('span:nth-child(2)').html(newRating);
+                                if ($(rating_parent).find('.dislikes').hasClass('rated')) {
+                                    newRating = currDislikes - 1;
+                                    if (newRating < 0) {
+                                        newRating = 0;
+                                    }
+                                    $(rating_parent).find('.dislikes').removeClass('rated').find('span:nth-child(2)').html(newRating);
+                                }
+                            }
+                        } else {
+                            if ($(rating_parent).find('.dislikes').hasClass('rated')) {
+                                newRating = currDislikes - 1;
+                                if (newRating < 0) {
+                                    newRating = 0;
+                                }
+                                $(rating_parent).find('.dislikes').removeClass('rated').find('span:nth-child(2)').html(newRating);
+                            } else {
+                                newRating = currDislikes + 1;
+                                $(rating_parent).find('.dislikes').addClass('rated').find('span:nth-child(2)').html(newRating);
+                                if ($(rating_parent).find('.likes').hasClass('rated')) {
+                                    newRating = currLikes - 1;
+                                    if (newRating < 0) {
+                                        newRating = 0;
+                                    }
+                                    $(rating_parent).find('.likes').removeClass('rated').find('span:nth-child(2)').html(newRating);
+                                }
+                            }
+                        }
+                    }
+                    curObj.throwHeadDivMsg(data.msg, 5000, true);
+                    curObj.is_rating = false;
+                    icon.addClass(classe).html('');
+                }, 'json'
+            );
+        }
 
 		this.showMeTheMsg = function(data, alertDiv) {
-			curObj = this;
+			let curObj = this;
+			let isOk;
 			if (alertDiv == true) {
 				isOk = $(data).filter('div.msg').find('div.alert').html();
 			} else {
 				isOk = $(data).filter('div.msg').html();
 			}
-			isError = $(data).filter('div.error').html();
+			let isError = $(data).filter('div.error').html();
 
 			if (isError) {
 				if (isError.length > 2) {
@@ -1012,26 +862,39 @@
 			);
 		};
 
-		this.add_to_favNew = function(type,id){
-			var curObj = this;
-			$('#video_action_result_cont').css('display','block').html(curObj.loading);
+        this.add_to_favNew = function (type, id) {
+            return this.manage_fav('add', type, id);
+        };
+        this.remove_from_fav = function (type, id) {
+            return this.manage_fav('remove', type, id);
+        };
+        this.manage_fav = function (action, type, id) {
+            var curObj = this;
+            let url = '';
+            if (action == 'remove') {
+                url = baseurl + 'actions/favorite_remove.php';
+            } else if (action == 'add') {
+                url = baseurl + 'actions/favorite_add.php';
+            } else {
+                return false;
+            }
+            $('#video_action_result_cont').css('display', 'block').html(curObj.loading);
 
-			$.post(page,
-				{
-					mode : 'add_to_fav',
-					type : type,
-					id : id
-				},
-				function(data)
-				{
-					if(!data){
-						alert('No data');
-					} else {
-						$('#video_action_result_cont').hide();
-						curObj.showMeTheMsg(data, true);
-					}
-				},'text');
-		};
+            return new Promise((resolve, reject) => {
+                $.post(url, {
+                    type: type,
+                    id: id
+                }, function (data) {
+                    if (!data.success) {
+                        reject(data);
+                    } else {
+                        resolve(data);
+                    }
+					$('#video_action_result_cont').hide();
+                    curObj.throwHeadDivMsg(data.msg, 5000, true)
+                }, 'json');
+            });
+        }
 
 		this.flag_objectNew = function(form_id,id,type){
 			var curObj = this;
@@ -1054,38 +917,45 @@
 				},'text');
 		};
 
-		this.addToPlaylist = function (vid,form_id,objtype){
-			curObj = this;
-			$('#playlist_form_result').html(loading).show();
-			$.post(page,
-				{
-					mode : 'add_playlist',
-					id : vid,
-					objtype : objtype,
-					pid : $('#playlist_id option:selected').val()
-				},
-				function(data)
-				{
-					if(!data){
-						alert('No data');
-					} else {
-						if(data.err.length > 2) {
-							cleanedHtml = $.parseHTML(data.err);
-							var msg = $(cleanedHtml).html();
-							curObj.throwHeadMsg('danger',msg, 5000, true);
-						}
+        this.addToPlaylist = function (vid, form_id, objtype) {
+            curObj = this;
+            var val = $('#playlist_id option:selected').val()
+            if (val == '0' || val == '' || val == null) {
+                curObj.throwHeadMsg('danger', please_select_playlist , 5000, true);
+            } else {
+                $('#playlist_form_result').html(loading).show();
+                $.post(page,
+                    {
+                        mode: 'add_playlist',
+                        id: vid,
+                        objtype: objtype,
+                        pid: val
+                    },
+                    function (data) {
+                        if (!data) {
+                            alert('No data');
+                        } else {
+                            if (data.err.length > 2) {
+                                cleanedHtml = $.parseHTML(data.err);
+                                var msg = $(cleanedHtml).html();
+                                curObj.throwHeadMsg('danger', msg, 5000, true);
+                            }
 
-						if(data.msg.length > 2) {
-							cleanedHtml = $.parseHTML(data.msg);
-							var msg = $(cleanedHtml).find('div.alert').html();
-							curObj.throwHeadMsg('success',msg, 5000, true);
-							$('#addPlaylistCont').toggle();
-						}
-					}
-					$('#playlist_form_result').hide();
-				},'json'
-			);
-		};
+                            if (data.msg.length > 2) {
+                                cleanedHtml = $.parseHTML(data.msg);
+                                var msg = $(cleanedHtml).find('div.alert').html();
+                                curObj.throwHeadMsg('success', msg, 5000, true);
+                                $('#addPlaylistCont').toggle();
+                            }
+                            if (typeof data.total_items !== 'undefined') {
+                                $('#option_playlist_' + val).html(data.total_items);
+                            }
+                        }
+                        $('#playlist_form_result').hide();
+                    }, 'json'
+                );
+            }
+        };
 
 		this.createPlaylist = function (vid,form_id,objtype){
 			curObj = this;
@@ -1110,10 +980,7 @@
 							cleanedHtml = $.parseHTML(data.msg);
 							var msg = $(cleanedHtml).find('div.alert').html();
 							curObj.throwHeadMsg('success',msg, 5000, true);
-							$('#'+form_id)[0].reset();
-							$('#addPlaylistCont').toggle();
-							$('#add_playlist_form').css('display','block');
-							$('#new_playlist_form').css('display','none')
+							$('#'+form_id).html(data.html);
 						}
 					}
 					$('#playlist_form_result').hide();
@@ -1276,7 +1143,76 @@
 				},'text'
 			);
 		};
-	};
+
+
+        this.listener_favorite_old = function (type, id) {
+            const curObj = this;
+            $('.manage_favorite').on('click', function (e) {
+                let button = $(this);
+                if (button.hasClass('glyphicon-heart')) {
+                    button.removeClass('glyphicon-heart').html(curObj.loading_img);
+                    //remove fav
+                    curObj.remove_from_fav(type, id).then(function (data) {
+                        button.html('').addClass('glyphicon-heart-empty');
+                        button.attr('title', lang['add_to_my_favorites']);
+                    }).catch(function (error) {
+                        button.addClass('glyphicon-heart').html('');
+                    });
+                } else {
+                    button.removeClass('glyphicon-heart-empty').html(curObj.loading_img);
+                    curObj.add_to_favNew(type, id).then(function (data) {
+                        button.html('').addClass('glyphicon-heart');
+                        button.attr('title', lang['remove_from_favorites']);
+                    }).catch(function (error) {
+                        button.addClass('glyphicon-heart-empty').html('');
+                    });
+                }
+            });
+        }
+        this.listener_favorite = function (type, id) {
+            const curObj = this;
+            $('.manage_favorite').on('click', function (e) {
+                let button = $(this);
+                if (button.hasClass('glyphicon-heart')) {
+                    button.removeClass('glyphicon-heart').html(curObj.loading_img);
+                    //remove fav
+                    curObj.remove_from_fav(type, id).then(function (data) {
+                        button.html('').addClass('glyphicon-heart-empty');
+                        button.attr('title', lang['add_to_my_favorites']);
+                    }).catch(function (error) {
+                        button.addClass('glyphicon-heart').html('');
+                    });
+                } else {
+                    button.removeClass('glyphicon-heart-empty').html(curObj.loading_img);
+                    curObj.add_to_favNew(type, id).then(function (data) {
+                        button.html('').addClass('glyphicon-heart');
+                        button.attr('title', lang['remove_from_favorites']);
+                    }).catch(function (error) {
+                        button.addClass('glyphicon-heart-empty').html('');
+                    });
+                }
+            });
+        }
+
+        this.listener_favorite_only_remove = function (type, class_parent_need) {
+            const curObj = this;
+            let selector = '.manage_favorite';
+            if (typeof class_parent_need !== 'undefined') {
+                selector = '.' + class_parent_need + ' ' + selector;
+            }
+            $(selector).off().on('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const button = $(this);
+                button.removeClass('glyphicon-heart').html(curObj.loading_img);
+                curObj.remove_from_fav(type, button.data('id')).then(function (data) {
+                    button.remove();
+                }).catch(function (err) {
+                    button.addClass('glyphicon-heart').html('');
+                });
+            });
+        }
+    };
 
 	window._cb = new _cb();
 

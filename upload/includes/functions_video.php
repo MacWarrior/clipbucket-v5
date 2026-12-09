@@ -26,11 +26,12 @@ function video_playable($id): bool
     } else {
         $vdo = $id;
     }
-    $uid = user_id();
+    $uid = User::getInstance()->getCurrentUserID();
     if (!$vdo) {
-        e(lang('class_vdo_del_err'));
+        e(lang('video_not_exist_or_cant_access'));
         return false;
     }
+
     if ($vdo['status'] != 'Successful') {
         if (!User::getInstance()->hasAdminAccess()) {
             return false;
@@ -38,23 +39,22 @@ function video_playable($id): bool
         return true;
     }
     if ($vdo['broadcast'] == 'private'
-        && !userquery::getInstance()->is_confirmed_friend($vdo['userid'], user_id())
+        && !userquery::getInstance()->is_confirmed_friend($vdo['userid'], $uid)
         && !is_video_user($vdo)
         && !User::getInstance()->hasPermission('video_moderation')
         && $vdo['userid'] != $uid) {
-        e(lang('private_video_error'));
+        e(lang('video_not_exist_or_cant_access'));
         return false;
     }
 
     if ($vdo['broadcast'] == 'logged'
-        && !user_id()
+        && !$uid
         && !User::getInstance()->hasPermission('video_moderation')
         && $vdo['userid'] != $uid) {
-        e(lang('not_logged_video_error'));
+        e(lang('video_not_exist_or_cant_access'));
         return false;
     }
-    if ($vdo['active'] == 'no' && $vdo['userid'] != user_id()) {
-        e(lang('vdo_iac_msg'));
+    if ($vdo['active'] == 'no' && $vdo['userid'] != $uid) {
         if (!User::getInstance()->hasAdminAccess()) {
             return false;
         }
@@ -66,12 +66,8 @@ function video_playable($id): bool
         && $vdo['video_password'] != $video_password
         && !User::getInstance()->hasPermission('video_moderation')
         && $vdo['userid'] != $uid) {
-        if (!$video_password) {
-            e(lang("video_pass_protected"));
-        } else {
-            e(lang("invalid_video_password"));
-        }
-        template_files("blocks/watch_video/video_password.html", false, false);
+        e(lang('video_not_exist_or_cant_access'));
+        template_files('blocks/watch_video/video_password.html', false, false);
     } else {
         $funcs = cb_get_functions('watch_video');
 
@@ -97,187 +93,11 @@ function video_playable($id): bool
 }
 
 /**
- * FUNCTION USED TO GET THUMBNAIL
- *
- * @param array $vdetails video_details, or videoid will also work
- * @param bool $multi
- * @param bool $size
- *
- * @return array|string
- * @throws Exception
- */
-function get_thumb($vdetails, $multi = false, $size = false, $type = false, $max_id = null, $return_type = 'url')
-{
-    if (is_array($vdetails)) {
-        if (empty($vdetails['videoid']) && empty($vdetails['vid'])) {
-            e(lang('technical_error'));
-            error_log('get_thumb - called on empty vdetails');
-            return $multi ? [default_thumb($return_type)] : default_thumb($return_type);
-        }
-        if (!empty($vdetails['videoid'])) {
-            $vid = $vdetails['videoid'];
-        } elseif (!empty($vdetails['vid'])) {
-            $vid = $vdetails['vid'];
-        }
-    } else {
-        if (is_numeric($vdetails)) {
-            $vid = $vdetails;
-            $vdetails = Video::getInstance()->getOne(['videoid'=>$vid]);
-        } else {
-            e(lang('technical_error'));
-            error_log('get_thumb - called on empty vdetails');
-            return $multi ? [default_thumb($return_type)] : default_thumb($return_type);
-        }
-    }
-
-    $fields = ['V.videoid', 'V.file_name', 'V.file_directory', 'VT.num', 'V.default_thumb', 'V.status'];
-
-    if( Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '366') ){
-        $fields[] = 'V.default_poster';
-        $fields[] = 'V.default_backdrop';
-    }
-
-    //get current video from db
-    if( Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '163') ){
-        $resVideo = Clipbucket_db::getInstance()->select(tbl('video') . ' AS V LEFT JOIN ' . tbl('video_thumbs') . ' AS VT ON VT.videoid = V.videoid ', implode(',', $fields), 'V.videoid = ' . mysql_clean($vid));
-    } else {
-        return $multi ? [default_thumb($return_type)] : default_thumb($return_type);
-    }
-    if (empty($resVideo)) {
-        error_log('get_thumb - called on missing videoid ' . $vid);
-        e(lang('technical_error'));
-        return $multi ? [default_thumb($return_type)] : default_thumb($return_type);
-    }
-    $resVideo = $resVideo[0];
-
-    //get thumbs for current video from db
-    $where[] = 'videoid = ' . mysql_clean($vid);
-    if (!$multi) {
-        switch ($type) {
-            default:
-                $default = $resVideo['default_thumb'];
-                break;
-            case 'poster':
-                $default = $resVideo['default_poster'];
-                break;
-            case 'backdrop':
-                $default = $resVideo['default_backdrop'];
-                break;
-        }
-        $where[] = ' num = ' . mysql_clean($default);
-    }
-    if (!empty($size)) {
-        $where[] = ' resolution LIKE \'' . mysql_clean($size) . '\'';
-    }
-
-    if ($type) {
-        $where[] = ' type = \'' . $type . '\'';
-    }
-
-    if (!empty($max_id)) {
-        $where[] = ' id > ' . mysql_clean($max_id);
-    }
-
-    $resThumb = Clipbucket_db::getInstance()->select(tbl('video_thumbs'), '*', implode(' AND ', $where));
-
-    if (empty($resThumb) && $type =='custom') {
-        return $multi ? [] : '';
-    }
-
-    if (empty($resThumb) && $resVideo['num'] === null && $vdetails['status'] == 'Successful') {
-        //if no thumbs, we put some in db see \create_thumb()
-        return $multi ? [create_thumb($resThumb, $multi, $size)] : create_thumb($resThumb, $multi, $size);
-    }
-    if (empty($resThumb)) {
-        return $multi ? [default_thumb($return_type)] : default_thumb($return_type);
-    }
-    if ($multi) {
-        $thumb = [];
-        foreach ($resThumb as $re) {
-            if ($re['size'] === '') {
-                return [default_thumb($return_type)];
-            }
-            $filepath = $resVideo['file_directory'] . DIRECTORY_SEPARATOR . $resVideo['file_name'] . '-' . $re['resolution'] . '-' . $re['num'] . ($re['type'] != 'auto' ? '-'.array_search($re['type'], Upload::getInstance()->types_thumb) : '') .'.' . $re['extension'];
-            if (file_exists(DirPath::get('thumbs') . $filepath)) {
-                switch($return_type) {
-                    default:
-                    case 'url':
-                        $thumb[] = DirPath::getUrl('thumbs') . $filepath;
-                        break;
-                    case 'filepath':
-                        $thumb[] = DirPath::get('thumbs') . $filepath;
-                        break;
-                }
-            } else {
-                error_log('get_thumb - missing file : ' . $filepath);
-                $thumb[] = default_thumb($return_type);
-            }
-        }
-        return $thumb;
-    }
-    $filepath = $resVideo['file_directory'] . DIRECTORY_SEPARATOR . $resVideo['file_name'] . '-' . $resThumb[0]['resolution'] . '-' . $resThumb[0]['num'] . ($resThumb[0]['type'] != 'auto' ? '-'. array_search($resThumb[0]['type'], Upload::getInstance()->types_thumb) : '') .'.' . $resThumb[0]['extension'];
-    if (!file_exists(DirPath::get('thumbs') . $filepath)) {
-        return default_thumb($return_type);
-    }
-
-    switch($return_type) {
-        default:
-        case 'url':
-            return DirPath::getUrl('thumbs') . $filepath;
-        case 'filepath':
-            return DirPath::get('thumbs') . $filepath;
-    }
-
-}
-
-/**
- * @throws Exception
- */
-function get_count_thumb($videoid)
-{
-    $resVideo = Clipbucket_db::getInstance()->select(tbl('video') . ' AS V INNER JOIN ' . tbl('video_thumbs') . ' AS VT ON VT.videoid = V.videoid ', 'COUNT(V.videoid) as nb_thumbs', 'V.videoid = ' . mysql_clean($videoid));
-    if (empty($resVideo)) {
-        error_log('get_count_thumb - no thumbnails for videoid : ' . $videoid);
-        return 0;
-    }
-    return $resVideo[0]['nb_thumbs'];
-}
-
-/**
- * @param $video_db
- * @param $multi
- * @param $size
- * @return array|string
- * @throws Exception
- */
-function create_thumb($video_db, $multi, $size)
-{
-    if(empty($video_db)){
-        return default_thumb();
-    }
-
-    //check files
-    $glob = DirPath::get('thumbs') . $video_db['file_directory'] . DIRECTORY_SEPARATOR . $video_db['file_name'] . '*';
-    $vid_thumbs = glob($glob);
-    if (!empty($vid_thumbs) && !empty($video_db['file_directory']) && !empty($video_db['file_name'])) {
-        foreach ($vid_thumbs as $thumb) {
-            $files_info = [];
-            //pattern must match :  /`file_name`-`size`-`num`.`extension`
-            preg_match('/\/\w*-(\w{1,16})-(\d{1,3})\.(\w{2,4})$/', $thumb, $files_info);
-            if (!empty($files_info)) {
-                Clipbucket_db::getInstance()->insert(tbl('video_thumbs'), ['videoid', 'resolution', 'num', 'extension', 'version'], [$video_db['videoid'], $files_info[1], $files_info[2], $files_info[3], Update::getInstance()->getCurrentCoreVersion()]);
-            }
-        }
-    }
-    return get_thumb($video_db['videoid'], $multi, $size);
-}
-
-/**
  * @throws Exception
  */
 function get_player_thumbs_json($data): void
 {
-    $thumbs = get_thumb($data, true, '168x105', 'auto');
+    $thumbs = VideoThumbs::getAllThumbFiles($data['videoid'], 168, 105, 'thumbnail', true);
     $duration = (int)$data['duration'];
     $json = '';
     if (is_array($thumbs)) {
@@ -300,52 +120,6 @@ function get_player_thumbs_json($data): void
 }
 
 /**
- * @param $vdetails
- * @return array|false
- * @throws Exception
- */
-function get_video_subtitles($vdetails)
-{
-    if (empty($vdetails)) {
-        return false;
-    }
-
-    $results = Clipbucket_db::getInstance()->select(tbl('video_subtitle'), 'videoid,number,title', ' videoid=' . $vdetails['videoid']);
-
-    if (count($results) == 0) {
-        return false;
-    }
-
-    $subtitles = [];
-    foreach ($results as $line) {
-        $subtitles[] = [
-            'url'      => DirPath::getUrl('subtitles') . $vdetails['file_directory'] . '/' . $vdetails['file_name'] . '-' . $line['number'] . '.srt'
-            , 'title'  => $line['title']
-            , 'number' => $line['number']
-        ];
-    }
-
-    return $subtitles;
-}
-
-/**
- * @param int $videoid
- * @return string|bool
- * @throws Exception
- */
-function get_video_subtitle_last_num(int $videoid): string|bool
-{
-    if (empty($videoid)) {
-        return false;
-    }
-    $results = Clipbucket_db::getInstance()->select(tbl('video_subtitle'), 'MAX(number) as number', 'videoid=' . $videoid);
-    if (empty($results)) {
-        return '00';
-    }
-    return $results[0]['number'] ?? '00';
-}
-
-/**
  * function used to get default thumb of ClipBucket
  */
 function default_thumb($return_type = 'url'): string
@@ -355,6 +129,7 @@ function default_thumb($return_type = 'url'): string
             default:
             case 'url':
                 return TEMPLATEURL . '/images/thumbs/processing.png';
+
             case 'filepath':
                 return TEMPLATEDIR . '/images/thumbs/processing.png';
         }
@@ -364,6 +139,7 @@ function default_thumb($return_type = 'url'): string
         default:
         case 'url':
             return DirPath::getUrl('thumbs') . 'processing.jpg';
+
         case 'filepath':
             return DirPath::get('thumbs') . 'processing.jpg';
     }
@@ -375,11 +151,11 @@ function default_thumb($return_type = 'url'): string
  * @param      $vdetails
  * @param null $type
  * @param bool $is_public
- * @return string
+ * @return string|void
  * @throws Exception
  * @internal param video $ARRAY details
  */
-function video_link($vdetails, $type = null, $is_public = false):string
+function video_link($vdetails, $type = null, bool $is_public = false)
 {
     $base_url = DirPath::getUrl('root');
     #checking what kind of input we have
@@ -499,7 +275,7 @@ function videoSmartyLink($params)
  */
 function vkey_exists($key): bool
 {
-    $results = Clipbucket_db::getInstance()->select(tbl('video'), 'videokey', " videokey='$key'");
+    $results = Clipbucket_db::getInstance()->select(tbl('video'), 'videokey', ' videokey = \'' . mysql_clean($key) . '\'');
     if (count($results) > 0) {
         return true;
     }
@@ -517,7 +293,7 @@ function vkey_exists($key): bool
  */
 function file_name_exists($name)
 {
-    $results = Clipbucket_db::getInstance()->select(tbl('video'), 'videoid,file_name', " file_name='$name'");
+    $results = Clipbucket_db::getInstance()->select(tbl('video'), 'videoid,file_name', ' file_name = \'' . mysql_clean($name) . '\'');
 
     if (count($results) > 0) {
         return $results[0]['videoid'];
@@ -525,25 +301,6 @@ function file_name_exists($name)
     return false;
 }
 
-/**
- * Function used to get video from conversion queue
- *
- * @param string $fileName
- *
- * @return array
- * @throws Exception
- */
-function get_queued_video(string $fileName): array
-{
-    $results = Clipbucket_db::getInstance()->select(tbl('conversion_queue'), '*', ' cqueue_conversion != \'yes\' AND cqueue_name = \''.mysql_clean($fileName).'\'', 1);
-    if( empty($results) ){
-        return [];
-    }
-
-    $result = $results[0];
-    Clipbucket_db::getInstance()->update(tbl('conversion_queue'), ['cqueue_conversion', 'time_started'], ['p', time()], ' cqueue_id = \'' . $result['cqueue_id'] . '\'');
-    return $result;
-}
 
 /**
  * Function used to get video being processed
@@ -555,10 +312,17 @@ function get_queued_video(string $fileName): array
  */
 function get_video_being_processed($queueName = null)
 {
-    $query = 'SELECT * FROM ' . tbl('conversion_queue');
-    $query .= " WHERE cqueue_conversion='p' AND cqueue_name = '" . $queueName . "'";
+    if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.2', '148')) {
+        $results = Clipbucket_db::getInstance()->_select(
+            'SELECT * FROM ' . tbl('video_conversion_queue') .' VCQ INNER JOIN ' . tbl('video') . ' V ON VCQ.videoid = V.videoid
+            WHERE is_completed = FALSE AND file_name = \'' . mysql_clean($queueName) . '\''
+        ) ;
+    } else {
+        $query = 'SELECT * FROM ' . tbl('conversion_queue');
+        $query .= ' WHERE cqueue_conversion=\'p\' AND cqueue_name = \'' . mysql_clean($queueName) . '\'';
 
-    $results = db_select($query);
+        $results = db_select($query);
+    }
 
     if ($results) {
         return $results;
@@ -567,6 +331,7 @@ function get_video_being_processed($queueName = null)
 }
 
 /**
+ * @deprecated
  * @throws Exception
  */
 function get_video_details($vid = null, $basic = false)
@@ -711,9 +476,9 @@ function update_processed_video($file_array, string $status = 'Successful')
 {
     $file_name = $file_array['cqueue_name'];
 
-    $result = db_select('SELECT * FROM ' . tbl('video') . " WHERE file_name = '$file_name'");
+    $result = db_select('SELECT * FROM ' . tbl('video') . ' WHERE file_name = \'' . mysql_clean($file_name) . '\'');
     if ($result) {
-        Clipbucket_db::getInstance()->update(tbl('video'), ['status'], [$status], " file_name='" . display_clean($file_name) . "'");
+        Clipbucket_db::getInstance()->update(tbl('video'), ['status'], [$status], ' file_name = \'' . mysql_clean($file_name) . '\'');
     }
 }
 
@@ -730,24 +495,7 @@ function update_video_status($file_name, $status = 'Successful')
  */
 function update_video_by_filename($file_name, $fields, $values)
 {
-    Clipbucket_db::getInstance()->update(tbl('video'), $fields, $values, " file_name='" . display_clean($file_name) . "'");
-}
-
-/**
- * This function will activate the video if file exists
- *
- * @param $vid
- * @throws Exception
- */
-function activate_video_with_file($vid): void
-{
-    DiscordLog::sendDump('fjneziofhoize');
-    $vdetails = get_video_basic_details($vid);
-    $file_name = $vdetails['file_name'];
-    $results = Clipbucket_db::getInstance()->select(tbl('conversion_queue'), '*', " cqueue_name='$file_name' AND cqueue_conversion='yes'");
-    $result = $results[0];
-
-    update_processed_video($result);
+    Clipbucket_db::getInstance()->update(tbl('video'), $fields, $values, ' file_name = \'' . mysql_clean($file_name) . '\'');
 }
 
 /**
@@ -763,7 +511,7 @@ function get_file_details($file_name, $get_jsoned = false)
 {
     $file_name = mysql_clean($file_name);
     //Reading Log File
-    $result = db_select('SELECT * FROM ' . tbl('video') . " WHERE file_name = '" . display_clean($file_name) . "'");
+    $result = db_select('SELECT * FROM ' . tbl('video') . ' WHERE file_name = \'' . mysql_clean($file_name) . '\'');
 
     if ($result) {
         $video = $result[0];
@@ -836,7 +584,6 @@ function get_thumb_num($name): string
  */
 function delete_video_thumb($videoDetails, $num, $type): void
 {
-    $db = Clipbucket_db::getInstance();
     $type_file = array_search($type,Upload::getInstance()->types_thumb);
     if (!empty($type_file) && in_array($type_file,['p','b']) ) {
         $type_search = '-' . $type_file . '.*';
@@ -858,29 +605,6 @@ function delete_video_thumb($videoDetails, $num, $type): void
     }
 
     Clipbucket_db::getInstance()->delete(tbl('video_thumbs'), ['videoid', 'num'], [$videoDetails['videoid'], $num]);
-
-    //check if there are thumbs left
-    $thumbs = Clipbucket_db::getInstance()->select(tbl('video_thumbs'), '*', ' videoid = ' . mysql_clean($videoDetails['videoid']));
-    if (count($thumbs) == 0) {
-        create_thumb($videoDetails, '', '');
-    }
-    switch ($type_file) {
-        case 'p':
-            if ($videoDetails['default_poster'] == $num) {
-                Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('video') . ' SET `default_poster` = IFNULL((SELECT MIN( CASE WHEN num = \'\' THEN 0 ELSE CAST(num AS INTEGER) END)  FROM ' . tbl('video_thumbs') . ' WHERE videoid = ' . mysql_clean($videoDetails['videoid']) . ' AND type = \'poster\' ), 0) WHERE videoid = ' . mysql_clean($videoDetails['videoid']), 'update');
-            }
-            break;
-        case 'b':
-            if ($videoDetails['default_backdrop'] == $num) {
-                Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('video') . ' SET `default_backdrop` = IFNULL((SELECT MIN( CASE WHEN num = \'\' THEN 0 ELSE CAST(num AS INTEGER) END)  FROM ' . tbl('video_thumbs') . ' WHERE videoid = ' . mysql_clean($videoDetails['videoid']) . ' AND type = \'backdrop\' ), 0) WHERE videoid = ' . mysql_clean($videoDetails['videoid']), 'update');
-            }
-            break;
-        default:
-            if ($videoDetails['default_thumb'] == $num) {
-                Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('video') . ' SET `default_thumb` = IFNULL((SELECT MIN( CASE WHEN num = \'\' THEN 0 ELSE cast(num AS INTEGER) END)  FROM ' . tbl('video_thumbs') . ' WHERE videoid = ' . mysql_clean($videoDetails['videoid']) . ' AND type IN (\'auto\', \'custom\')) , 0) WHERE videoid = ' . mysql_clean($videoDetails['videoid']), 'update');
-            }
-            break;
-    }
 }
 
 /**
@@ -923,7 +647,7 @@ function remove_video_files($vdetails)
  */
 function remove_video_subtitles($vdetails): void
 {
-    CBvideo::getInstance()->remove_subtitles($vdetails);
+    Subtitle::removeSubtitles($vdetails);
 }
 
 /**
@@ -1001,10 +725,10 @@ function call_download_video_function($vdo)
     }
 
     //Updating Video Downloads
-    Clipbucket_db::getInstance()->update(tbl('video'), ['downloads'], ['|f|downloads+1'], "videoid = '" . $vdo['videoid'] . "'");
+    Clipbucket_db::getInstance()->update(tbl('video'), ['downloads'], ['|f|downloads+1'], 'videoid = ' . (int)$vdo['videoid']);
     //Updating User Download
-    if (user_id()) {
-        Clipbucket_db::getInstance()->update(tbl('users'), ['total_downloads'], ['|f|total_downloads+1'], "userid = '" . user_id() . "'");
+    if (User::getInstance()->getCurrentUserID()) {
+        Clipbucket_db::getInstance()->update(tbl('users'), ['total_downloads'], ['|f|total_downloads+1'], 'userid = ' . (int)User::getInstance()->getCurrentUserID());
     }
 }
 
@@ -1204,25 +928,31 @@ function get_video_files($vdetails, $with_path = true, $multi = false, $count_on
     return $vid_files;
 }
 
-function thumbs_res_settings_28(): array
-{
-    return [
-        'original' => 'original',
-        '105'      => ['168', '105'],
-        '260'      => ['416', '260'],
-        '320'      => ['632', '395'],
-        '480'      => ['768', '432']
-    ];
-}
-
 /**
  * @throws Exception
  */
 function get_high_res_file($vdetails): string
 {
-    $custom_video_file_funcs_retun = exec_custom_video_file_funcs($vdetails);
-    if ($custom_video_file_funcs_retun) {
-        return $custom_video_file_funcs_retun;
+    $custom_video_file_funcs_return = exec_custom_video_file_funcs($vdetails);
+    if ($custom_video_file_funcs_return) {
+        return $custom_video_file_funcs_return;
+    }
+
+    if ($vdetails['status'] !== 'Successful') {
+        $conversion_path = DirPath::get('conversion_queue') . $vdetails['file_name'];
+
+        switch ($vdetails['file_type']) {
+            case 'mp4':
+            default:
+                $glob_files = glob($conversion_path . '.*');
+                $orig_file = $glob_files ? $glob_files[0] : false;
+                break;
+            case 'hls':
+                $orig_file = $conversion_path . DIRECTORY_SEPARATOR . $vdetails['file_name'] . '.m3u8';
+                break;
+        }
+
+        return $orig_file;
     }
 
     $video_qualities = json_decode($vdetails['video_files']);
@@ -1329,7 +1059,7 @@ function dateNow(): string
  *
  * @action : Updates database
  */
-function setVideoStatus($video, $status, $reconv = false, $byFilename = false): void
+function setVideoStatus($video, $status,$byFilename = false): void
 {
     if ($byFilename) {
         $type = 'file_name';
@@ -1341,28 +1071,9 @@ function setVideoStatus($video, $status, $reconv = false, $byFilename = false): 
         }
     }
 
-    if ($reconv) {
-        $field = 're_conv_status';
-    } else {
-        $field = 'status';
-    }
+    $field = 'status';
 
     Clipbucket_db::getInstance()->update(tbl('video'), [$field], [$status], "$type='$video'");
-}
-
-
-/**
- * Checks current reconversion status of any given video : default is empty
- * @param : { integer } { $vid } { id of video that we need to check status for }
- * @return string|void : { reconversion status of video }
- * @throws Exception
- */
-function checkReConvStatus($vid)
-{
-    $data = Clipbucket_db::getInstance()->select(tbl('video'), 're_conv_status', 'videoid=' . $vid);
-    if (isset($data[0]['re_conv_status'])) {
-        return $data[0]['re_conv_status'];
-    }
 }
 
 function get_audio_channels($filepath): int
@@ -1501,11 +1212,11 @@ function update_aspect_ratio($vdetails): void
 function isReconvertAble($vdetails): bool
 {
     try {
+        $is_convertable = false;
         if (is_array($vdetails) && !empty($vdetails)) {
             $fileName = $vdetails['file_name'];
             $fileDirectory = $vdetails['file_directory'];
 
-            $is_convertable = false;
             if (empty($vdetails['file_server_path'])) {
                 if (!empty($fileDirectory)) {
                     $path = DirPath::get('videos') . $fileDirectory . DIRECTORY_SEPARATOR . $fileName . '*';
@@ -1513,18 +1224,20 @@ function isReconvertAble($vdetails): bool
                     $path = DirPath::get('videos') . $fileName . '*';
                 }
                 $vid_files = glob($path);
+                if (empty($vid_files) && $vdetails['status'] == 'Failed') {
+                    $path = DirPath::get('conversion_queue') . $fileName . '*';
+                    $vid_files = glob($path);
+                    if (empty($vid_files)) {
+                        $path = DirPath::get('conversion_queue') . $fileDirectory . DIRECTORY_SEPARATOR . $fileName . '*';
+                        $vid_files = glob($path);
+                    }
+                }
                 if (!empty($vid_files) && is_array($vid_files)) {
                     $is_convertable = true;
                 }
-            } else {
-                $is_convertable = true;
             }
-            if ($is_convertable) {
-                return true;
-            }
-            return false;
         }
-        return false;
+        return $is_convertable;
     } catch (\Exception $e) {
         echo 'Caught exception : ', $e->getMessage(), "\n";
         return false;
@@ -1543,7 +1256,6 @@ function isReconvertAble($vdetails): bool
  */
 function reConvertVideos($data = ''): void
 {
-    $toConvert = 0;
     // if nothing is passed in data array, read from $_POST
     if (!is_array($data)) {
         $data = $_POST;
@@ -1557,94 +1269,76 @@ function reConvertVideos($data = ''): void
     }
 
     // Loop through all video ids
-    foreach ($videos as $daVideo) {
+    foreach ($videos as $video_id) {
         // get details of single video
-        $vdetails = CBvideo::getInstance()->get_video($daVideo);
+        $vdetails = CBvideo::getInstance()->get_video($video_id);
 
-        if (!empty($vdetails['file_server_path'])) {
-            if (empty($vdetails['file_directory'])) {
-                $vdetails['file_directory'] = str_replace('-', '/', $vdetails['datecreated']);
-            }
-            setVideoStatus($daVideo, 'Processing');
-
-            $encoded['file_directory'] = $vdetails['file_directory'];
-            $encoded['file_name'] = $vdetails['file_name'];
-            $encoded['re-encode'] = true;
-
-            $api_path = str_replace('/files', '', $vdetails['file_server_path']);
-            $api_path .= '/actions/re_encode.php';
-
-            $request = curl_init($api_path);
-            curl_setopt($request, CURLOPT_POST, true);
-            curl_setopt($request, CURLOPT_POSTFIELDS, $encoded);
-            curl_setopt($request, CURLOPT_SSL_VERIFYPEER, false);
-            curl_setopt($request, CURLOPT_RETURNTRANSFER, true);
-            $results_curl = curl_exec($request);
-            $results_curl_arr = json_decode($results_curl, true);
-            curl_close($request);
-
-            if (isset($results_curl_arr['success']) && $results_curl_arr['success'] == 'yes') {
-                e(lang('Your request for re-encoding ' . $vdetails['title'] . ' has been queued.'), 'm');
-            }
-
-            if (isset($results_curl_arr['error']) && $results_curl_arr['error'] == 'yes') {
-                e(lang($results_curl_arr['msg']));
-            }
-        } else {
-            if (!isReconvertAble($vdetails)) {
-                e('Video with id ' . $vdetails['videoid'] . ' is not re-convertable');
-                continue;
-            }
-            if (checkReConvStatus($vdetails['videoid']) == 'started') {
-                e('Video with id : ' . $vdetails['videoid'] . ' is already processing');
-                continue;
-            }
-
-            setVideoStatus($daVideo, 'Waiting');
-
-            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '279')) {
-                $fields = ['convert_percent'];
-                $values= [0];
-                update_video_by_filename($vdetails['file_name'], $fields, $values);
-            }
-
-            switch ($vdetails['file_type']) {
-                default:
-                case 'mp4':
-                    $max_quality_file = get_high_res_file($vdetails);
-                    $conversion_filepath = DirPath::get('temp') . $vdetails['file_name'] . '.mp4';
-                    copy($max_quality_file, $conversion_filepath);
-                    Upload::getInstance()->add_conversion_queue($vdetails['file_name'] . '.mp4');
-                    break;
-
-                case 'hls':
-                    $temp_dir = DirPath::get('temp') . $vdetails['file_name'] . DIRECTORY_SEPARATOR;
-                    mkdir($temp_dir);
-                    $original_files_path = DirPath::get('videos') . $vdetails['file_directory'] . DIRECTORY_SEPARATOR . $vdetails['file_name'] . DIRECTORY_SEPARATOR . '*';
-                    foreach (glob($original_files_path) as $file) {
-                        $files_part = explode('/', $file);
-                        $video_file = $files_part[count($files_part) - 1];
-                        if ($video_file == 'index.m3u8') {
-                            $video_file = $vdetails['file_name'] . '.m3u8';
-                        }
-                        copy($file, $temp_dir . $video_file);
-                    }
-                    Upload::getInstance()->add_conversion_queue($vdetails['file_name'] . '.m3u8', $vdetails['file_name'] . DIRECTORY_SEPARATOR, $vdetails['file_name']);
-                    break;
-            }
-
-            remove_video_files($vdetails);
-            if( empty(errorhandler::getInstance()->get_error()) ){
-                errorhandler::getInstance()->flush();
-            }
-
-            e(lang('reconversion_started_for_x', display_clean($vdetails['title'])), 'm');
-
-            FFmpeg::launchReconvert($vdetails['file_name']);
-
-            setVideoStatus($daVideo, 'started', true);
+        $link = '<a href="'.DirPath::getUrl('admin_area').'edit_video.php?video='.$video_id.'">' . display_clean($vdetails['title']) . '</a>';
+        if ($vdetails['status'] == 'Waiting') {
+            e(lang('video_is_already_waiting', $link), 'w', false);
+            continue;
+        }
+        if (!empty(VideoConversionQueue::getOne(['videoid' => $video_id, 'not_complete' => 1]))) {
+            e(lang('video_is_already_processing', $link), 'w', false);
+            continue;
+        }
+        if (!isReconvertAble($vdetails)) {
+            e(lang('video_is_not_convertable', $link), 'w', false);
+            continue;
         }
 
+        setVideoStatus($video_id, 'Waiting');
+
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '279')) {
+            $fields = ['convert_percent'];
+            $values = [0];
+            update_video_by_filename($vdetails['file_name'], $fields, $values);
+        }
+
+        //Move files to get ready for conversion
+        switch ($vdetails['file_type']) {
+            default:
+            case 'mp4':
+                $max_quality_file = get_high_res_file($vdetails);
+                $temp_path = DirPath::get('temp') . $vdetails['file_name'] . '.mp4';
+                $file_used = $max_quality_file;
+                copy($max_quality_file, $temp_path);
+                break;
+
+            case 'hls':
+                $temp_dir = DirPath::get('temp') . $vdetails['file_name'] . DIRECTORY_SEPARATOR;
+                mkdir($temp_dir);
+                if ($vdetails['status'] == 'Successful') {
+                    $original_files_path = DirPath::get('videos') . $vdetails['file_directory'] . DIRECTORY_SEPARATOR . $vdetails['file_name'] . DIRECTORY_SEPARATOR . '*';
+                } else {
+                    $original_files_path = DirPath::get('conversion_queue') . $vdetails['file_name'] . DIRECTORY_SEPARATOR . '*';
+                }
+                $max_res = 0;
+                foreach (glob($original_files_path) as $file) {
+                    $matches = [];
+                    $files_part = explode(DIRECTORY_SEPARATOR, $file);
+                    $video_file = $files_part[count($files_part) - 1];
+                    if ($video_file == 'index.m3u8') {
+                        $video_file = $vdetails['file_name'] . '.m3u8';
+                    }
+                    preg_match('/video_(\d+)p.m3u8/', $video_file, $matches);
+                    if (!empty($matches) && $matches[1] > $max_res) {
+                        $max_res = $matches[1];
+                        $file_used = $video_file;
+                    }
+                    copy($file, $temp_dir . $video_file);
+                }
+                break;
+        }
+        VideoConversionQueue::insert($vdetails['videoid']);
+        $logFile = DirPath::get('logs') . $vdetails['file_directory'] . DIRECTORY_SEPARATOR . $vdetails['file_name'] . '.log';
+        $log = new SLog($logFile);
+        $log->newSection('Reconvert launched from ' . $file_used );
+
+        if (empty(errorhandler::getInstance()->get_error())) {
+            errorhandler::getInstance()->flush();
+        }
+        e(lang('reconversion_started_for_x', $link), 'm', false);
     }
 }
 
@@ -1656,26 +1350,14 @@ function reConvertVideos($data = ''): void
  */
 function generatingMoreThumbs($data, bool $regenerate = false): void
 {
-    $vid_file = get_high_res_file($data);
-    require_once DirPath::get('classes') . 'sLog.php';
-    $log = new SLog();
-    $ffmpeg = new FFMpeg($log);
-    $ffmpeg->input_details['duration'] = $data['duration'];
-    $ffmpeg->input_file = $vid_file;
-    $ffmpeg->file_directory = $data['file_directory'] . DIRECTORY_SEPARATOR;
-    $ffmpeg->file_name = $data['file_name'];
-    if ($regenerate) {
-        $ffmpeg->generateAllThumbs();
-    } else {
-        $ffmpeg->generateAllMissingThumbs();
-    }
+    $video_thumb = new VideoThumbs($data['videoid']);
+    $video_thumb->prepareFFmpeg();
+    $video_thumb->generateAutomaticThumbs($regenerate);
 
     if( !error() && !warning() ) {
         errorhandler::getInstance()->flush();
         e(lang('video_thumbs_regenerated'), 'm');
     }
-
-    Clipbucket_db::getInstance()->update(tbl('video'), ['thumbs_version'], [Update::getInstance()->getCurrentCoreVersion()], ' file_name = \'' . $data['file_name'] . '\'');
 }
 
 /**
@@ -1762,7 +1444,7 @@ function getHlsFilesInfo($resolution, $data): array
  * @param $log_file
  * @return void
  */
-function reset_video_log($log_file)
+function reset_video_log($log_file): void
 {
     $file_to_delete = '';
     $base = basename($log_file, '.log');
@@ -1783,9 +1465,9 @@ function reset_video_log($log_file)
  * @param $path
  * @return void
  */
-function remove_empty_directory_log($path)
+function remove_empty_directory_log($path): void
 {
-    remove_empty_directory($path, DirPath::get('logs'));
+    remove_empty_parent_directory($path, DirPath::get('logs'));
 }
 
 /**
@@ -1794,41 +1476,58 @@ function remove_empty_directory_log($path)
  * @param string $stop_path path where function has to stop
  * @return void
  */
-function remove_empty_directory($path, string $stop_path)
+function remove_empty_parent_directory($path, string $stop_path): void
 {
     if ($path == $stop_path) {
         return;
     }
-    $current_dir_content = array_diff((scandir($path)??[]), ['..', '.']);
+    $files = scandir($path);
+    $current_dir_content = array_diff((!empty($files) ? $files : []), ['..', '.']);
     if (count($current_dir_content) <= 0) {
         rmdir($path);
-        remove_empty_directory(dirname($path), $stop_path);
+        remove_empty_parent_directory(dirname($path), $stop_path);
     }
 }
 
 /**
  * @param $file
- * @return void
+ * @return string
+ * @throws \Predis\Connection\ConnectionException
+ * @throws \Predis\Response\ServerException
  * @throws Exception
  */
 function clean_orphan_files($file): string
 {
     $filename = '';
+    $result = null;
+    $redis_type_key = null;
+    $cache_lookup_key = null;
     if (config('cache_enable') == 'yes') {
-        $redis_key = 'clean_orphan_files';
-        $tab_redis = CacheRedis::getInstance()->get($redis_key) ?: [];
+        $redis_key_prefix = 'clean_orphan_files';
+    }
+    $where_video_status = '';
+    if (in_array($file['type'], ['convert_video_hls', 'convert_video_mp4'])) {
+        $where_video_status = " AND status = 'Successful'";
+    } elseif ($file['type'] === 'video_temp') {
+        $where_video_status = " AND status IN ('Successful','Failed')";
     }
     switch ($file['type']) {
+        case 'convert_video_hls':
+        case 'convert_video_mp4':
+        case 'video_temp':
         case 'video_mp4':
         case 'video_hls':
         case 'thumb':
+        case 'video_thumb':
+        case 'old_thumb':
         case 'subtitle':
         case 'log':
-            $query = 'SELECT file_name FROM ' . tbl('video') . ' WHERE file_name = \'' . mysql_clean($file['video']) . '\'';
+            $query = 'SELECT file_name FROM ' . tbl('video') . ' WHERE file_name = \'' . mysql_clean($file['video']) . '\' ' . $where_video_status;
             $filename = $file['video'];
             if (config('cache_enable') == 'yes') {
                 $redis_type_key = 'video';
-                $result = $tab_redis[$redis_type_key][$filename] ?? null;
+                $cache_lookup_key = $redis_key_prefix . ':' . $redis_type_key . ':' . md5($filename . $where_video_status);
+                $result = CacheRedis::getInstance()->get($cache_lookup_key);
             }
             if (empty($result)) {
                 $result = Clipbucket_db::getInstance()->_select($query);
@@ -1836,11 +1535,29 @@ function clean_orphan_files($file): string
             break;
 
         case 'photo':
+        case 'photo_thumb':
             $query = 'SELECT filename FROM ' . tbl('photos') . ' WHERE filename = \'' . mysql_clean($file['photo']) . '\'';
             $filename = $file['photo'];
             if (config('cache_enable') == 'yes') {
                 $redis_type_key = 'photo';
-                $result = $tab_redis[$redis_type_key][$filename] ?? null;
+                $cache_lookup_key = $redis_key_prefix . ':' . $redis_type_key . ':' . md5($filename);
+                $result = CacheRedis::getInstance()->get($cache_lookup_key);
+            }
+            if (empty($result)) {
+                $result = Clipbucket_db::getInstance()->_select($query);
+            }
+            break;
+
+        case 'collection_thumb':
+            if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '227')) {
+                return '';
+            }
+            $query = 'SELECT collection_id FROM ' . tbl('collections') . ' WHERE collection_id = ' . (int)$file['collection'];
+            $filename = $file['collection'];
+            if (config('cache_enable') == 'yes') {
+                $redis_type_key = 'collection';
+                $cache_lookup_key = $redis_key_prefix . ':' . $redis_type_key . ':' . md5($filename);
+                $result = CacheRedis::getInstance()->get($cache_lookup_key);
             }
             if (empty($result)) {
                 $result = Clipbucket_db::getInstance()->_select($query);
@@ -1848,24 +1565,27 @@ function clean_orphan_files($file): string
             break;
 
         case 'userfeeds':
-            $query = 'SELECT userid FROM ' . tbl('users') . ' WHERE userid = \'' . mysql_clean($file['user']) . '\'';
+            $query = 'SELECT userid FROM ' . tbl('users') . ' WHERE userid = ' . (int)$file['user'];
             $filename = $file['user'];
             if (config('cache_enable') == 'yes') {
                 $redis_type_key = 'user';
-                $result = $tab_redis[$redis_type_key][$filename] ?? null;
+                $cache_lookup_key = $redis_key_prefix . ':' . $redis_type_key . ':' . md5($filename);
+                $result = CacheRedis::getInstance()->get($cache_lookup_key);
             }
             if (empty($result)) {
                 $result = Clipbucket_db::getInstance()->_select($query);
             }
             break;
-        case'avatar';
-        case'background';
+
+        case'avatar':
+        case'background':
             $search_name = str_replace('-small', '', $file[$file['type']]);
             $query = 'SELECT userid FROM ' . tbl('users') . ' WHERE ' . $file['type'] . ' = \'' . mysql_clean($search_name) . '\'';
             $filename = str_replace(' ','_',$search_name);
             if (config('cache_enable') == 'yes') {
                 $redis_type_key = $file['type'];
-                $result = $tab_redis[$redis_type_key][$filename] ?? null;
+                $cache_lookup_key = $redis_key_prefix . ':' . $redis_type_key . ':' . md5($filename);
+                $result = CacheRedis::getInstance()->get($cache_lookup_key);
             }
             if (empty($result)) {
                 $result = Clipbucket_db::getInstance()->_select($query);
@@ -1882,7 +1602,8 @@ function clean_orphan_files($file): string
             $filename = $file['thumb'];
             if (config('cache_enable') == 'yes') {
                 $redis_type_key = 'category_thumb';
-                $result = $tab_redis[$redis_type_key][$filename] ?? null;
+                $cache_lookup_key = $redis_key_prefix . ':' . $redis_type_key . ':' . md5($filename);
+                $result = CacheRedis::getInstance()->get($cache_lookup_key);
             }
             if (empty($result)) {
                 $result = Clipbucket_db::getInstance()->_select($query);
@@ -1892,11 +1613,13 @@ function clean_orphan_files($file): string
         case 'video_parts':
             $result = !(time() - filectime(DirPath::get('root') .$file['data']) > 3600);
             break;
+
+        default:
+            return false;
     }
     if (!empty($result)) {
-        if (config('cache_enable') == 'yes' && !(in_array($filename, $tab_redis[$redis_type_key] ?? []))) {
-            $tab_redis[$redis_type_key][] = $filename;
-            CacheRedis::getInstance()->set($redis_key, $tab_redis, 900);
+        if (config('cache_enable') == 'yes' && !empty($cache_lookup_key)) {
+            CacheRedis::getInstance()->set($cache_lookup_key, true, 900);
         }
         return '';
     }
@@ -1909,6 +1632,7 @@ function clean_orphan_files($file): string
             $stop_path = DirPath::get('logs');
             break;
 
+        case 'convert_video_mp4':
         case 'video_mp4':
             unlink($full_path);
             $stop_path = DirPath::get('videos');
@@ -1923,9 +1647,33 @@ function clean_orphan_files($file): string
             $stop_path = DirPath::get('videos');
             break;
 
-        case 'thumb':
+        case 'convert_video_hls':
+            $files_hls = array_diff(scandir($full_path), ['.', '..']);
+            foreach ($files_hls as $file_hls) {
+                unlink($full_path . DIRECTORY_SEPARATOR . $file_hls);
+            }
+            rmdir($full_path);
+            $stop_path = DirPath::get('conversion_queue');
+            break;
+
+        case 'old_thumb':
             unlink($full_path);
             $stop_path = DirPath::get('thumbs');
+            break;
+
+        case 'photo_thumb':
+            unlink($full_path);
+            $stop_path = DirPath::get('thumbs') . 'photo' . DIRECTORY_SEPARATOR;
+            break;
+
+        case 'video_thumb':
+            unlink($full_path);
+            $stop_path = DirPath::get('thumbs') . 'video' . DIRECTORY_SEPARATOR;
+            break;
+
+        case 'collection_thumb':
+            unlink($full_path);
+            $stop_path = DirPath::get('thumbs') . 'collection';
             break;
 
         case 'subtitle':
@@ -1942,10 +1690,12 @@ function clean_orphan_files($file): string
             unlink($full_path);
             $stop_path = DirPath::get('userfeeds');
             break;
+
         case 'avatar':
             unlink($full_path);
             $stop_path = DirPath::get('avatars');
             break;
+
         case 'background':
             unlink($full_path);
             $stop_path = DirPath::get('backgrounds');
@@ -1955,39 +1705,23 @@ function clean_orphan_files($file): string
             unlink($full_path);
             $stop_path = DirPath::get('logos');
             break;
+
         case 'category_thumbs':
             unlink($file['data']);
             $stop_path = DirPath::get('category_thumbs');
             break;
+
         case 'video_parts':
             unlink($full_path);
             $stop_path = DirPath::get('temp');
             break;
+
+        default:
+            return false;
     }
-    remove_empty_directory(dirname($full_path), $stop_path);
+    remove_empty_parent_directory(dirname($full_path), $stop_path);
     return lang('orphan_file_has_been_deleted', $file['data']);
 }
 
-/**
- * @throws Exception
- */
-function age_restriction_check($user_id, $video_id, $obj_type = 'video', $id_field= 'videoid')
-{
-    $sql = ' SELECT 
-    TIMESTAMPDIFF(YEAR, U.dob, now()),
-    CASE
-        WHEN O.age_restriction IS NULL THEN 1
-        WHEN TIMESTAMPDIFF(YEAR, U.dob, now()) < O.age_restriction THEN 0
-            ELSE 1
-        END AS can_access
-    FROM '.tbl('users') . ' AS U , '.tbl($obj_type) .' AS O
-    WHERE O.'.$id_field.' = '.mysql_clean($video_id).' AND U.userid = '.($user_id ? mysql_clean($user_id) :  '0').'
-    ' ;
-    $rs = select($sql);
-    if (!empty($rs)) {
-        return $rs[0]['can_access'];
-    }
-    return 0;
-}
 
 

@@ -1,97 +1,102 @@
-<div class="heading">
-    <h2>{lang('manage_x', lang('pages')|lower)}</h2>
-</div>
-{if $mode =="new"}
+{if $mode =="edit" || $mode == 'new'}
     <form method="post">
-        <fieldset class="fieldset cbform">
-            <legend>Add New Page</legend>
-            <div class="row">
-                <div class="col-md-6">
-                    <label for="page_name">Page Name</label>
-                    <input name="page_name" class="form-control" type="text" id="page_name" value="{display_clean('page_name'|post)}">
-                </div>
-                <div class="col-md-6">
-                    <label for="page_title">Page Title</label>
-                    <input type="text" class="form-control" name="page_title" id="page_title" value="{display_clean('page_title'|post)}"/>
-                </div>
-                <div class="form-group col-md-12">
-                    <label for="page_content">Page Content</label>
-                    <textarea name="page_content" id="page_content" class="form-control" style="width:100%; min-height:250px">{display_clean('page_content'|post)}</textarea>
-                </div>
-                <div class="form-group">
-                    <input type="submit" name="add_page" id="add_page" value="Create new page +" class="btn btn-primary btn-sm"/>
-                </div>
+        <input type="hidden" value="{$selected_lang}" name="selected_lang" id="selected_lang"/>
+        <div class="row">
+            <div class="col-md-6" style="padding-left: 0;">
+                <h2 class="pull-left paddingLeftLarge" >{if $mode == 'new'}{lang('new_page')}{else}{lang('editing_template', '')}<small>&gt; {display_clean(cbpage::getInstance()->getPageTranslation($page['page_id'], null, true, 'title'))}</small>{/if}</h2>
             </div>
-        </fieldset>
-    </form>
-{/if}
-
-{if $mode =="edit" && $page.page_name!=''}
-    <form method="post">
-
-        <legend>Add New Page</legend>
+            <div class="col-md-6" style="text-align: right;">
+                <span style="font-size: 16px;">{lang('translations')} : </span>
+                {foreach from=$languages item=language}
+                    <a href="javascript:void(0);"
+                       data-id="{$language.language_id}"
+                       class="flag_language"
+                       title="{lang('edit_page_translation', $language.language_name)} : {if $language.is_specified == 2}{lang('specified')}{elseif $language.is_specified == 1}{lang('partially_specified')}{lang}{else}{lang('no_specified')}{/if}">
+                        <img style="height: 18px; "
+                             class="{if $language.is_shown}selected{/if}{if !$language.is_specified} grey_filter{/if}"
+                             src="{get_country_flag_url($language.language_flag)}"
+                        ></a>
+                {/foreach}
+            </div>
+        </div>
+        <hr/>
         <div class="row">
             <div class="col-md-6">
                 <div class="form-group">
-                    <label for="page_name">Page Name</label>
+                    <label for="page_name">{lang('page_code')}</label>
                     <input name="page_name" class="form-control" type="text" id="page_name" value="{display_clean($page.page_name)}"></td>
                 </div>
             </div>
+        </div>
+        <div class="row">
             <div class="col-md-6">
                 <div class="form-group">
-                    <label for="page_title">Page Title</label>
-                    <input type="text" class="form-control" name="page_title" id="page_title" value="{display_clean($page.page_title)}"/>
+                    <label for="page_title">{lang('page_title')}</label>
+                    {foreach from=$languages item=language}
+                        <input type="text" style="display: {if $language.is_shown}block{else}none{/if}" name="page_title[{$language.language_id}]" id="page_title{$language.language_id}" class="form-control" value="{display_clean($page.page_titles[$language.language_id])}">
+                    {/foreach}
                 </div>
             </div>
-            <div class="form-group col-md-12">
-                <label for="page_content">Page Content</label>
-                <textarea name="page_content" id="page_content" cols="8" rows="8" class="form-control">{display_clean($page.page_content)}</textarea>
-            </div>
-            <div class="form-group">
-                <input type="submit" name="update_page" id="update_page" value="Update page" class="btn btn-primary"/>
-            </div>
+        </div>
+        <div class="form-group col-md-12">
+            <label for="page_content">{lang('page_content')}</label>
+            {foreach from=$languages item=language}
+                <textarea style="display: {if $language.is_shown}block{else}none{/if}" name="page_content[{$language.language_id}]" id="page_content{$language.language_id}" cols="8" rows="8" class="form-control">{$page.page_contents[$language.language_id]}</textarea>
+            {/foreach}
+        </div>
+        <div class="form-group">
+            <input type="submit" name="{if $mode=='new'}add_page{else}update_page{/if}" value="{if $mode=='new'}{lang('new_page')}{else}{lang('update_page')}{/if}" class="btn btn-primary"/>
         </div>
     </form>
 {/if}
 {if $mode=='manage'}
     <form name="page_form" action="?" method="post">
-        <div class="btn-group">
-            <input class="btn btn-primary btn-xs btn" type="submit" name="activate_selected" value="{lang code='activate'}"/>
-            <input class="btn btn-primary btn-xs btn" type="submit" name="deactivate_selected" value="{lang code='deactivate'}"/>
-            <input class="btn btn-primary btn-xs btn" type="submit" name="update_order" value="Update order"/>
-            <input class="btn btn-primary btn-xs btn" type="submit" name="delete_selected" value="{lang code='delete'}" onclick="return confirm_it('Are you sure you want to delete selected page(s)')"/>
+        <div class="heading clearfix">
+            <h2 class="pull-left">{lang('manage_x', lang('pages')|lower)}
+                <div class="btn-group">
+                    <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown">
+                        Actions <span class="caret caret_margin"></span>
+                    </button>
+                    <ul class="dropdown-menu pull-right inputs" role="menu">
+                        <li><a href="{DirPath::getUrl('admin_area')}manage_pages.php?mode=new" >{lang('new_page')}</a></li>
+                        <li><input  type="submit" name="activate_selected" value="{lang code='activate'}"/></li>
+                        <li><input  type="submit" name="deactivate_selected" value="{lang code='deactivate'}"/></li>
+                        <li><input  type="submit" name="update_order" value="Update order"/></li>
+                        <li><input  type="submit" name="delete_selected" value="{lang code='delete'}" onclick="return confirm_it('Are you sure you want to delete selected page(s)')"/></li>
+                        <li><input  type="submit" name="hide_selected" value="{lang('hide_from_footer')}"/></li>
+                        <li><input  type="submit" name="display_selected" value="{lang('display_in_footer')}"/></li>
+                    </ul>
+                </div>
+            </h2>
         </div>
-        <div class="form-group">
-            <input type="button" value="Create New Page +" class="btn btn-primary btn-sm pull-right" onClick="window.location='?mode=new'"/>
-        </div>
-        <br><br>
-        <table class="table table-bordered">
+        <div id="page_order_message" role="status"></div>
+        <table class="table table-bordered table-striped">
+            <thead>
             <tr>
                 <td width="30"><input type="checkbox" name="checkall" onclick="checkUncheckAll(this);"/></td>
-                <td width="50">Order</td>
                 <td class="head">Details</td>
                 <td width="120" align="center">Options</td>
             </tr>
 
-            {assign var = bgcolor value = ""}
+            </thead>
+            <tbody id="pages_sortable">
             {section name=list loop=$cbpages}
-                <tr class="video_opt_td" bgcolor="{$bgcolor}">
+                <tr class="video_opt_td page-sortable" data-page-id="{$cbpages[list].page_id}" style="cursor: move;">
                     <td width="30" align="center" valign="top" class="video_opt_td">
                         <input name="check_page[]" type="checkbox" id="check_video" value="{$cbpages[list].page_id}"/>
-                    </td>
-                    <td width="50" align="center" valign="top" class="video_opt_td">
-                        <input type="text" style="border: 1px solid rgb(153, 153, 153); padding: 2px; width: 30px;" value="{$cbpages[list].page_order}" name="page_ord_{$cbpages[list].page_id}"/>
                     </td>
                     <td valign="top" class="video_opt_td"
                         onmouseover="$('#vid_opt-{$cbpages[list].page_id}').show()"
                         onmouseout="$('#vid_opt-{$cbpages[list].page_id}').hide()" style="padding-left:10px">
-                        </a>
                         <div class="row">
-                            <div class="col-md-10">
+                            <div class="col-md-10" style="padding-left: 0;">
                                 <div class="row">
-                                    <div class="col-md-3">
+                                    <div class="col-md-1" style="padding-left: 0;">
+                                        <span class="glyphicon glyphicon-move" style="color: #999;top: 3px;" title="{lang('help_drag_and_drop')}"></span>
+                                    </div>
+                                    <div class="col-md-2">
                                         <a href="{cbpage::getInstance()->page_link($cbpages[list])}" target="_blank" style="text-indent:10px">
-                                            {display_clean($cbpages[list].page_name)}</a>
+                                            {display_clean(cbpage::getInstance()->getPageTranslation($cbpages[list]['page_id'], null, true, 'title'))}</a>
                                     </div>
                                     <div class="col-md-9">
                                         <div class="labels">
@@ -100,6 +105,13 @@
                                             {if $u.usr.featured=='yes'}<span class="label label-primary">{lang code='featured'}</span>{/if}
                                             <span class="label {if $cbpages[list].delete_able=='yes'}label-success{else}label-warning{/if}">{if $cbpages[list].delete_able =='no'}Undeletable{else}Deletable{/if}</span>
                                             <span class="label {if $cbpages[list].display=='yes'}label-success{else}label-warning{/if}">{if $cbpages[list].display =='yes'}Visible{else}Hidden{/if}</span>
+                                            {foreach from=cbpage::getPageTranslationFlags($cbpages[list]) item=language}
+                                                {if $language.is_specified != 0}
+                                                    <span class="flag_language"
+                                                          title="{lang('edit_page_translation', $language.language_name)} : {if $language.is_specified == 2}{lang('specified')}{elseif $language.is_specified == 1}{lang('partially_specified')}{lang}{/if}">
+                                                    <img style="height: 18px; " src="{get_country_flag_url($language.language_flag)}"></span>
+                                                {/if}
+                                            {/foreach}
                                         </div>
                                     </div>
                                 </div>
@@ -112,7 +124,7 @@
                             <button class="btn btn-primary btn-xs dropdown-toggle" type="button" id="dropdownMenu1" data-toggle="dropdown">
                                 Actions <i class="caret"></i>
                             </button>
-                            <ul class="dropdown-menu" role="menu" aria-labelledby="dropdownMenu1">
+                            <ul class="dropdown-menu pull-right" role="menu" aria-labelledby="dropdownMenu1">
                                 <li role="presentation"><a role="menuitem" tabindex="-1" href="{cbpage::getInstance()->page_link($cbpages[list])}">{lang code='watch'}</a></li>
                                 <li role="presentation"><a role="menuitem" tabindex="-1" href="?mode=edit&pid={$cbpages[list].page_id}">{lang code='edit'}</a></li>
                                 {if $cbpages[list].active == yes}
@@ -121,39 +133,28 @@
                                     <li role="presentation"><a role="menuitem" tabindex="-1" href="?activate={$cbpages[list].page_id}">{lang code='activate'}</a></li>
                                 {/if}
                                 {if $cbpages[list].delete_able =='yes'}
-                                    <li role="presentation"><a class="disabled" role="menuitem" tabindex="-1" href="#">{lang code='delete'}</a></li>
+                                    <li role="presentation"><a role="menuitem" tabindex="-1" href="?delete={$cbpages[list].page_id}">{lang code='delete'}</a></li>
                                 {/if}
                                 {if $cbpages[list].display!='yes'}
-                                    <li role="presentation"><a role="menuitem" tabindex="-1" href="?display={$cbpages[list].page_id}">Display in footer</a></li>
+                                    <li role="presentation"><a role="menuitem" tabindex="-1" href="?display={$cbpages[list].page_id}">{lang('display_in_footer')}</a></li>
                                 {else}
-                                    <li role="presentation"><a role="menuitem" tabindex="-1" href="?hide={$cbpages[list].page_id}">Hide from footer</a></li>
+                                    <li role="presentation"><a role="menuitem" tabindex="-1" href="?hide={$cbpages[list].page_id}">{lang('hide_from_footer')}</a></li>
                                 {/if}
                             </ul>
                         </div>
                     </td>
                 </tr>
-                {if $bgcolor == ""}
-                    {assign var = bgcolor value = "#EEEEEE"}
-                {else}
-                    {assign var = bgcolor value = ""}
-                {/if}
-
             {/section}
+            </tbody>
         </table>
-
-        <div class="btn-group">
-            <input class="btn btn-primary btn-xs btn" type="submit" name="activate_selected" value="{lang code='activate'}"/>
-            <input class="btn btn-primary btn-xs btn" type="submit" name="deactivate_selected" value="{lang code='deactivate'}"/>
-            <input class="btn btn-primary btn-xs btn" type="submit" name="update_order" value="Update order"/>
-            <input class="btn btn-primary btn-xs btn" type="submit" name="delete_selected" value="{lang code='delete'}" onclick="return confirm_it('Are you sure you want to delete selected page(s)')"/>
-        </div>
 
     </form>
 {/if}
 <script>
     let errors = {
-        "empty_page_name": "{lang ('page_name_empty')}",
-        "empty_page_title": "{lang ('page_title_empty')}",
-        "page_name_cant_have_space": "{lang('page_name_cant_have_space')}",
+        "page_order": '{lang_js('error_occured')}',
+        "empty_page_name": '{lang_js('page_name_empty')}',
+        "empty_page_title": '{lang_js('page_title_empty')}',
+        "page_name_cant_have_space": '{lang_js('page_name_cant_have_space')}',
     };
 </script>

@@ -241,13 +241,21 @@ a:hover{
     background-color: var(--color-main-01);
     color: var(--color-main-02);
 }
-#header .main-links>ul>li>a:focus,
-#header .main-links>ul>li>a:hover {
+#header .main-links > ul > li > a:focus,
+#header .main-links > ul > li > a:hover,
+#header .main-links > ul > li:hover > a,
+#header .main-links > ul > li:has(:focus) > a {
     color: var(--color-main-01);
 }
-#header .main-links>ul>li>a:hover:after,
-#header .main-links>ul>li>a:focus:after,
-#header .main-links>ul>li.active a:after{
+
+#header .main-links > ul > li.active > a::after {
+    color: var(--color-main-01);
+}
+#header .main-links > ul > li > a:hover::after,
+#header .main-links > ul > li > a:focus::after,
+#header .main-links > ul > li:hover > a::after,
+#header .main-links > ul > li:focus-within > a::after,
+#header .main-links > ul > li.active > a::after {
     background-color: var(--color-main-01);
     color: var(--color-main-02);
 }
@@ -369,7 +377,7 @@ a:hover{
 .signup-block h2{
     color: var(--color-02);
 }
-.signup-block .form-control{
+.signup-block .form-control, .input-group > .input-group-addon{
     background-color: var(--color-03);
     color: var(--color-02);
 }
@@ -421,8 +429,8 @@ a:hover{
 
 /* Video */
 .rating .like-dislike.rated a,
-.rating .like-dislike a:hover,
-.video-details header.details .user-video-info .user-title a:hover{
+.rating .like-dislike a:not(.disabled):hover,
+.video-details header.details .user-video-info .user-title a:not(.disabled):hover{
     color: var(--color-main-01);
 }
 .video-details{
@@ -613,16 +621,16 @@ a:hover{
 #updateVideoInfo .formSection h4{
     background-color: var(--color-05);
 }
-/* Video manager */
 #updateCollection .formSection h4{
     background-color: var(--color-05);
     margin: 0;
     padding: 10px;
-
 }
-
 #updateCollection .formSection {
     margin-bottom: 10px;
+}
+#new_thumbs{
+    color: var(--color-02);
 }
 
 /* Mobile */
@@ -716,4 +724,34 @@ a:hover{
     10%  { transform: rotate(0deg); }
 
     100% {transform: rotate(0deg);}
+}
+
+.form-group > .input-group > .input-group-addon {
+    font-size: 15px;
+    line-height: 20px;
+    padding: 13px 20px;
+    margin: 0;
+    height: 51px;
+    top: auto;
+    border: 1px solid var(--color-03);
+    border-left: 0;
+    border-radius: 0 4px 4px 0;
+    color: #999;
+    cursor: pointer;
+}
+.modal-body.tmdb .input-group{
+    width:60%;
+    margin-bottom:5px;
+}
+
+.modal-body.tmdb .input-group-addon{
+    cursor: pointer;
+    background-color: var(--color-main-01);
+    border-color: var(--color-main-01);
+    color: var(--color-main-02);
+}
+
+/* Tags */
+ul.tagit input[type="text"]{
+    color: var(--color-02) !important;
 }

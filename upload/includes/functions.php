@@ -6,7 +6,6 @@ include_once 'upload_forms.php';
 /**
  * This function is for Securing Password, you may change its combination for security reason but
  * make sure do not change once you made your script run
- * TODO : Multiple md5/sha1 is useless + this is totally unsecure, must be replaced by sha512 + salt
  *
  * @param $string
  *
@@ -32,6 +31,7 @@ function pass_code($string, $userid): string
  * @param : { string } { $id } { string to be cleaned }
  *
  * @return string
+ * @throws Exception
  */
 function mysql_clean($var): string
 {
@@ -44,6 +44,20 @@ function display_clean($var, $clean_quote = true): string
         return htmlentities($var, ENT_QUOTES);
     }
     return htmlentities($var);
+}
+
+function clean_int_list(string|array $list): string
+{
+    if (is_string($list)) {
+        $list = explode(',', $list);
+    }
+
+    $ids = array_filter(
+        array_map('trim', $list),
+        fn($id) => filter_var($id, FILTER_VALIDATE_INT) !== false
+    );
+
+    return implode(', ', $ids);
 }
 
 function getBytesFromFileSize($size)
@@ -63,9 +77,12 @@ function getBytesFromFileSize($size)
         'YB' => pow(1024, 8)
     ];
 
-    $size = trim($size);
-    $unit = preg_replace('/[0-9.]/', '', $size);
-    $size = preg_replace('/[^0-9]/', '', $size);
+    $size = trim( $size);
+
+    //manage exponential form
+    preg_match('/^((?:[0-9.])+(?:E[+-]\d+)?)([a-zA-Z]{1,2})$/', $size, $matches);
+    $size = $matches[1];
+    $unit = $matches[2];
     if( !isset($units[$unit]) ) {
         $msg = 'getBytesFromFileSize - Unknown unit : ' . $unit;
         error_log($msg);
@@ -83,9 +100,11 @@ function getBytesFromFileSize($size)
  */
 function RandomString($length): string
 {
-    $string = md5(microtime());
-    $highest_startpoint = 32 - $length;
-    return substr($string, rand(0, $highest_startpoint), $length);
+    $length = (int)$length;
+    if ($length < 1) {
+        return '';
+    }
+    return substr(bin2hex(random_bytes((int)ceil($length / 2))), 0, $length);
 }
 
 /**
@@ -144,6 +163,12 @@ function getExt($file): string
 {
     $parts = explode('.', $file);
     return strtolower(end($parts));
+}
+
+function getExtMimeType($file_path): string
+{
+    $image_sizes = getimagesize($file_path);
+    return Photo::getMimeType($image_sizes['mime']);
 }
 
 /**
@@ -226,13 +251,13 @@ function get_directory_size(string $path, array $excluded = []): array
             if ($file != '.' && $file != '..' && !is_link($nextpath)) {
                 if (is_dir($nextpath)) {
                     $dircount++;
-                    $result = get_directory_size($nextpath);
+                    $result = get_directory_size($nextpath . DIRECTORY_SEPARATOR);
                     $totalsize += $result['size'];
                     $totalcount += $result['count'];
                     $dircount += $result['dircount'];
                 } elseif (is_file($nextpath)
                     && !array_filter($excluded, function ($value) use ($nextpath) {
-                        return strpos($nextpath, $value) !== false;
+                        return str_contains($nextpath, $value);
                     })
                 ) {
                     $totalsize += filesize($nextpath);
@@ -294,19 +319,6 @@ function getAd($params): string
         $data .= '</div>';
     }
     return $data;
-}
-
-/**
- * FUNCTION USED TO GET THUMBNAIL, MADE FOR SMARTY
- *
- * @param : { array } { $params } { array of parameters }
- *
- * @return mixed
- * @throws Exception
- */
-function getSmartyThumb($params)
-{
-    return get_thumb($params['vdetails'], $params['multi'], $params['size']);
 }
 
 /**
@@ -374,6 +386,7 @@ function getCategoryList($params = [])
         case 'videos':
         case 'v':
             $type = 'video';
+            $type_option = 'enable_all_categ_for_video';
             break;
 
         case 'users':
@@ -381,27 +394,31 @@ function getCategoryList($params = [])
         case 'u':
         case 'channels':
             $type = 'user';
+            $type_option = 'enable_all_categ_for_channel';
             break;
         case 'collection':
         case 'collections':
         case 'cl':
             $type = 'collection';
+            $type_option = 'enable_all_categ_for_collection';
             break;
         case 'photo':
             $type = 'photo';
+            $type_option = 'enable_all_categ_for_photo';
             break;
     }
     $cats = [];
+    if (!empty($params['with_all']) && config($type_option) == 'yes') {
+        $cats[] = ['category_id' => 'all', 'category_name' => lang('cat_all')];
+    }
     if( Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '331') ){
         $params['category_type'] = Category::getInstance()->getIdsCategoriesType($type);
         $params['parent_only'] = true;
-        $cats = Category::getInstance()->getAll($params);
-        foreach ($cats as &$cat) {
+        $cats_type = Category::getInstance()->getAll($params);
+        foreach ($cats_type as &$cat) {
             $cat['children'] = Category::getInstance()->getChildren($cat['category_id']);
         }
-    }
-    if (!empty($params['with_all'])) {
-        $cats[] = ['category_id' => 'all', 'category_name' => lang('cat_all')];
+        $cats = array_merge($cats, $cats_type);
     }
     if (!empty($params['echo'])) {
         echo CBvideo::getInstance()->displayDropdownCategory($cats, $params);
@@ -483,6 +500,7 @@ function pr($text, $pretty = false): void
  * if there is no user_id it will return false
  * @throws Exception
  * @uses : { class : userquery } { var : userid }
+ * @deprecated 
  */
 function user_id()
 {
@@ -1010,13 +1028,19 @@ function load_plugin()
  *
  * @return string
  */
-function create_query_limit($page, $result): string
+function create_query_limit($page, $result, $total_results = null): string
 {
-    if (empty($page) || $page == 0 || !is_numeric($page)) {
+    if (empty($page) || $page <= 0 || !is_numeric($page)) {
         $page = 1;
     }
     $from = $page - 1;
     $from = $from * $result;
+    if ($from >= $total_results && $total_results !== null) {
+        $from = $total_results - $result;
+        if ($from < 0) {
+            $from = 0;
+        }
+    }
     return mysql_clean($from) . ',' . mysql_clean($result);
 }
 
@@ -1049,21 +1073,6 @@ function get($val)
     return get_form_val($val);
 }
 
-/**
- * Function used to get value from $_POST
- *
- * @param : { string } { $val } { value to fetch from $_POST }
- * @param bool $filter
- *
- * @return string
- */
-function post_form_val($val, $filter = false): string
-{
-    if ($filter) {
-        return display_clean($_POST[$val]);
-    }
-    return $_POST[$val];
-}
 
 /**
  * Function used to return LANG variable
@@ -1124,6 +1133,11 @@ function lang($var, $params = [])
     } catch (ValueError) {
         return $lang;
     }
+}
+
+function lang_js($var, $params = [])
+{
+   return addslashes(lang($var, $params));
 }
 
 /**
@@ -1484,13 +1498,12 @@ function increment_views($id, $type = null): bool
                 }
 
                 if ($userid) {
-                    $log_array = [
+                    insert_log('watch_a_video', [
                         'success'       => 'NULL',
                         'action_obj_id' => $video['videoid'],
                         'userid'        => $userid,
                         'details'       => $video['title']
-                    ];
-                    insert_log('Watch a video', $log_array);
+                    ]);
                 }
                 $return = true;
             } else {
@@ -1639,7 +1652,7 @@ function cbdate($format = null, $timestamp = null): string
 function cbdatetime($format = null, $timestamp = null): string
 {
     if (!$format) {
-        $format = config('date_format') . ' h:m:s';
+        $format = config('date_format') . ' H:i:s';
     }
 
     return cbdate($format, $timestamp);
@@ -1716,7 +1729,7 @@ function validate_cb_form($input, $array): void
                 if (!isUTF8($val)) {
                     $val = utf8_decode($val);
                 }
-                $length = strlen($val);
+                $length = mb_strlen($val);
             }
             $min_len = $field['min_length'] ?? 0;
             $max_len = $field['max_length'];
@@ -1764,6 +1777,17 @@ function validate_cb_form($input, $array): void
                         e(lang('please_enter_val_bw_min_max', [$title, $min_len, $field['max_length']]));
                     }
                 }
+                if ($field['type'] == 'number' && $val !== null && $val !== '') {
+                    if ((isset($field['min']) && isset($field['max']))
+                        && ($val < $field['min'] || $val > $field['max'] || !is_numeric($val))) {
+                        e(lang('please_enter_val_bw_min_max', [$title, $field['min'], $field['max']]));
+                    } elseif (isset($field['min']) && ($val < $field['min'] || !is_numeric($val))) {
+                        e(lang('please_enter_val_bigger_than_min', [$title, $field['min']]));
+                    } elseif (isset($field['max']) && ($val > $field['max'] || !is_numeric($val))) {
+                        e(lang('please_enter_val_smaller_than_max', [$title, $field['max']]));
+                    }
+                }
+
                 if (function_exists($field['db_value_check_func'])) {
                     $db_val_result = $field['db_value_check_func']($val);
                     if ($db_val_result != $field['db_value_exists']) {
@@ -1914,10 +1938,19 @@ function get_country($code)
     $result = Clipbucket_db::getInstance()->select(tbl('countries'), 'name_en,iso2', " iso2='$code' OR iso3='$code'");
     if (count($result) > 0) {
         $result = $result[0];
-        $flag = '<img src="' . DirPath::getUrl('root') . 'images/icons/country/' . strtolower($result['iso2']) . '.png" alt="" border="0">&nbsp;';
+        $flag = get_country_flag($result['iso2']);
         return $flag . $result['name_en'];
     }
     return false;
+}
+
+function get_country_flag($code){
+    return '<img src="' . get_country_flag_url($code) .'" alt="" border="0">&nbsp;';
+}
+
+function get_country_flag_url($code)
+{
+    return DirPath::getUrl('images') . 'icons/country/' . strtolower($code) . '.webp';
 }
 
 /**
@@ -2016,21 +2049,27 @@ function sort_link($data, $mode, $type): string
     }
 
     //default value
-    $time = $_GET['time'] ?? 'all_time';
-    $page = $_GET['page'] ?? '1';
-    if (isset($_GET['sort'])) {
-        $sort = $_GET['sort'];
-    } else {
-        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '299')) {
-            $sort = SortType::getDefaultByType($type)['id'];
-        } else {
-            $sort = 0;
-        }
+    $time = $_GET['time'] ?? null;
+    $page = (int)$_GET['page'] ?? '1';
+    $sort = 0;
+    if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '299')) {
+        $sort = SortType::getDefaultByType($type)['id'];
     }
     if (config($config_enable_category) != 'yes') {
         $cat ='';
     } else {
         $cat = $_GET['cat'] ?? 'all';
+    }
+    if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '299')) {
+        $allowed_sort = SortType::getSortTypes($type);
+        if (in_array($_GET['sort'], array_keys($allowed_sort))) {
+            $sort = $_GET['sort'];
+        }
+    } elseif(isset($_GET['sort'])) {
+        $sort = htmlspecialchars($_GET['sort']);
+    }
+    if (!is_numeric($cat) && $cat != 'all') {
+        $cat = 'all';
     }
 
     //applying filters
@@ -2051,29 +2090,35 @@ function sort_link($data, $mode, $type): string
             break;
     }
 
+    if (!in_array($time, array_keys(time_links())) || empty($time)){
+        $time = 'all_time';
+    }
+
+
+    $page = (int)$page;
     //prepare url
     if (SEO == 'yes') {
-        $sort = '/' . $sort;
-        $time = '/' . $time;
-        $page = '/' . (empty($page)?1:$page);
+        $sort_url = '/' . $sort;
+        $time_url = '/' . $time;
+        $page_url = '/' . (empty($page)?1:$page);
         if ($cat) {
-            $cat = '/' . $cat;
+            $cat_url = '/' . $cat;
         }
     } else {
-        $time = '&time=' . $time;
+        $time_url = '&time=' . $time;
         if ($page) {
-            $page = '&page=' . $page;
+            $page_url = '&page=' . $page;
         }
         if ($cat) {
-            $cat = '?cat=' . $cat;
-            $sort = '&sort=' . $sort;
+            $cat_url = '?cat=' . $cat;
+            $sort_url = '&sort=' . $sort;
         } else {
-            $sort = '?sort=' . $sort;
+            $sort_url = '?sort=' . $sort;
         }
     }
 
     //return url
-    return Dirpath::getUrl('root') . $type . ((SEO != 'yes') ? '.php' : '') . $cat . $sort . $time . $page;
+    return Dirpath::getUrl('root') . $type . ((SEO != 'yes') ? '.php' : '') . ($cat_url??'') . $sort_url . $time_url .( $page_url ??'');
 }
 
 /**
@@ -2540,35 +2585,36 @@ function datecreated($in): string
  */
 function updateObjectStats($type, $object, $id, $op = '+'): void
 {
+    $id = (int)$id;
     switch ($type) {
-        case "favorite":
-        case "favourite":
-        case "favorites":
-        case "favourties":
-        case "fav":
+        case 'favorite':
+        case 'favourite':
+        case 'favorites':
+        case 'favourites':
+        case 'fav':
             switch ($object) {
-                case "video":
-                case "videos":
-                case "v":
-                    Clipbucket_db::getInstance()->update(tbl('video'), ['favourite_count'], ["|f|favourite_count" . $op . "1"], " videoid = '" . $id . "'");
+                case 'video':
+                case 'videos':
+                case 'v':
+                    Clipbucket_db::getInstance()->update(tbl('video'), ['favourite_count'], ['|f|favourite_count' . $op . '1'], ' videoid = ' . $id);
                     break;
 
-                case "photo":
-                case "photos":
-                case "p":
-                    Clipbucket_db::getInstance()->update(tbl('photos'), ['total_favorites'], ["|f|total_favorites" . $op . "1"], " photo_id = '" . $id . "'");
+                case 'photo':
+                case 'photos':
+                case 'p':
+                    Clipbucket_db::getInstance()->update(tbl('photos'), ['total_favorites'], ['|f|total_favorites' . $op . '1'], ' photo_id = ' . $id);
                     break;
             }
             break;
 
-        case "playlist":
-        case "playList":
-        case "plist":
+        case 'playlist':
+        case 'playList':
+        case 'plist':
             switch ($object) {
-                case "video":
-                case "videos":
-                case "v":
-                    Clipbucket_db::getInstance()->update(tbl('video'), ['playlist_count'], ["|f|playlist_count" . $op . "1"], " videoid = '" . $id . "'");
+                case 'video':
+                case 'videos':
+                case 'v':
+                    Clipbucket_db::getInstance()->update(tbl('video'), ['playlist_count'], ['|f|playlist_count' . $op . '1'], ' videoid = ' . $id);
                     break;
             }
             break;
@@ -2892,13 +2938,6 @@ function get_browser_details($in = null, $assign = false)
     }
 }
 
-/**
- * @throws Exception
- */
-function update_user_voted($array, $userid = null): void
-{
-    userquery::getInstance()->update_user_voted($array, $userid);
-}
 
 /**
  * Deletes a video from a video collection
@@ -3153,36 +3192,29 @@ function fetch_action_logs($params)
         $cond['action_userlevel'] = $level;
     }
 
+    $limit='';
     if ($params['limit']) {
-        $limit = $params['limit'];
-    } else {
-        $limit = 20;
-    }
-
-    if (isset($_GET['page'])) {
-        $page = $_GET['page'];
-        $start = $limit * $page - $limit;
-    } else {
-        $start = 0;
+        $limit = ' LIMIT ' . $params['limit'];
     }
 
     $count = 0;
     $final_query = '';
-    foreach ($cond as $field => $value) {
-        if ($count > 0) {
-            $final_query .= " AND `$field` = '$value' ";
-        } else {
-            $final_query .= " `$field` = '$value' ";
-        }
-        $count++;
-    }
     if (!empty($cond)) {
-        $final_query .= " ORDER BY `action_id` DESC LIMIT $start,$limit";
-        $logs = Clipbucket_db::getInstance()->select(tbl("action_log"), "*", "$final_query");
+        foreach ($cond as $field => $value) {
+            if ($count > 0) {
+                $final_query .= ' AND ';
+            }
+            $final_query .= ' `' . $field . '` = \'' . mysql_clean($value) . '\'';
+            $count++;
+        }
     } else {
-        $final_query = " `action_id` != '' ORDER BY `action_id` DESC LIMIT $start,$limit";
-        $logs = Clipbucket_db::getInstance()->select(tbl("action_log"), "*", "$final_query");
+        $final_query = " `action_id` != ''";
     }
+    if (!empty($params['count'])) {
+        return Clipbucket_db::getInstance()->count(tbl('action_log'), 'action_id',$final_query);
+    }
+    $final_query .= " ORDER BY `action_id` DESC " . $limit;
+    $logs = Clipbucket_db::getInstance()->select(tbl("action_log"), "*", "$final_query");
     if (is_array($logs)) {
         return $logs;
     }
@@ -3210,41 +3242,19 @@ function has_rated($userid, $itemid, $type = false)
 {
     switch ($type) {
         case 'video':
-            $toselect = 'videoid';
-            $field = 'voter_ids';
-            break;
-
+            return Video::isObjectRated($userid, $itemid);
         case 'photo':
-            $type = 'photos';
-            $toselect = 'photo_id';
-            $field = 'voters';
-            break;
-
+            return Photo::isObjectRated($userid, $itemid);
         case 'user':
-            $type = 'user_profile';
-            $toselect = 'userid';
-            $field = 'voters';
-            break;
-
+            return User::isObjectRated($userid, $itemid);
+        case 'collection':
+            return Collection::isObjectRated($userid, $itemid);
+        case 'comment':
+            return Comments::isObjectRated($userid, $itemid);
         default:
             error_log('has_rated unknown type : ' . $type . PHP_EOL);
-            $type = 'video';
-            $toselect = 'videoid';
-            $field = 'voter_ids';
-            break;
+            return false;
     }
-    $raw_rating = Clipbucket_db::getInstance()->select(tbl($type), $field, "$toselect = $itemid");
-    $ratedby_json = $raw_rating[0][$field];
-    $ratedby_cleaned = json_decode($ratedby_json, true);
-    foreach ($ratedby_cleaned as $rating_data) {
-        if ($rating_data['userid'] == $userid) {
-            if ($rating_data['rating'] == 0) {
-                return 'disliked';
-            }
-            return 'liked';
-        }
-    }
-    return false;
 }
 
 /**
@@ -3293,18 +3303,18 @@ function get_player_logo_path(): string
 /**
  * @throws Exception
  */
-function upload_image($type = 'logo')
+function upload_image($type = 'logo'): bool
 {
     $file_post = 'upload_' . $type;
     if (!in_array($type, ['logo', 'favicon', 'player-logo'])) {
-        e(lang('unknown_type'));
+        e(lang('unknown_type', $type));
         return false;
     }
 
     $filename = $_FILES[$file_post]['name'];
     $file_ext = getExt($filename);
     $filesize = $_FILES[$file_post]['size'];
-    $allowed_file_types = explode(',', strtolower(config('allowed_photo_types')));
+    $allowed_file_types = Photo::getAllowedPhotoExtension();
 
     $max_size = 4000000;
     if ($filesize > $max_size) {
@@ -3322,7 +3332,11 @@ function upload_image($type = 'logo')
 
     $logo_path = DirPath::get('logos') . $type . '.' . $file_ext;
     unlink($logo_path);
-    move_uploaded_file($_FILES[$file_post]['tmp_name'], $logo_path);
+
+    if (!move_uploaded_file($_FILES[$file_post]['tmp_name'], $logo_path)) {
+        e(lang('class_error_occured'));
+        return false;
+    }
 
     myquery::getInstance()->Set_Website_Details($type . '_name', $type . '.' . $file_ext);
     myquery::getInstance()->Set_Website_Details('logo_update_timestamp', time());
@@ -3493,6 +3507,7 @@ function rglob($pattern, $flags = 0)
 }
 
 /**
+ * delete all empty folders recursively from a given path
  * @param $path
  * @return bool
  */
@@ -3513,6 +3528,28 @@ function delete_empty_directories($path): bool
     }
 
     return false;
+}
+/**
+ * @param $path
+ * @return bool
+ */
+function delete_directories_recursive($path): bool
+{
+    if (!is_dir($path)) {
+        return false;
+    }
+    $content = glob($path . '/*', GLOB_ONLYDIR);
+    foreach ($content as $sub_dir) {
+        delete_directories_recursive($sub_dir);
+    }
+    $content = glob($path . '/*');
+    $success = true;
+    // Si le répertoire est maintenant vide, le supprimer
+    foreach ($content as $file) {
+        $success = unlink($file) && $success;
+    }
+    return rmdir($path) && $success;
+
 }
 
 /**
@@ -3616,18 +3653,23 @@ function save_subtitle_ajax()
         $response['success'] = false;
         $response['msg'] = getTemplateMsg();
         echo json_encode($response);
-        die;
+        die();
     }
 
     $video = Video::getInstance()->getOne(['videoid' => mysql_clean($_POST['videoid'])]);
-    $subtitle_list = get_video_subtitles($video);
+    if ($video['userid'] != User::getInstance()->getCurrentUserID() && !User::getInstance()->hasAdminAccess()) {
+        e(lang('insufficient_privileges'));
+        echo json_encode(['success' => false, 'msg'=>getTemplateMsg()]);
+        die();
+    }
+    $subtitle_list = Subtitle::getVideoSubtitles($video);
     foreach ($subtitle_list as $subtitle) {
         if ($subtitle['title'] == $_POST['title']) {
             e(lang('subtitle_already_exists'));
             $response['success'] = false;
             $response['msg'] = getTemplateMsg();
             echo json_encode($response);
-            die;
+            die();
         }
     }
 
@@ -3635,18 +3677,18 @@ function save_subtitle_ajax()
     if (!is_dir($subtitle_dir)) {
         mkdir($subtitle_dir, 0755, true);
     }
-    $num = (int)get_video_subtitle_last_num($video['videoid']);
+    $num = (int)Subtitle::getVideoSubtitleLastNum($video['videoid']);
     $display_count = str_pad((string)($num + 1), 2, '0', STR_PAD_LEFT);
-    $temp_file_path = $subtitle_dir . $video['file_name'] . '-' . $display_count . '.srt';
+    $temp_file_path = $subtitle_dir . $video['file_name'] . '-' . $display_count . '.' . Subtitle::getExtension();
 
-    if (pathinfo($_FILES['subtitles']['name'])['extension']!= 'srt') {
+    if (pathinfo($_FILES['subtitles']['name'])['extension']!= Subtitle::getExtension()) {
         e(lang('invalid_subtitle_extension'));
         $success = false;
     } elseif (!FFMpeg::isValidWebVTTWithFFmpeg($_FILES['subtitles']['tmp_name'], $video['duration'])) {
         //gestion de l'affichage des erreurs dans la fonction
         $success = false;
-    } elseif ($_FILES['subtitles']['size'] >= (1024 * 1024 * config('maximum_allowed_subtitle_size')) ) {
-        e(lang('file_size_exceeded', config('maximum_allowed_subtitle_size') . lang('mb')));
+    } elseif ($_FILES['subtitles']['size'] >= (1024 * 1024 * Video::getMaxAllowedSubtitleSize()) ) {
+        e(lang('file_size_exceeded', Video::getMaxAllowedSubtitleSize() . lang('mb')));
         $success = false;
     } else {
         rename($_FILES['subtitles']['tmp_name'], $temp_file_path);
@@ -3658,7 +3700,7 @@ function save_subtitle_ajax()
     $response['success'] = $success;
     $response['msg'] = getTemplateMsg();
     if (!empty($_POST['is_for_upload'])) {
-        $subtitle_list = get_video_subtitles($video);
+        $subtitle_list = Subtitle::getVideoSubtitles($video);
         assign('videoid', $video['videoid']);
         assign('vstatus', $video['status']);
         assign('subtitle_list', $subtitle_list);
@@ -3666,6 +3708,58 @@ function save_subtitle_ajax()
     }
     echo json_encode($response);
 }
+
+function getSQLRequestsFromFile($file)
+{
+    $requests = [];
+        if (!file_exists($file)) {
+            throw new Exception('Missing config file');
+        }
+        $lines = file($file);
+        $templine = '';
+        foreach ($lines as $line) {
+            $templine .= $line;
+            if (str_ends_with(trim($line), ';')) {
+                $requests[] = $templine;
+                $templine = '';
+            }
+        }
+        return $requests;
+}
+
+
+//function used to display error
+function upload_error($error)
+{
+    echo json_encode(['error' => $error]);
+}
+
+/**
+ * @param string $type
+ * @param string $url
+ * @return bool
+ */
+function addErrorHandlerMessagesToSessionMessageHandler(string $type = 'all', string $url = ''): bool
+{
+    $messages = [];
+    if ($type == 'all' || $type == 'e') {
+        foreach (errorhandler::getInstance()->get_error() as $message) {
+            $messages[] = ['type' => 'e', 'message' => $message['secure'] ? display_clean($message['val']) : $message['val']];
+        }
+    }
+    if ($type == 'all' || $type == 'm') {
+        foreach (errorhandler::getInstance()->get_message() as $message) {
+            $messages[] = ['type' => 'm', 'message' => $message['secure'] ? display_clean($message['val']) : $message['val']];
+        }
+    }
+    if ($type == 'all' || $type == 'w') {
+        foreach (errorhandler::getInstance()->get_warning() as $message) {
+            $messages[] = ['type' => 'w', 'message' => $message['secure'] ? display_clean($message['val']) : $message['val']];
+        }
+    }
+    return SessionMessageHandler::add_messages($messages, $url);
+}
+
 include('functions_db.php');
 include('functions_filter.php');
 include('functions_player.php');

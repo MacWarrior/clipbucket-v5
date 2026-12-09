@@ -33,7 +33,7 @@ $collections = Collection::getInstance()->getAll($params);
 assign('collections', $collections);
 
 $params = [
-    'limit'             => config('collection_home_top_collections')
+    'limit'             => config('collection_collection_top_collections')
     ,'order'            => 'COUNT(CASE WHEN collections.type = \'videos\' THEN video.videoid ELSE photos.photo_id END) DESC'
     ,'with_items'       => true
     ,'with_sub_items'   => true
@@ -64,6 +64,9 @@ if( empty($collections) ){
 }
 
 $total_pages = count_pages($count, config('collection_per_page'));
+
+$min_suffixe = System::isInDev() ? '' : '.min';
+ClipBucket::getInstance()->addJS(['pages/collections/collections' . $min_suffixe . '.js' => 'admin']);
 
 //Pagination
 pages::getInstance()->paginate($total_pages, $page);

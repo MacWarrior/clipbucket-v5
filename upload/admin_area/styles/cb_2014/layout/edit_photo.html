@@ -1,13 +1,13 @@
 <form method="post" name="edit_photo" id="edit_photo">
     <div class="heading clearfix">
-        <h2 class="pull-left paddingLeftLarge">Editing <small>&gt; {$data.photo_title|truncate:40}</small>
+        <h2 class="pull-left paddingLeftLarge">Editing <small>&gt; {display_clean($data.photo_title)|truncate:40}</small>
             <div class="btn-group">
                 <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown">
                     Actions <span class="caret caret_margin"></span>
                 </button>
                 <ul class="dropdown-menu pull-right" role="menu">
                     <li>
-                        <a href="{$baseurl}view_item.php?item={$data.photo_key}&amp;type=photos&amp;collection={$data.collection_id}" target="_blank">{lang code='watch'}</a>
+                        <a href="{Collections::getInstance()->collection_links($data, 'view_item')}" target="_blank">{lang code='watch'}</a>
                     </li>
                     <li>
                         {if $data.featured!='yes'}
@@ -32,14 +32,14 @@
                         {/if}
                     </li>
                     <li>
-                        <a href="javascript:void(0);" onClick="javascript:_cb.Confirm_Delete('photo_manager.php?delete_photo={$data.photo_id}')">
+                        <a href="javascript:void(0);" onClick="javascript:Confirm_Delete('photo_manager.php?delete_photo={$data.photo_id}')">
                             {lang('delete_this_img')}
                         </a>
                     </li>
                     {if $data.collection_id != null}
                     <li>
                         <a href="{DirPath::getUrl('admin_area')}edit_collection.php?collection={$data.collection_id}">
-                            {lang('edit_collection')} ({$data.collection_id|get_collection_field})
+                            {lang('edit_collection')} ({display_clean($collection_name)})
                         </a>
                     </li>
                     {/if}
@@ -54,7 +54,7 @@
         <div class="col-md-6">
             <div class="userInformation">
                 <div>
-                    <h4>User : <a href="{DirPath::getUrl('admin_area')}view_user.php?uid={$data.userid}">{$data.userid|get_username}</a></h4>
+                    <h4>{lang code='user'} : <a href="{DirPath::getUrl('admin_area')}view_user.php?uid={$data.userid}">{$data.userid|get_username}</a></h4>
                 </div>
             </div>
             <div class="photoPreview">
@@ -63,7 +63,7 @@
                     {lang("photo_is", strtolower(lang("orphan")))}
                 </div>
                 {/if}
-                {get_photo details=$data size='l' output='html' class='img-thumbnail'}
+                {PhotoThumbs::getHtmlThumbFile($data['photo_id'], 900, ['class'=>'img-thumbnail'])}
             </div>
         </div>
         <div class="col-md-6">
@@ -247,6 +247,6 @@
     </div>
 </form>
 <script>
-    var available_tags = JSON.parse('{$available_tags|json_encode|replace:"'": "\'"}');
-    let text_confirm_comment = '{lang('text_confirm_comment')}';
+    var available_tags = JSON.parse('{$available_tags|json_encode|escape:'javascript'}');
+    let text_confirm_comment = '{lang_js('text_confirm_comment')}';
 </script>

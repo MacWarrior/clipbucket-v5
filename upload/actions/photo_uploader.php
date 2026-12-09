@@ -2,6 +2,10 @@
 const THIS_PAGE = 'photo_uploader';
 include('../includes/config.inc.php');
 
+if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+    upload_error('Sorry, you cannot upload new photos until the application has been fully updated by an administrator');
+    die();
+}
 if( !User::getInstance()->hasPermission('allow_photo_upload') ){
     upload_error(lang('insufficient_privileges_loggin'));
     die();
@@ -39,8 +43,7 @@ switch ($mode) {
         $details = CBPhotos::getInstance()->get_photo($insert_id);
         $details['filename'] = $_POST['file_name'];
         $response['success'] = msg('single');
-        $params = ['details' => $details, 'size' => 'm', 'static' => true];
-        $response['photoPreview'] = get_image_file($params);
+        $response['photoPreview'] = PhotoThumbs::getThumbFile($details['photo_id'], 550);
 
         sendClientResponseAndContinue(function () use ($response) {
             echo json_encode($response);
@@ -65,13 +68,8 @@ switch ($mode) {
                     ,'autoload' => true
                 ]);
 
-                $params = [
-                    'size' => 'o',
-                    'filepath' => true,
-                    'details' => $details
-                ];
 
-                if( $ia->is(get_image_file($params), $model) ){
+                if( $ia->is(PhotoThumbs::getThumbFile($details['photo_id'], 'original', 'filepath'), $model) ){
                     if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '255')) {
                         Flag::flagItem($details['photo_id'], 'photo', array_search('sexual_content',Flag::getFlagTypes()),0);
                     }
@@ -81,15 +79,13 @@ switch ($mode) {
             }
 
             if( !$nsfw_flag && !config('photo_activation') ){
-                Clipbucket_db::getInstance()->update(tbl('photos'), ['active'], ['yes'], 'photo_id = ' . mysql_clean($details['photo_id']));
+                Clipbucket_db::getInstance()->update(tbl('photos'), ['active'], ['yes'], 'photo_id = ' . (int)$details['photo_id']);
             }
         }
 
         die();
 
     case 'update_photo':
-        $_POST['photo_title'] = mysql_clean($_POST['photo_title']);
-        $_POST['photo_description'] = mysql_clean($_POST['photo_description']);
         CBPhotos::getInstance()->update_photo();
 
         if (error()) {
@@ -115,12 +111,13 @@ switch ($mode) {
         $targetFile = $targetDir . DIRECTORY_SEPARATOR . $targetFileName;
 
         $params = [
-            'fileData' => 'Filedata',
-            'mimeType' => 'image',
+            'fileData'            => 'Filedata',
+            'mimeType'            => 'image',
             'destinationFilePath' => $targetFile,
-            'keepExtension' => true,
-            'maxFileSize' => config('max_upload_size'),
-            'allowedExtensions' => config('allowed_photo_types')
+            'keepExtension'       => true,
+            'maxFileSize'         => !empty(Photo::getMaxAllowedSize()) ? Photo::getMaxAllowedSize() : 2,
+            'allowedExtensions'   => Photo::getAllowedPhotoExtension(),
+            'checkMimeType'       => true
         ];
 
         FileUpload::getInstance($params)->processUpload();

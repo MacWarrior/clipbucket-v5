@@ -1,8 +1,10 @@
 <?php
 
-class Comments
+class Comments extends Objects
 {
     public static $libelle_type_channel = 'channel';
+
+    public const TYPE = 'comment';
     /**
      * @throws Exception
      */
@@ -21,40 +23,68 @@ class Comments
         $param_first_only = $params['first_only'] ?? false;
         $param_hierarchy = $params['hierarchy'] ?? false;
 
+        $conditions = [];
+
         $left_join = '';
         $case_when = '';
-        if( !$param_type || $param_type == 'v'){
-            $left_join .= ' LEFT JOIN '.cb_sql_table('video').' ON comments.type = \'v\' AND comments.type_id = video.videoid';
+        if ((!$param_type || $param_type == 'v') && Comments::isVideoCommentEnabled()) {
+            $left_join .= ' LEFT JOIN ' . cb_sql_table('video') . ' ON comments.type = \'v\' AND comments.type_id = video.videoid';
             $case_when .= ' WHEN comments.type = \'v\' THEN video.title';
+            $video_constraint = Video::getInstance()->getGenericConstraints();
+            if ($video_constraint) {
+                $conditions[] = $video_constraint;
+                $left_join .= ' LEFT JOIN ' . cb_sql_table('video_users') . ' ON video_users.videoid = video.videoid ';
+            }
         }
-        if( !$param_type || $param_type == 'p'){
-            $left_join .= ' LEFT JOIN '.cb_sql_table('photos').' ON comments.type = \'p\' AND comments.type_id = photos.photo_id';
+        if ((!$param_type || $param_type == 'p') && Comments::isPhotoCommentEnabled()) {
+            $left_join .= ' LEFT JOIN ' . cb_sql_table('photos') . ' ON comments.type = \'p\' AND comments.type_id = photos.photo_id';
             $case_when .= ' WHEN comments.type = \'p\' THEN photos.photo_title';
+            $photo_constraint = Photo::getInstance()->getGenericConstraints();
+            if ($photo_constraint) {
+                $conditions[] = $photo_constraint;
+            }
         }
-        if( !$param_type || $param_type == 'cl'){
-            $left_join .= ' LEFT JOIN '.cb_sql_table('collections').' ON comments.type = \'cl\' AND comments.type_id = collections.collection_id';
+        if ((!$param_type || $param_type == 'cl') && Comments::isCollectionCommentEnabled()) {
+            $left_join .= ' LEFT JOIN ' . cb_sql_table('collections') . ' ON comments.type = \'cl\' AND comments.type_id = collections.collection_id';
             $case_when .= ' WHEN comments.type = \'cl\' THEN collections.collection_name';
+            $collection_constraint = Collection::getInstance()->getGenericConstraints();
+            if ($collection_constraint) {
+                $conditions[] = $collection_constraint;
+            }
         }
-        if( !$param_type || $param_type == Comments::$libelle_type_channel){
-            $left_join .= ' LEFT JOIN '.tbl('users').' channels ON comments.type = \''.Comments::$libelle_type_channel.'\' AND comments.type_id = channels.userid';
-            $case_when .= ' WHEN comments.type = \''.Comments::$libelle_type_channel.'\' THEN channels.username';
+        if ((!$param_type || $param_type == Comments::$libelle_type_channel) && Comments::isChannelCommentEnabled()) {
+            $left_join .= ' LEFT JOIN ' . tbl('users') . ' channels ON comments.type = \'' . Comments::$libelle_type_channel . '\' AND comments.type_id = channels.userid';
+            $case_when .= ' WHEN comments.type = \'' . Comments::$libelle_type_channel . '\' THEN channels.username';
+            $channel = User::getInstance()->getOne(['userid' => $param_type_id, 'channel_enable' => true]);
+            $conditions[] = '1 = ' . ($channel || User::getInstance()->hasAdminAccess() ? 1 : 0);
         }
 
-        $conditions = [];
+        if (!Comments::isVideoCommentEnabled()) {
+            $conditions[] = 'comments.type != \'v\'';
+        }
+        if (!Comments::isPhotoCommentEnabled()) {
+            $conditions[] = 'comments.type != \'p\'';
+        }
+        if (!Comments::isCollectionCommentEnabled()) {
+            $conditions[] = 'comments.type != \'cl\'';
+        }
+        if (!Comments::isChannelCommentEnabled()) {
+            $conditions[] = 'comments.type != \''.Comments::$libelle_type_channel.'\'';
+        }
         if( $param_type ){
             $conditions[] = 'comments.type = \''.mysql_clean($param_type).'\'';
         }
         if( $param_type_id ){
-            $conditions[] = 'comments.type_id = '.mysql_clean($param_type_id);
+            $conditions[] = 'comments.type_id = ' . (int)$param_type_id;
         }
         if( $param_comment_id ){
-            $conditions[] = 'comments.comment_id = '.mysql_clean($param_comment_id);
+            $conditions[] = 'comments.comment_id = ' . (int)$param_comment_id;
         }
         if( $param_userid ){
-            $conditions[] = 'comments.userid = '.mysql_clean($param_userid);
+            $conditions[] = 'comments.userid = ' . (int)$param_userid;
         }
         if( $param_parent_id ){
-            $conditions[] = 'comments.parent_id = '.mysql_clean($param_parent_id);
+            $conditions[] = 'comments.parent_id = ' . (int)$param_parent_id;
         }
         if( $param_hierarchy ){
             $conditions[] = 'comments.parent_id = 0';
@@ -104,8 +134,19 @@ class Comments
                 ,'comments.comment_ip'
                 ,'users.username'
                 ,'users.email'
-                ,'CASE ' . $case_when . ' END AS title'
             ];
+            if (!empty($case_when)) {
+                $select[] = 'CASE ' . $case_when . ' END AS title';
+            } else {
+                $select[] = '\'\' AS title ';
+            }
+            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '117')) {
+                $select[] = 'comments.total_rate_up';
+                $select[] = 'comments.total_rate_down';
+            } elseif (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '74')) {
+                $select[] = 'comments.rating';
+                $select[] = 'comments.rated_by';
+            }
         }
 
         $sql ='SELECT ' . implode(', ', $select) . '
@@ -174,12 +215,12 @@ class Comments
             return false;
         }
 
-        if( empty($param_type) && empty($param_type_id) && empty($param_comment_id) ){
+        if( empty($param_type) && empty($param_type_id) && empty($param_comment_id) && empty($param_userid)){
             return false;
         }
 
-        $user_id = user_id();
-        if( !$user_id ){
+        $user_id = User::getInstance()->getCurrentUserID();
+        if( !User::getInstance()->isUserConnected()){
             return false;
         }
 
@@ -203,16 +244,18 @@ class Comments
             $conditions[] = 'type_id = ' . (int)$param_type_id;
         }
         if( $param_comment_id ){
-            $conditions[] = '(comment_id = '.(int)$param_comment_id . ' OR ' . ' parent_id = ' . (int)$param_comment_id . ')';
+            $conditions[] = '(comment_id = ' . (int)$param_comment_id . ' OR ' . ' parent_id = ' . (int)$param_comment_id . ')';
         }
         if( $param_userid ){
-            $conditions[] = 'userid = '.(int)$param_userid;
+            $conditions[] = 'userid = ' . (int)$param_userid;
         }
 
         $where = '';
         if( !empty($conditions) ){
             $where = ' WHERE '.implode(' AND ', $conditions);
         }
+
+        self::deleteObjectRatingByObjectId($param_comment_id);
 
         $sql = 'DELETE FROM ' . tbl('comments') . $where;
         Clipbucket_db::getInstance()->execute($sql);
@@ -261,7 +304,7 @@ class Comments
                 $cond = 'userid';
         }
 
-        Clipbucket_db::getInstance()->update(tbl($table), [$field], [$count_comment], $cond.' = '.mysql_clean($type_id));
+        Clipbucket_db::getInstance()->update(tbl($table), [$field], [$count_comment], $cond.' = ' . (int)$type_id);
     }
 
     /**
@@ -285,7 +328,7 @@ class Comments
             return false;
         }
 
-        if( $comment['userid'] == $user_id || ( empty($comment['userid']) && config('anonym_comments') && Network::get_remote_ip() == $comment['comment_ip']) ){
+        if( $comment['userid'] == $user_id || ( empty($comment['userid']) && config('anonym_comments')!='yes' && Network::get_remote_ip() == $comment['comment_ip']) ){
             e(lang('no_own_commen_spam'));
             return false;
         }
@@ -303,7 +346,7 @@ class Comments
         $spam_voters .= $user_id.'|';
         $spam_votes = $comment['spam_votes'] + 1;
 
-        Clipbucket_db::getInstance()->update(tbl('comments'), ['spam_votes', 'spam_voters'], [$spam_votes, $spam_voters], 'comment_id = '.mysql_clean($comment_id));
+        Clipbucket_db::getInstance()->update(tbl('comments'), ['spam_votes', 'spam_voters'], [$spam_votes, $spam_voters], 'comment_id = ' . (int)$comment_id);
         e(lang('spam_comment_ok'), 'm');
         return $spam_votes;
     }
@@ -334,7 +377,7 @@ class Comments
             return false;
         }
 
-        Clipbucket_db::getInstance()->update(tbl('comments'), ['spam_votes', 'spam_voters'], [0, 'NULL'], 'comment_id = '.mysql_clean($comment_id));
+        Clipbucket_db::getInstance()->update(tbl('comments'), ['spam_votes', 'spam_voters'], [0, 'NULL'], 'comment_id = ' . (int)$comment_id);
         e(lang('Spam removed from comment.'), 'm');
         return true;
     }
@@ -363,11 +406,6 @@ class Comments
 
             if (empty(trim($anonym_name))) {
                 e(lang('please_enter_your_name'));
-                return false;
-            }
-
-            if (empty(trim($anonym_email))) {
-                e(lang('please_enter_your_email'));
                 return false;
             }
 
@@ -424,7 +462,7 @@ class Comments
         );
 
         if( $user_id ){
-            Clipbucket_db::getInstance()->update(tbl('users'), ['total_comments'], ['|f|total_comments+1'], 'userid=' . mysql_clean($user_id));
+            Clipbucket_db::getInstance()->update(tbl('users'), ['total_comments'], ['|f|total_comments+1'], 'userid = ' . (int)$user_id);
         }
 
         self::updateCommentsCount($type, $type_id);
@@ -433,15 +471,14 @@ class Comments
         $user_email = user_email() ?? $anonym_email;
         $type_label = self::getTypeLabel($type);
 
-        $log_array = [
-            'success'        => 'yes',
+        insert_log($type . '_comment', [
+            'success'        => $comment_id ? 'yes' : 'no',
             'action_obj_id'  => $comment_id,
             'action_done_id' => $type_id,
-            'details'        => 'commented a '.$type_label,
+            'details'        => 'commented a ' . $type_label,
             'username'       => $user_name,
             'useremail'      => $user_email
-        ];
-        insert_log($type . '_comment', $log_array);
+        ]);
 
         addFeed(['action' => 'comment_video', 'comment_id' => $comment_id, 'object_id' => $type_id, 'object' => 'video']);
 
@@ -499,7 +536,7 @@ class Comments
 
         switch($type){
             case 'v':
-                if( !CBvideo::getInstance()->video_exists($type_id) ){
+                if( !Video::getInstance()->getOne(['videoid'=>(int)$type_id, 'count'=>true]) ){
                     e(lang('class_vdo_del_err'));
                     return false;
                 }
@@ -544,7 +581,7 @@ class Comments
      */
     public static function update($comment_id, $comment)
     {
-        Clipbucket_db::getInstance()->update(tbl('comments'), ['comment'], [mysql_clean($comment)], ['comment_id = '.mysql_clean($comment_id)]);
+        Clipbucket_db::getInstance()->update(tbl('comments'), ['comment'], [mysql_clean($comment)], ['comment_id = ' . (int)$comment_id]);
     }
 
     /**
@@ -604,6 +641,57 @@ class Comments
                 'toastui/i18n/' . strtolower(Language::getInstance()->getLang()) . $min_suffixe . '.js' => 'libs'
             ]);
         }
+    }
+
+    /**
+     * @param int $object_id
+     * @return false|mixed
+     * @throws Exception
+     */
+    public static function current_rating(int $object_id)
+    {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '74')){
+            return false;
+        }
+
+        $result = Clipbucket_db::getInstance()->select(tbl('comments'), 'userid,rating,rated_by,voters', ' comment_id = ' . $object_id);
+        if ($result) {
+            return $result[0];
+        }
+        return false;
+    }
+
+    /**
+     * @return bool
+     */
+    public static function isVideoCommentEnabled()
+    {
+        return (config('enable_comments_video') == 'yes' && config('videosSection') == 'yes') ;
+    }
+
+    /**
+     * @return bool
+     */
+    public static function isPhotoCommentEnabled()
+    {
+        return (config('enable_comments_photo') == 'yes' && config('photosSection') == 'yes') ;
+    }
+
+    /**
+     * @return bool
+     */
+    public static function isChannelCommentEnabled()
+    {
+        return (config('enable_comments_channel') == 'yes' && config('channelsSection') == 'yes') ;
+    }
+
+    /**
+     * @return bool
+     */
+    public static function isCollectionCommentEnabled()
+    {
+        return (config('enable_comments_collection') == 'yes' && config('collectionsSection') == 'yes'
+        && (config('videosSection') == 'yes' || config('photosSection') == 'yes')) ;
     }
 
 }

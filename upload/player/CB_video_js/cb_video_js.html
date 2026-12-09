@@ -1,13 +1,33 @@
 <script type="text/javascript">
-    var lang_by = "{if $vdata.userid != $anonymous_id && config('enable_hide_uploader_name') != 'yes'}{lang code='by'}{/if}";
-    var lang_quality = "{lang code='quality'}";
-    var lang_player_replay = "{lang code='player_replay'}";
+    var lang_by = '{if $vdata.userid != $anonymous_id && config('enable_hide_uploader_name') != 'yes'}{lang_js('by')}{/if}';
+    var lang_quality = '{lang_js('quality')}';
+    var lang_player_replay = '{lang_js('player_replay')}';
     var video_id = "{$vdata.videoid}";
     var video_key = "{$vdata.videokey}";
     var autoplay = "{$player_params.autoplay}" === 'yes';
     var video_uploader = "{if config('enable_hide_uploader_name') != 'yes'}{if $vdata.userid == $anonymous_id}{elseif !empty($vdata.user_username)}{display_clean($vdata.user_username)}{else}{display_clean($vdata.username)}{/if}{/if}";
     var video_title = "{display_clean($vdata.title)}";
+    var video_audio_tracks = JSON.parse('{json_encode($audio_tracks)}');
 </script>
+
+{$theater_mode_enabled = !empty($player_params.theater_mode) && config('enable_theater_mode') === 'yes'}
+{if $theater_mode_enabled}
+<style>
+    .video-js .vjs-theater-mode-control .vjs-icon-placeholder::after {
+        content: "\e911\e919";
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-size: 9px;
+        pointer-events: none;
+    }
+
+    .video-js .vjs-theater-mode-control.vjs-theater-mode-active .vjs-icon-placeholder::after {
+        content: "\e919\e911";
+    }
+</style>
+{/if}
 
 {if !empty($embed_players)}
 <ul class="default_bootstrap nav nav-tabs">
@@ -28,7 +48,7 @@
     <div id="default_player" class="tab-pane fade active in">
 {/if}
 
-<video playsinline id="cb_video_js_{$vdata.videoid}" class="video-js vjs-default-skin vjs-show-big-play-button-on-pause" height="100%" width="100%" poster="{getThumb vdetails=$vdata size=768x432}">
+<video playsinline id="cb_video_js_{$vdata.videoid}" class="video-js vjs-default-skin vjs-show-big-play-button-on-pause" height="100%" width="100%" poster="{VideoThumbs::getDefaultThumbFile($vdata['videoid'],768,480)}">
     {if empty($video_files)}
         <source src='{$file}' type="video/mp4"/>
     {else}
@@ -42,7 +62,7 @@
     {/if}
 
     {if config('player_subtitles')}
-        {$subtitles = get_video_subtitles($vdata)}
+        {$subtitles = Subtitle::getVideoSubtitles($vdata)}
         {if $subtitles}
             {foreach $subtitles as $file}
                 <track kind="captions" src="{$file['url']}" label="{display_clean($file['title'])}"/>
@@ -62,6 +82,33 @@
 {/if}
 
 <script type="text/javascript">
+
+    var clickTimeout = null;
+
+    clickHandler = function (event) {
+        if (clickTimeout) {
+            clearTimeout(clickTimeout);
+        }
+        clickTimeout = setTimeout(() => {
+            if (this.paused()) {
+                this.play();
+            } else {
+                this.pause();
+            }
+        }, 200);
+    }
+
+    function doubleClickHandler(event) {
+        if (clickTimeout) {
+            clearTimeout(clickTimeout);
+            clickTimeout = null;
+        }
+        if (this.isFullscreen()) {
+            this.exitFullscreen();
+        } else {
+            this.requestFullscreen();
+        }
+    }
     //player settings
     var cb_player_setup = {
         plugins : { },
@@ -88,8 +135,78 @@
                 "FullscreenToggle", // Plein écran
                 {if config('chromecast')=='yes' && Network::is_ssl()}"ChromeCastButton",{/if}
             ]
+        },
+        userActions: {
+            click: clickHandler,
+            doubleClick: doubleClickHandler
         }
     };
+
+    {if $theater_mode_enabled}
+    function initTheaterMode(player) {
+        const layout = player.el().closest('[data-theater-layout]');
+        if (!layout) {
+            return;
+        }
+
+        const desktop = window.matchMedia({json_encode($player_params.theater_mode, JSON_HEX_TAG)});
+        const enterLabel = {json_encode(lang('theater_mode'), JSON_HEX_TAG)};
+        const exitLabel = {json_encode(lang('exit_theater_mode'), JSON_HEX_TAG)};
+        const rememberMode = {if config('remember_theater_mode') === 'yes'}true{else}false{/if};
+        let theaterMode = {if Session::getTheaterModePreference() === 'cinema'}true{else}false{/if};
+        let preferenceRequest = Promise.resolve();
+
+        {literal}
+        const controlBar = player.controlBar;
+        const pictureInPicture = controlBar.getChild('PictureInPictureToggle');
+        const fullscreen = controlBar.getChild('FullscreenToggle');
+        const siblings = controlBar.children();
+        const button = new class extends videojs.getComponent('Button') {
+            handleClick() {
+                if (!desktop.matches || player.isFullscreen()) {
+                    return;
+                }
+
+                theaterMode = !theaterMode;
+                refresh();
+                if (rememberMode) {
+                    const body = new URLSearchParams({mode: theaterMode ? 'cinema' : 'normal'});
+                    preferenceRequest = preferenceRequest.then(() => fetch(baseurl + 'actions/theater_mode.php', {
+                        method: 'POST',
+                        body,
+                        keepalive: true
+                    })).catch(() => {});
+                }
+            }
+        }(player, {name: 'TheaterModeToggle'});
+        button.addClass('vjs-theater-mode-control');
+        button.$('.vjs-icon-placeholder').classList.add('icon-togglescreen');
+        controlBar.addChild(button, {}, pictureInPicture ? siblings.indexOf(pictureInPicture) + 1 : siblings.indexOf(fullscreen));
+
+        function refresh() {
+            const active = desktop.matches && theaterMode;
+            const label = active ? exitLabel : enterLabel;
+            layout.classList.toggle('theater-mode', active);
+            button.toggleClass('vjs-theater-mode-active', active);
+            button.controlText(label);
+            button.el().setAttribute('aria-label', label);
+            if (desktop.matches && !player.isFullscreen()) {
+                button.show();
+            } else {
+                button.hide();
+            }
+        }
+
+        desktop.addEventListener('change', refresh);
+        player.on('fullscreenchange', refresh);
+        player.one('dispose', function() {
+            desktop.removeEventListener('change', refresh);
+            layout.classList.remove('theater-mode');
+        });
+        refresh();
+        {/literal}
+    }
+    {/if}
 
     //Setting CallBack
     var cb_vjs_callback = function(){
@@ -114,6 +231,10 @@
         // PLUGIN : Clipbucket - Volume
         this.clipbucket_volume();
 
+        {if $theater_mode_enabled}
+        initTheaterMode(this);
+        {/if}
+
         // PLUGIN : resolution MP4
         {if $vdata['file_type'] == 'mp4'}
         var res_options = {
@@ -125,6 +246,19 @@
             displayCurrentQuality: false,
             vjsIconClass: 'vjs-icon-cog'
         });
+        {if (int)config('player_default_resolution_hls') > 0}
+        const defaultHlsResolution = {(int)config('player_default_resolution_hls')};
+        this.one('loadedmetadata', () => {
+            const selector = this.hlsQualitySelector;
+            if (selector.getCurrentQuality?.() !== 'auto') {
+                return;
+            }
+            const item = selector._qualityButton?.items?.find(item => item.item.value === defaultHlsResolution);
+            if (item) {
+                item.handleClick();
+            }
+        });
+        {/if}
         {/if}
 
         {if config('contextual_menu_disabled') === 'yes'}
@@ -157,16 +291,37 @@
         });
         {/literal}
     }
-
+    var hasAudioTracksApi;
     //Initializing
     $(document).ready(function() {
-        var cb_player = new videojs('cb_video_js_' + video_id, cb_player_setup, cb_vjs_callback);
+        registerCustomAudioTrackButton();
+        cb_player_obj = new videojs('cb_video_js_' + video_id, cb_player_setup, cb_vjs_callback);
         {if !empty($vdata['fov']) && config('enable_360_video') == 'yes'}
             let video_fov = '{$vdata['fov']}';
-        {literal}
-            cb_player.vr({projection: video_fov});
-        {/literal}
+            {literal}
+                cb_player_obj.vr({projection: video_fov});
+            {/literal}
         {/if}
+        const video = document.createElement('video');
+        hasAudioTracksApi = video.audioTracks !== undefined && video.audioTracks !== null;
+        if ($('.warning_audio_api') && !hasAudioTracksApi) {
+            $('.warning_audio_api').removeClass('hidden');
+        }
+        cb_player_obj.ready(() => {
+            const controlBar = cb_player_obj.controlBar;
+
+            if (video_audio_tracks.length > 1 && hasAudioTracksApi) {
+                if (controlBar.audioTrackButton) {
+                    controlBar.removeChild(controlBar.audioTrackButton);
+                }
+
+                controlBar.addChild('CustomAudioTrackButton', {
+                    dbTracks: video_audio_tracks
+                }, 5);
+            }
+        });//fin ready
+
+
 
         $('body').keydown(function(e)
         {
@@ -178,15 +333,142 @@
                 if( e.keyCode === 0 || e.keyCode === 32 )
                 {
                     e.preventDefault();
-                    if( cb_player.paused() ){
-                        cb_player.play();
+                    if( cb_player_obj.paused() ){
+                        cb_player_obj.play();
                     } else {
-                        cb_player.pause();
+                        cb_player_obj.pause();
                     }
                 }
             }
         });
     });
+    {literal}
+
+    function registerCustomAudioTrackButton() {
+        const videojs = window.videojs;
+
+        const MenuButton = videojs.getComponent('MenuButton');
+        const MenuItem = videojs.getComponent('MenuItem');
+
+        class CustomAudioTrackMenuItem extends MenuItem {
+            constructor(player, options) {
+                super(player, {
+                    label: options.label,
+                    selectable: true,
+                    selected: options.track.enabled
+                });
+
+                this.track = options.track;
+                this.menuTracks = options.menuTracks;
+            }
+
+            handleClick() {
+                this.menuTracks.forEach(item => {
+                    item.nativeTrack.enabled = false;
+                });
+
+                this.track.enabled = true;
+
+                this.menuTracks.forEach(item => {
+                    if (item.menuItem) {
+                        item.menuItem.selected(item.nativeTrack.enabled);
+                    }
+                });
+            }
+        }
+        class CustomAudioTrackButton extends MenuButton {
+             constructor(player, options = {}) {
+                super(player, options);
+
+                this.controlText('Audio');
+                this.dbTracks = options.dbTracks || [];
+                player.on('loadedmetadata', () => {
+                    this.update();
+                    this.selectFirstDbTrack();
+                });
+
+                player.on('audiochange', () => {
+                    this.updateSelectedState();
+                });
+            }
+            createItems() {
+                const audioTracks = this.player_.audioTracks();
+
+                const nativeTracks = Array.from(
+                    { length: audioTracks.length },
+                    (_, i) => audioTracks[i]
+                );
+
+                this.menuTracks = nativeTracks.map((track, index) => {
+                    const meta = this.findDbTrack(track, index);
+                    return {
+                        nativeTrack: track,
+                        originalIndex: index,
+                        label: meta?.title || track.label || `Audio ${index + 1}`,
+                        language: meta?.language || track.language || '',
+                        order: meta?.order ?? 9999,
+                        dbTrack: meta || null,
+                        menuItem: null
+                    };
+                });
+                this.menuTracks.sort((a, b) => a.order - b.order);
+
+                return this.menuTracks.map(item => {
+                    const menuItem = new CustomAudioTrackMenuItem(this.player_, {
+                        label: item.label,
+                        track: item.nativeTrack,
+                        menuTracks: this.menuTracks
+                    });
+
+                    item.menuItem = menuItem;
+
+                    return menuItem;
+                });
+            }
+
+            findDbTrack(track, index) {
+                return this.dbTracks.find(db =>
+                    db.track_number == index
+                );
+            }
+
+            selectFirstDbTrack() {
+                if (!this.menuTracks || this.menuTracks.length === 0) {
+                    return;
+                }
+
+                this.menuTracks.forEach(item => {
+                    item.nativeTrack.enabled = false;
+                });
+
+                this.menuTracks[0].nativeTrack.enabled = true;
+
+                this.updateSelectedState();
+            }
+
+            updateSelectedState() {
+                if (!this.menuTracks) {
+                    return;
+                }
+
+                this.menuTracks.forEach(item => {
+                    if (item.menuItem) {
+                        item.menuItem.selected(item.nativeTrack.enabled);
+                    }
+                });
+            }
+
+            buildCSSClass() {
+                return `vjs-audio-button ${super.buildCSSClass()}`;
+            }
+        }
+
+        videojs.registerComponent(
+            'CustomAudioTrackButton',
+            CustomAudioTrackButton
+        );
+    }
+    {/literal}
 
 </script>
 

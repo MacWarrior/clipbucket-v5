@@ -1,5 +1,5 @@
 <?php
-class User
+class User extends Objects
 {
     private static $user;
     private $tablename = '';
@@ -15,6 +15,7 @@ class User
     private $user_notification_contact;
 
     private $default_homepage_list = [];
+    public const TYPE = 'user';
 
     /**
      * @throws Exception
@@ -53,7 +54,6 @@ class User
             ,'total_collections'
             ,'comments_count'
             ,'last_commented'
-            ,'voted'
             ,'ban_status'
             ,'upload'
             ,'subscribers'
@@ -89,6 +89,9 @@ class User
             $this->fields[] = 'mfa_code';
             $this->fields[] = 'mfa_date';
         }
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '245')) {
+            $this->fields[] = 'password_reset_expires_at';
+        }
 
         $this->tablename_profile = 'user_profile';
         $this->fields_profile = [
@@ -107,15 +110,21 @@ class User
             ,'icon_id'
             ,'browse_criteria'
             ,'background'
-            ,'rating'
-            ,'voters'
-            ,'rated_by'
             ,'show_my_videos'
             ,'show_my_photos'
             ,'show_my_subscriptions'
             ,'show_my_subscribers'
             ,'show_my_friends'
         ];
+
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '117')) {
+            $this->fields_profile[] = 'total_rate_up';
+            $this->fields_profile[] = 'total_rate_down';
+        } else {
+            $this->fields_profile[] = 'rating';
+            $this->fields_profile[] = 'rated_by';
+            $this->fields_profile[] = 'voters';
+        }
 
         if( config('enable_user_firstname_lastname') == 'yes' ){
             $this->fields_profile[] = 'first_name';
@@ -183,28 +192,16 @@ class User
         $this->search_limit = (int)config('users_items_search_page');
 
         $this->default_homepage_list = [
-            'homepage'
-            ,'my_account'
+            ['title' => 'homepage', 'disabled' => false],
+            ['title' => 'my_account', 'disabled' => false],
+            ['title' => 'videos', 'disabled' => (config('videosSection') != 'yes')],
+            ['title' => 'photos', 'disabled' => (config('photosSection') != 'yes')],
+            ['title' => 'collections', 'disabled' => (config('collectionsSection') != 'yes')],
+            ['title' => 'channels', 'disabled' => (config('channelsSection') != 'yes')]
         ];
 
-        if( config('videosSection') == 'yes' ){
-            $this->default_homepage_list[] = 'videos';
-
-            if( config('enable_public_video_page') == 'yes'){
-                $this->default_homepage_list[] = 'public_videos';
-            }
-        }
-
-        if( config('photosSection') == 'yes' ){
-            $this->default_homepage_list[] = 'photos';
-        }
-
-        if( config('collectionsSection') == 'yes' ){
-            $this->default_homepage_list[] = 'collections';
-        }
-
-        if( config('channelsSection') == 'yes' ){
-            $this->default_homepage_list[] = 'channels';
+        if (config('videosSection') == 'yes' && config('enable_public_video_page') == 'yes') {
+            $this->default_homepage_list[] = ['title' => 'public_videos', 'disabled' => false];
         }
 
         if( $user_id ){
@@ -227,6 +224,11 @@ class User
             self::$user[$user_id] = new self($user_id);
         }
         return self::$user[$user_id];
+    }
+
+    public static function clearInstance(): void
+    {
+       self::$user = [];
     }
 
     public function getTableName(): string
@@ -293,7 +295,13 @@ class User
                 break;
 
             case 'top_rated':
-                $params['order'] = $this->getTableNameProfile() . '.rating DESC';
+                if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '117')) {
+                    //order by average like desc , total votes desc
+                    $params['order'] = '('.$this->getTableNameProfile(). '.total_rate_up - '.$this->getTableNameProfile(). '.total_rate_down) / ('.$this->getTableNameProfile(). '.total_rate_up + '.$this->getTableNameProfile(). '.total_rate_down) DESC
+                    , ' . $this->getTableNameProfile(). '.total_rate_up + '.$this->getTableNameProfile(). '.total_rate_down DESC';
+                } else {
+                    $params['order'] = $this->getTableNameProfile() . '.rating DESC';
+                }
                 break;
 
             case 'most_items':
@@ -366,6 +374,7 @@ class User
         $param_email = $params['email'] ?? false;
         $param_email_strict = $params['email_strict'] ?? false;
         $param_username = $params['username'] ?? false;
+        $param_username_in = $params['username_in'] ?? false;
         $param_username_strict = $params['username_strict'] ?? false;
         $param_status = $params['status'] ?? false;
         $param_ban_status = $params['ban_status'] ?? false;
@@ -381,6 +390,8 @@ class User
         $param_first_only = $params['first_only'] ?? false;
 
         $param_category = $params['category'] ?? false;
+        $param_join_flag = $params['join_flag'] ?? false;
+        $param_can_be_modified_by_current_user = $params['can_be_modified_by_current_user'] ?? false;
 
         $conditions = [];
         if( $param_userid ){
@@ -394,7 +405,7 @@ class User
         }
 
         if( $param_category ){
-            $conditions[] = 'categories.category_id = ' . mysql_clean($param_category);
+            $conditions[] = 'categories.category_id = ' . (int)$param_category;
         }
 
         if( $param_email ){
@@ -409,6 +420,12 @@ class User
         }
         if( $param_username_strict ){
             $conditions[] = 'users.username LIKE \'' . mysql_clean( $param_username_strict) . '\'';
+        }
+        if ($param_username_in && is_array($param_username_in)) {
+            foreach ($param_username_in as &$item) {
+                $item = mysql_clean($item);
+            }
+            $conditions[] = 'users.username IN (\'' . implode('\', \'',$param_username_in) . '\')';
         }
         if( $param_status ){
             $conditions[] = 'users.usr_status = \'' . mysql_clean($param_status) . '\'';
@@ -509,6 +526,19 @@ class User
                 $join[] = '  INNER JOIN ' . cb_sql_table(UserLevel::getTableNameLevelPermissionValue()) . ' ON ' . UserLevel::getTableNameLevelPermissionValue() . '.user_level_id = ' . $this->getTableNameLevel() . '.user_level_id ';
                 $join[] = '  INNER JOIN ' . cb_sql_table(UserLevel::getTableNameLevelPermission()) . ' ON ' . UserLevel::getTableNameLevelPermissionValue() . '.id_user_levels_permission = ' . UserLevel::getTableNameLevelPermission() . '.id_user_levels_permission  
                 AND ' . UserLevel::getTableNameLevelPermission() . '.permission_name = \'enable_channel_page\' ';
+
+                if ($param_can_be_modified_by_current_user) {
+                    $select[] = 'has_right_to_edit.nb_diff';
+                    $join[] /** @lang MySQL */ = 'LEFT JOIN ( SELECT COUNT(USER_LEVELS_PERMISSIONS_VALUES_LOG_USER.permission_value) as nb_diff, ' . UserLevel::getTableNameLevelPermissionValue() . '.user_level_id
+                    FROM ' . cb_sql_table(UserLevel::getTableNameLevelPermissionValue()) . ' 
+                    LEFT JOIN ' . tbl(UserLevel::getTableNameLevelPermissionValue()) . ' as USER_LEVELS_PERMISSIONS_VALUES_LOG_USER
+                    ON ' . UserLevel::getTableNameLevelPermissionValue() . '.id_user_levels_permission = USER_LEVELS_PERMISSIONS_VALUES_LOG_USER.id_user_levels_permission
+                                AND USER_LEVELS_PERMISSIONS_VALUES_LOG_USER.user_level_id = ' . User::getInstance()->getCurrentUserLevelID() . '
+                                AND USER_LEVELS_PERMISSIONS_VALUES_LOG_USER.permission_value != ' . UserLevel::getTableNameLevelPermissionValue() . '.permission_value AND ' . UserLevel::getTableNameLevelPermissionValue() . '.permission_value = \'yes\'
+                    GROUP BY  ' . UserLevel::getTableNameLevelPermissionValue() . '.user_level_id
+                    ) AS has_right_to_edit ON has_right_to_edit.user_level_id = ' . $this->getTableName() . '.level ';
+
+                }
             } else {
                 $is_channel_enable = '(' .   UserLevel::getTableNameLevelPermission() . '.enable_channel_page = \'yes\' AND ' . $this->getTableNameProfile() . '.disabled_channel != \'yes\')';
             }
@@ -517,6 +547,12 @@ class User
                 $select[] = $is_channel_enable . ' AS is_channel_enable';
                 $group[] = $is_channel_enable;
             }
+        }
+
+        if ($param_join_flag && Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '248') && !$param_count) {
+            $flag_constraint = self::getFlagConstraint();
+            $join[] = $flag_constraint['join'];
+            $select[] = $flag_constraint['select'];
         }
 
         $having = '';
@@ -618,6 +654,9 @@ class User
         return UserLevel::hasPermissionOrRedirect($permission, $this->getCurrentUserLevelID(), $must_be_logged);
     }
 
+    /**
+     * @throws Exception
+     */
     public function isUserConnectedOrRedirect(): void
     {
         if (!$this->isUserConnected()) {
@@ -655,7 +694,7 @@ class User
                 'success' => false,
                 'msg'     => getTemplateMsg()
             ]);
-            die;
+            die();
         }
     }
 
@@ -669,10 +708,17 @@ class User
         return UserLevel::getPermission($config, $this->getCurrentUserLevelID());
     }
 
+    /**
+     * @return false|mixed
+     */
     public function getCurrentUserID()
     {
         return $this->user_data['userid'] ?? false;
     }
+
+    /**
+     * @return false|mixed
+     */
     public function getCurrentUserLevelID()
     {
         return $this->user_data['level'] ?? false;
@@ -681,7 +727,7 @@ class User
     /**
      * @throws Exception
      */
-    public function delBackground($userid): void
+    public function delBackground(int $userid): void
     {
         $user = self::getOne(['userid'=>$userid]);
         $user_background = $user['background'];
@@ -691,7 +737,7 @@ class User
             if( file_exists($file) ){
                 unlink($file);
             }
-            Clipbucket_db::getInstance()->update(tbl('users'), ['background'], [''], ' userid = ' . mysql_clean($userid));
+            Clipbucket_db::getInstance()->update(tbl('users'), ['background'], [''], ' userid = ' . $userid);
         }
     }
 
@@ -813,11 +859,11 @@ class User
      */
     public function getLastStorageUseByUser(): int
     {
-        $uid = $this->get('userid');
-        $sql = 'SELECT storage_used FROM ' . tbl('users_storage_histo') . ' WHERE id_user = ' . (int)$uid . ' AND datetime = (
+        $uid = (int)$this->get('userid');
+        $sql = 'SELECT storage_used FROM ' . tbl('users_storage_histo') . ' WHERE id_user = ' . $uid . ' AND datetime = (
                     SELECT MAX(datetime)
                     FROM ' . tbl('users_storage_histo') . '
-                    WHERE id_user = ' . (int)$uid . '
+                    WHERE id_user = ' . $uid . '
                 ) ';
         $results = Clipbucket_db::getInstance()->_select($sql);
         if (empty($results)) {
@@ -836,7 +882,7 @@ class User
     public function getPeriodMaxStorageUseByUser(int $userid, string $date_start, string $date_end): int
     {
         $sql = 'SELECT MAX(storage_used) AS storage_used FROM ' . tbl('users_storage_histo') . ' 
-        WHERE id_user = ' . mysql_clean($userid) . ' 
+        WHERE id_user = ' . $userid . ' 
         AND datetime BETWEEN \'' . mysql_clean($date_start) . '\' AND \'' . mysql_clean($date_end) . '\' 
         GROUP BY id_user ';
         $results = Clipbucket_db::getInstance()->_select($sql);
@@ -868,7 +914,7 @@ class User
     public function removeUserFromContact(): void
     {
         $uid = $this->get('userid');
-        Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl('contacts') . ' WHERE userid = ' . $uid . ' OR contact_userid = ' . $uid);
+        Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl('contacts') . ' WHERE userid = ' . (int)$uid . ' OR contact_userid = ' . (int)$uid);
     }
 
     /**
@@ -892,9 +938,7 @@ class User
      */
     public function getFavoritesVideos(): array
     {
-        $uid = $this->get('userid');
-        $sql = ' SELECT id AS videoid FROM ' . tbl('favorites') . ' WHERE userid = ' . (int)$uid . ' AND type=\'v\'';
-        $results = Clipbucket_db::getInstance()->_select($sql);
+        $results = Video::getInstance()->getAllFavorites();
         if ( empty($results)) {
             return [];
         }
@@ -981,20 +1025,31 @@ class User
         if( empty($levelDetails) ){
             return false;
         }
-        $sql = 'UPDATE ' . cb_sql_table('user_levels') . ' SET user_level_active = ' . ($activate ? '\'yes\'' : '\'no\'' ) . ' WHERE user_level_id = ' . mysql_clean($user_level_id) ;
+        $sql = 'UPDATE ' . cb_sql_table('user_levels') . ' SET user_level_active = ' . ($activate ? '\'yes\'' : '\'no\'' ) . ' WHERE user_level_id = ' . (int)$user_level_id;
         return (bool)Clipbucket_db::getInstance()->execute($sql);
     }
 
     /**
-     * @return void
+     * @param $return
+     * @return string|void
      * @throws Exception
      */
-    public static function redirectAfterLogin(): void
+    public static function redirectAfterLoginOrError($return = 'redirect')
     {
         if ($_COOKIE['pageredir']) {
-            redirect_to($_COOKIE['pageredir']);
+            $url = $_COOKIE['pageredir'];
         } else {
-            redirect_to(User::getInstance()->getDefaultHomepageFromUserLevel());
+            if( BACK_END ){
+                $url = DirPath::getUrl('admin_area');
+            } else {
+                $url = User::getInstance()->getDefaultHomepageFromUserLevel();
+            }
+        }
+        if ($return == 'redirect') {
+            redirect_to($url);
+        }
+        if ($return == 'url') {
+            return $url;
         }
     }
 
@@ -1013,19 +1068,58 @@ class User
             case 'homepage':
                 $link = '';
                 break;
+
             case 'public_videos':
-                $link = 'videos_public.php';
+                if (config('videosSection') != 'yes') {
+                    $link = '';
+                } else {
+                    $link = 'videos_public.php';
+                }
                 break;
+
             case 'my_account':
                 $link = 'myaccount.php';
                 break;
+
+            case 'videos':
+                if (config('videosSection') != 'yes') {
+                    $link = '';
+                } else {
+                    $link = 'videos.php';
+                }
+                break;
+
+            case 'photos':
+                if (config('photosSection') != 'yes') {
+                    $link = '';
+                } else {
+                    $link = 'photos.php';
+                }
+                break;
+
+            case 'collections':
+                if (config('collectionsSection') != 'yes') {
+                    $link = '';
+                } else {
+                    $link = 'collections.php';
+                }
+                break;
+
+            case 'channels':
+                if (config('channelsSection') != 'yes') {
+                    $link = '';
+                } else {
+                    $link = 'channels.php';
+                }
+                break;
+
             default:
                 $link = $default_hompepage . '.php';
         }
         return Network::get_server_url() . $link;
     }
 
-    public function getDefaultHomepageList()
+    public function getDefaultHomepageList(): array
     {
         return $this->default_homepage_list;
     }
@@ -1059,16 +1153,19 @@ class User
      */
     public function delete(): void
     {
-        if( !$this->hasAdminAccess() &&
-            (config('enable_user_self_deletion') != 'yes' || $this->get('userid') != user_id()) ){
+        if( !User::getInstance()->hasAdminAccess() &&
+            (config('enable_user_self_deletion') != 'yes' || $this->get('userid') != User::getInstance()->getCurrentUserID()) ){
             e(lang('you_cant_delete_this_user'));
             return;
         }
 
         $uid = $this->get('userid');
+        $anonymous_id = userquery::getInstance()->get_anonymous_user();
 
-        // Delete reports
+        // Delete reports on deleted user
         Flag::unFlagByElementId($uid, 'user');
+        // reattribute reports by deleted user
+        Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('flags') . ' SET userid=' . (int)$anonymous_id . ' WHERE userid=' . (int)$uid);
         // Delete categories
         Category::getInstance()->unlinkAll('user', $uid);
         // Delete tags
@@ -1078,37 +1175,61 @@ class User
         // Delete user contacts
         $this->removeUserFromContact();
         // Delete channel comments
-        $params = [
-            'type' => 'channel',
-            'type_id' => $uid
-        ];
-        Comments::delete($params);
+        Comments::delete(['type' => 'channel', 'type_id' => $uid]);
+
+        $anonymous_id = userquery::getInstance()->get_anonymous_user();
+
         // Delete user Comments
-        $params = [
-            'userid' => $uid
-        ];
-        Comments::delete($params);
-        // Delete user collections
-        $collections = Collection::getInstance()->getAll(['userid' => $uid]);
-        foreach ($collections as $collection) {
-            Collections::getInstance()->delete_collection($collection['collection_id']);
-        }
-        // Delete user playlists
-        $playlists = Playlist::getInstance()->getAll(['userid' => $uid]);
-        foreach ($playlists as $playlist) {
-            CBvideo::getInstance()->action->delete_playlist($playlist['playlist_id']);
-        }
-        // Delete user photos
-        $photos = \Photo::getInstance()->getAll(['userid' => $uid]);
-        foreach ($photos as $photo) {
-            CBPhotos::getInstance()->delete_photo($photo['photo_id']);
-        }
-        // Delete user videos
-        $videos = Video::getInstance()->getAll(['userid' => $uid]);
-        foreach ($videos as $video) {
-            CBvideo::getInstance()->delete_video($video['videoid']);
+        if (config('delete_comments_on_delete_user') == 'yes') {
+            Comments::delete(['userid' => $uid]);
+        } else {
+            Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('comments') . ' SET userid=' . (int)$anonymous_id . ' WHERE userid=' . (int)$uid);
         }
 
+        // Delete user collections
+        if (config('delete_collection_on_delete_user')=='yes') {
+            $collections = Collection::getInstance()->getAll(['userid' => $uid]);
+            foreach ($collections as $collection) {
+                Collections::getInstance()->delete_collection($collection['collection_id']);
+            }
+        } else {
+            Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('collections') . ' SET userid=' . (int)$anonymous_id . ' WHERE userid=' . (int)$uid);
+            Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('collection_items') . ' SET userid=' . (int)$anonymous_id . ' WHERE userid=' . (int)$uid);
+        }
+
+        // Delete user photos
+        if (config('delete_photo_on_delete_user') == 'yes') {
+            $photos = \Photo::getInstance()->getAll(['userid' => $uid]);
+            foreach ($photos as $photo) {
+                CBPhotos::getInstance()->delete_photo($photo['photo_id']);
+            }
+        } else {
+            Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('photos') . ' SET userid=' . (int)$anonymous_id . ' WHERE userid=' . (int)$uid);
+        }
+
+        // Delete user playlists
+        if (config('delete_playlist_on_delete_user') == 'yes') {
+            $playlists = Playlist::getInstance()->getAll(['userid' => $uid]);
+            foreach ($playlists as $playlist) {
+                CBvideo::getInstance()->action->delete_playlist($playlist['playlist_id']);
+            }
+        } else {
+            Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('playlists') . ' SET userid=' . (int)$anonymous_id . ' WHERE userid=' . (int)$uid);
+            Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('playlist_items') . ' SET userid=' . (int)$anonymous_id . ' WHERE userid=' . (int)$uid);
+        }
+
+        // Delete user videos
+        if (config('delete_video_on_delete_user') == 'yes') {
+            $videos = Video::getInstance()->getAll(['userid' => $uid]);
+            foreach ($videos as $video) {
+                CBvideo::getInstance()->delete_video($video['videoid']);
+            }
+        } else {
+            Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('video') . ' SET userid=' . (int)$anonymous_id . ' WHERE userid=' . (int)$uid);
+        }
+
+        $this->deleteUserRatings($uid);
+        User::deleteObjectRatingByObjectId($uid);
         //list of functions to perform while deleting a video
         $del_user_funcs = userquery::getInstance()->delete_user_functions;
         if (is_array($del_user_funcs)) {
@@ -1124,17 +1245,20 @@ class User
         userquery::getInstance()->remove_user_subscribers($uid);
         //Deleting User PMS
         userquery::getInstance()->remove_user_pms($uid);
-
-        $anonymous_id = userquery::getInstance()->get_anonymous_user();
-        Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('flags') . ' SET userid=\'' . $anonymous_id . '\' WHERE userid=' . (int)$uid);
+        Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('messages') . ' SET message_from=' . (int)userquery::getInstance()->get_anonymous_user() . ' WHERE message_from=' . (int)$uid);
 
         Clipbucket_db::getInstance()->delete(tbl('video_users'), ['userid'], [(int)$uid]);
+        Session::kill_all_sessions($uid);
+        $this->removeFromFavoritesForAllUsers((int)$uid);
+        $this->removeFromFavoritesByUser((int)$uid);
         //Finally Removing Database entry of user
         Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl('users_storage_histo') . ' WHERE id_user =' . (int)$uid);
         Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl('email_histo') . ' WHERE userid =' . (int)$uid);
-        Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl('favorites') . ' WHERE userid =' . (int)$uid);
         Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl('user_profile') . ' WHERE userid =' . (int)$uid);
         Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl('users') . ' WHERE userid =' . (int)$uid);
+        if( empty(errorhandler::getInstance()->get_error()) ){
+            e(lang('usr_del_msg'), 'm');
+        }
     }
 
     /**
@@ -1197,7 +1321,7 @@ class User
             return false;
         }
 
-        if( $user['avcode'] != $avcode ){
+        if (empty($user['avcode']) || !hash_equals($user['avcode'], $avcode)) {
             e(lang('avcode_incorrect'));
             return false;
         }
@@ -1205,6 +1329,10 @@ class User
         if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.2', '131') ) {
             $field = ['email_confirmed', 'avcode'];
             $value = ['|f|true', RandomString(10)];
+            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '245')) {
+                $field[] = 'password_reset_expires_at';
+                $value[] = 'NULL';
+            }
             if( !empty($user['email_temp']) ) {
                 $field[] = 'email';
                 $value[] = $user['email_temp'];
@@ -1233,7 +1361,7 @@ class User
             return false;
         }
 
-        if( $user['avcode'] != $avcode ){
+        if (empty($user['avcode']) || !hash_equals($user['avcode'], $avcode)) {
             e(lang('avcode_incorrect'));
             return false;
         }
@@ -1245,17 +1373,134 @@ class User
             Clipbucket_db::getInstance()->update(tbl(User::getInstance()->getTableName()), ['welcome_email_sent'], ['yes'], ' userid=' . (int)$user['userid']);
         }
         sessionMessageHandler::add_message(lang('usr_activation_msg'), 'm',  DirPath::getUrl('root'));
+        return true;
     }
 
     /**
      * @throws Exception
      */
-    public function refreshAvcode(): string
+    public function refreshAvcode(bool $password_reset = false): string
     {
         $userid = (int)$this->get('userid');
         $avcode = RandomString(10);
-        Clipbucket_db::getInstance()->update(tbl(User::getInstance()->getTableName()), ['avcode'], [$avcode], ' userid=' . $userid);
+        $fields = ['avcode'];
+        $values = [$avcode];
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '245')) {
+            $fields[] = 'password_reset_expires_at';
+            $values[] = $password_reset ? time() + 15 * 60 : 'NULL';
+        }
+        Clipbucket_db::getInstance()->update(tbl(User::getInstance()->getTableName()), $fields, $values, ' userid=' . $userid);
         return $avcode;
+    }
+
+    public static function isPasswordResetTokenValid(array $user, $avcode): bool
+    {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '245')) {
+            return false;
+        }
+
+        return is_string($avcode)
+            && preg_match('/\A[0-9a-f]{10}\z/', $avcode) === 1
+            && !empty($user['avcode'])
+            && is_string($user['avcode'])
+            && !empty($user['password_reset_expires_at'])
+            && (int)$user['password_reset_expires_at'] > time()
+            && hash_equals($user['avcode'], $avcode);
+    }
+
+    /**
+     * @throws Exception
+     */
+    public static function changePasswordWithResetToken(array $user, $avcode, string $password): bool
+    {
+        if (!self::isPasswordResetTokenValid($user, $avcode)) {
+            return false;
+        }
+
+        // Consume only the token that was checked, while it is still valid.
+        $db = Clipbucket_db::getInstance();
+        $updated = $db->update(tbl('users'), ['password', 'avcode', 'password_reset_expires_at'],
+            [pass_code($password, $user['userid']), '', 'NULL'],
+            ' userid=' . (int)$user['userid']
+            . " AND BINARY avcode = '" . mysql_clean($avcode) . "'"
+            . ' AND password_reset_expires_at = ' . (int)$user['password_reset_expires_at']
+            . ' AND password_reset_expires_at > ' . time());
+        if (!$updated || $db->Affected_Rows() !== 1) {
+            return false;
+        }
+
+        Session::kill_all_sessions($user['userid']);
+        return true;
+    }
+
+    /**
+     * @return array|string[]
+     * @throws Exception
+     */
+    public static function getFlagConstraint(): array
+    {
+        $info = static::getObjectTableAndFieldId();
+        return [
+            'join'   => ' LEFT JOIN ' . cb_sql_table(Flag::getTableName()) . ' ON ' . Flag::getTableName() . '.id_element = ' . $info['table_name'] . '.' . $info['field_id'] . ' AND ' . Flag::getTableName() . '.id_flag_element_type = ' . static::getTypeId(),
+            'select' => ' IF(COUNT(distinct ' . Flag::getTableName() . '.flag_id) > 0, 1, 0) AS is_flagged',
+        ];
+    }
+
+    /**
+     * @param $user_id
+     * @return void
+     * @throws Exception
+     */
+    public function deleteUserRatings($user_id): void
+    {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '117')) {
+            throw new Exception(lang('cant_perform_action_until_app_fully_updated'));
+        }
+        $user_id = (int)$user_id;
+        $video_rates = Video::getAllRates(['userid'=>$user_id]);
+        foreach ($video_rates as $video_rate) {
+            $total = $video_rate['value'] == 0 ? 'total_rate_down' : 'total_rate_up';
+            if ($video_rate[$total] > 0) {
+                Video::updateObjectRating($video_rate['id_video'], $total, '-');
+            }
+            Video::deleteObjectRating($video_rate['id_video'], $user_id);
+        }
+
+        $photo_rates = Photo::getAllRates(['userid'=>$user_id]);
+        foreach ($photo_rates as $photo_rate) {
+            $total = $photo_rate['value'] == 0 ? 'total_rate_down' : 'total_rate_up';
+            if ($photo_rate[$total] > 0) {
+                Photo::updateObjectRating($photo_rate['id_photo'], $total, '-');
+            }
+            Photo::deleteObjectRating($photo_rate['id_photo'], $user_id);
+        }
+
+        $collection_rates = Collection::getAllRates(['userid'=>$user_id]);
+        foreach ($collection_rates as $collection_rate) {
+            $total = $collection_rate['value'] == 0 ? 'total_rate_down' : 'total_rate_up';
+            if ($collection_rate[$total] > 0) {
+                Collection::updateObjectRating($collection_rate['id_collection'], $total, '-');
+            }
+            Collection::deleteObjectRating($collection_rate['id_collection'], $user_id);
+        }
+
+        $comment_rates = Comments::getAllRates(['userid'=>$user_id]);
+        foreach ($comment_rates as $comment_rate) {
+            $total = $comment_rate['value'] == 0 ? 'total_rate_down' : 'total_rate_up';
+            if ($comment_rate[$total] > 0) {
+                Comments::updateObjectRating($comment_rate['id_comment'], $total, '-');
+            }
+            Comments::deleteObjectRating($comment_rate['id_comment'], $user_id);
+        }
+
+        $user_rates = User::getAllRates(['userid'=>$user_id]);
+        foreach ($user_rates as $user_rate) {
+            $total = $user_rate['value'] == 0 ? 'total_rate_down' : 'total_rate_up';
+            if ($user_rate[$total] > 0) {
+                User::updateObjectRating($user_rate['id_channel'], $total, '-');
+            }
+            User::deleteObjectRating($user_rate['id_channel'], $user_id);
+        }
     }
 
 }
@@ -1513,10 +1758,11 @@ class userquery extends CBCategory
         //Error Logging
         if (!empty($msg)) {
             //Logging Action
-            $log_array['success'] = 'no';
-            $log_array['details'] = $msg['val'];
-            $log_array['username'] = $username;
-            insert_log('Login', $log_array);
+            insert_log('login', [
+                'success'  => 'no',
+                'details'  => $msg['val'],
+                'username' => $username
+            ]);
         }
         return false;
     }
@@ -1586,14 +1832,14 @@ class userquery extends CBCategory
         $this->init();
 
         //Logging Action
-        $log_array = [
+        insert_log('login', [
             'username'  => $udetails['username'],
             'userid'    => $udetails['userid'],
             'useremail' => $udetails['email'],
             'success'   => 'yes',
-            'level'     => $udetails['level']
-        ];
-        insert_log('Login', $log_array);
+            'level'     => $udetails['level'],
+            'action_obj_id' => $udetails['userid']
+        ]);
         return true;
     }
 
@@ -1648,87 +1894,6 @@ class userquery extends CBCategory
     }
 
     /**
-     * Function used to delete user
-     *
-     * @param $uid
-     *
-     * @throws Exception
-     */
-    function delete_user($uid): void
-    {
-        if( !$this->user_exists($uid) ){
-            e(lang('user_doesnt_exist'));
-            return;
-        }
-
-        if( user_id() == $uid || !User::getInstance()->hasAdminAccess() ){
-            e(lang('you_cant_delete_this_user'));
-            return;
-        }
-
-        $udetails = $this->get_user_details($uid);
-
-        //list of functions to perform while deleting a video
-        $del_user_funcs = $this->delete_user_functions;
-        if (is_array($del_user_funcs)) {
-            foreach ($del_user_funcs as $func) {
-                if (function_exists($func)) {
-                    $func($udetails);
-                }
-            }
-        }
-
-        //Removing Subscriptions and subscribers
-        $this->remove_user_subscriptions($uid);
-        $this->remove_user_subscribers($uid);
-
-        //delete reports for this user
-        Flag::unFlagByElementId($uid, 'user');
-
-        $anonymous_id = $this->get_anonymous_user();
-        //Changing User Videos To Anonymous
-        Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('video') . ' SET userid=\'' . $anonymous_id . '\' WHERE userid=' . (int)$uid);
-        //Deleting User Contacts
-        User::getInstance($uid)->removeUserFromContact();
-
-        //Deleting User PMS
-        $this->remove_user_pms($uid);
-        //Changing From Messages to Anonymous
-        Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('messages') . ' SET message_from=\'' . $anonymous_id . '\' WHERE message_from=' . (int)$uid);
-        Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('photos') . ' SET userid=\'' . $anonymous_id . '\' WHERE userid=' . (int)$uid);
-        Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('collections') . ' SET userid=\'' . $anonymous_id . '\' WHERE userid=' . (int)$uid);
-        Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('collection_items') . ' SET userid=\'' . $anonymous_id . '\' WHERE userid=' . (int)$uid);
-        Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('playlists') . ' SET userid=\'' . $anonymous_id . '\' WHERE userid=' . (int)$uid);
-        Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('playlist_items') . ' SET userid=\'' . $anonymous_id . '\' WHERE userid=' . (int)$uid);
-        Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('flags') . ' SET userid=\'' . $anonymous_id . '\' WHERE userid=' . (int)$uid);
-
-        //Removing channel Comments
-        $params = [];
-        $params['type'] = 'channel';
-        $params['type_id'] = $uid;
-        Comments::delete($params);
-
-        //Remove tags
-        Tags::deleteTags('profile', $uid);
-        //Remove categories
-        Category::getInstance()->unlinkAll('user', $uid);
-
-        //Finally Removing Database entry of user
-        Clipbucket_db::getInstance()->delete(tbl('video_users'), ['userid'], [(int)$uid]);
-        Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl('users_storage_histo') . ' WHERE id_user =' . (int)$uid);
-        Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl('email_histo') . ' WHERE userid =' . (int)$uid);
-        Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl('favorites') . ' WHERE userid =' . (int)$uid);
-        Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl('user_profile') . ' WHERE userid =' . (int)$uid);
-        Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl('users') . ' WHERE userid =' . (int)$uid);
-
-        User::getInstance($uid)->cleanUserFeed();
-
-        if( empty(errorhandler::getInstance()->get_error()) ){
-            e(lang('usr_del_msg'), 'm');
-        }
-    }
-
-    /**
      * Remove all user subscriptions
      *
      * @param $uid
@@ -1774,7 +1939,7 @@ class userquery extends CBCategory
         } else {
             $field = 'username';
         }
-        $result = Clipbucket_db::getInstance()->count(tbl($this->dbtbl['users']), 'userid', $field.'=\'' . $id . '\'', '',60);
+        $result = Clipbucket_db::getInstance()->count(tbl($this->dbtbl['users']), 'userid', $field.'=\'' . mysql_clean($id) . '\'', '',60);
 
         if ($result > 0) {
             return true;
@@ -1908,47 +2073,30 @@ class userquery extends CBCategory
     /**
      * Function used to add contact
      *
-     * @param $uid
-     * @param $fid
+     * @param $sender_id
+     * @param $friend_id
      *
      * @throws Exception
      */
-    function add_contact($uid, $fid): void
+    function add_contact($sender_id, $friend_id): void
     {
-        $friend = $this->get_user_details($fid);
-        $sender = $this->get_user_details($uid);
+        $friend = User::getInstance()->getOne(['userid' => $friend_id]);
+        $sender = User::getInstance()->getOne(['userid' => $sender_id]);
 
         if (!$friend) {
             e(lang('usr_exist_err'));
-        } elseif ($this->is_requested_friend($uid, $fid)) {
+        } elseif ($this->is_requested_friend($sender_id, $friend_id)) {
             e(lang('you_already_sent_frend_request'));
-        } elseif ($this->is_requested_friend($uid, $fid, 'in')) {
-            $this->confirm_friend($fid, $uid);
+        } elseif ($this->is_requested_friend($sender_id, $friend_id, 'in')) {
+            $this->confirm_friend($friend_id, $sender_id);
             e(lang('friend_added'));
-        } elseif ($uid == $fid) {
+        } elseif ($sender_id == $friend_id) {
             e(lang('friend_add_himself_error'));
         } else {
             Clipbucket_db::getInstance()->insert(tbl($this->dbtbl['contacts']), ['userid', 'contact_userid', 'date_added', 'request_type'],
-                [$uid, $fid, now(), 'out']);
-            $insert_id = Clipbucket_db::getInstance()->insert_id();
-
+                [$sender_id, $friend_id, now(), 'out']);
             e(lang('friend_request_sent'), 'm');
-
-            //Sending friendship request email
-            $tpl = CBEmail::getInstance()->get_template('friend_request');
-
-            $var = [
-                '{reciever}'     => $friend['username'],
-                '{sender}'       => $sender['username'],
-                '{sender_link}'  => $this->profile_link($sender),
-                '{request_link}' => '/manage_contacts.php?mode=request&confirm=' . $uid
-            ];
-
-            $subj = CBEmail::getInstance()->replace($tpl['email_template_subject'], $var);
-            $msg = nl2br(CBEmail::getInstance()->replace($tpl['email_template'], $var));
-
-            //Now Finally Sending Email
-            #cbmail(['to'=>$friend['email'],'from'=>WEBSITE_EMAIL,'subject'=>$subj,'content'=>$msg]);
+            Email::send_friend_request($friend['email'], $sender['username']);
         }
 
     }
@@ -2058,14 +2206,13 @@ class userquery extends CBCategory
 
             EmailTemplate::sendMail('friend_confirmation', $receiver_id, $var);
 
-            $log_array = [
+            insert_log('add_friend', [
                 'success'       => 'yes',
                 'action_obj_id' => $friend['userid'],
                 'details'       => 'friend with ' . $friend['username']
-            ];
-            insert_log('add_friend', $log_array);
+            ]);
 
-            $log_array = [
+            insert_log('add_friend', [
                 'success'       => 'yes',
                 'username'      => $friend['username'],
                 'userid'        => $friend['userid'],
@@ -2073,8 +2220,7 @@ class userquery extends CBCategory
                 'useremail'     => $friend['email'],
                 'action_obj_id' => user_id(),
                 'details'       => 'friend with ' . user_id()
-            ];
-            insert_log('add_friend', $log_array);
+            ]);
         }
     }
 
@@ -2216,17 +2362,17 @@ class userquery extends CBCategory
     {
 
         $sql = 'select * FROM `'.tbl('subscriptions').'`
-        WHERE subscribed_to = '.mysql_clean($user_id).' AND userid NOT IN (
-            SELECT userid FROM cb_contacts WHERE contact_userid = '.mysql_clean($user_id).'
+        WHERE subscribed_to = ' . (int)$user_id . ' AND userid NOT IN (
+            SELECT userid FROM cb_contacts WHERE contact_userid = ' . (int)$user_id . '
         );';
         $res = Clipbucket_db::getInstance()->_select($sql);
         foreach ($res as $subscription) {
             Clipbucket_db::getInstance()->delete(tbl('subscriptions'), ['subscription_id'], [$subscription['subscription_id']]);
             Clipbucket_db::getInstance()->update(tbl($this->dbtbl['users']), ['subscribers'],
-                [$this->get_user_subscribers($subscription['subscribed_to'], true)], " userid=".$subscription['subscribed_to']);
+                [$this->get_user_subscribers($subscription['subscribed_to'], true)], ' userid = ' . (int)$subscription['subscribed_to']);
         }
         Clipbucket_db::getInstance()->update(tbl($this->dbtbl['users']), ['total_subscriptions'],
-            [$this->get_user_subscriptions($user_id, 'count')], " userid=".$user_id);
+            [$this->get_user_subscriptions($user_id, 'count')], ' userid = ' . (int)$user_id);
     }
 
 
@@ -2238,7 +2384,7 @@ class userquery extends CBCategory
      */
     function increment_watched_videos($userid): void
     {
-        Clipbucket_db::getInstance()->update(tbl($this->dbtbl['users']), ['total_watched'], ['|f|total_watched+1'], ' userid=\'' . $userid . '\'');
+        Clipbucket_db::getInstance()->update(tbl($this->dbtbl['users']), ['total_watched'], ['|f|total_watched+1'], ' userid = ' . (int)$userid);
     }
 
     /**
@@ -2274,13 +2420,12 @@ class userquery extends CBCategory
             Clipbucket_db::getInstance()->update(tbl($this->dbtbl['users']), ['total_subscriptions'],
                 [$this->get_user_subscriptions($user, 'count')], " userid='$user' ");
             //Logging Comment
-            $log_array = [
+            insert_log('subscribe', [
                 'success'        => 'yes',
                 'details'        => 'subsribed to ' . $to_user['username'],
                 'action_obj_id'  => $to_user['userid'],
                 'action_done_id' => Clipbucket_db::getInstance()->insert_id()
-            ];
-            insert_log('subscribe', $log_array);
+            ]);
 
             e(lang('usr_sub_msg', $to_user['username']), 'm');
         }
@@ -2357,37 +2502,37 @@ class userquery extends CBCategory
     /**
      * Function used to get user subscribers
      *
-     * @param $id
+     * @param int $id
      * @param bool $count
      *
      * @return array|bool
      * @throws Exception
      */
-    function get_user_subscribers($id, $count = false)
+    function get_user_subscribers(int $id, $count = false)
     {
         if (!$count) {
             $result = Clipbucket_db::getInstance()->select(tbl('subscriptions'), '*',
-                " subscribed_to='$id' ");
+                ' subscribed_to = ' . $id);
             if (count($result) > 0) {
                 return $result;
             }
             return false;
         }
-        return Clipbucket_db::getInstance()->count(tbl($this->dbtbl['subtbl']), 'subscription_id', " subscribed_to='$id' ");
+        return Clipbucket_db::getInstance()->count(tbl($this->dbtbl['subtbl']), 'subscription_id', ' subscribed_to = ' . $id);
     }
 
     /**
      * function used to get user subscribers with details
      *
-     * @param      $id
+     * @param int $id
      * @param null $limit
      *
      * @return array|bool
      * @throws Exception
      */
-    function get_user_subscribers_detail($id, $limit = null)
+    function get_user_subscribers_detail(int $id, $limit = null)
     {
-        $result = Clipbucket_db::getInstance()->select(tbl('users,' . $this->dbtbl['subtbl']), '*', ' ' . tbl('subscriptions.subscribed_to') . " = '$id' AND " . tbl('subscriptions.userid') . '=' . tbl('users.userid'), $limit);
+        $result = Clipbucket_db::getInstance()->select(tbl('users,' . $this->dbtbl['subtbl']), '*', ' ' . tbl('subscriptions.subscribed_to') . ' = ' . $id . ' AND ' . tbl('subscriptions.userid') . '=' . tbl('users.userid'), $limit);
         if (count($result) > 0) {
             return $result;
         }
@@ -2397,16 +2542,16 @@ class userquery extends CBCategory
     /**
      * Function used to get user subscriptions
      *
-     * @param      $id
+     * @param int $id
      * @param null $limit
      *
      * @return array|bool
      * @throws Exception
      */
-    function get_user_subscriptions($id, $limit = null)
+    function get_user_subscriptions(int $id, $limit = null)
     {
         if ($limit != 'count') {
-            $result = Clipbucket_db::getInstance()->select(tbl('users,' . $this->dbtbl['subtbl']), '*', ' ' . tbl('subscriptions.userid') . " = '$id' AND " . tbl('subscriptions.subscribed_to') . '=' . tbl('users.userid'), $limit);
+            $result = Clipbucket_db::getInstance()->select(tbl('users,' . $this->dbtbl['subtbl']), '*', ' ' . tbl('subscriptions.userid') . ' = ' . $id . ' AND ' . tbl('subscriptions.subscribed_to') . '=' . tbl('users.userid'), $limit);
 
             if (count($result) > 0) {
                 return $result;
@@ -2414,7 +2559,7 @@ class userquery extends CBCategory
             return false;
         }
 
-        return Clipbucket_db::getInstance()->count(tbl($this->dbtbl['subtbl']), 'subscription_id', " userid = '$id'");
+        return Clipbucket_db::getInstance()->count(tbl($this->dbtbl['subtbl']), 'subscription_id', ' userid = ' . $id);
     }
 
     /**
@@ -2426,6 +2571,10 @@ class userquery extends CBCategory
      */
     function reset_password($input, bool $check_is_connected = true): bool
     {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '245')) {
+            e('Sorry, you cannot perform this action until the application has been fully updated by an administrator');
+            return false;
+        }
         if ($check_is_connected && User::getInstance()->isUserConnected()) {
             return false;
         }
@@ -2446,7 +2595,7 @@ class userquery extends CBCategory
             return true;
         }
 
-        $avcode = User::getInstance($user['userid'])->refreshAvcode();
+        $avcode = User::getInstance($user['userid'])->refreshAvcode(true);
         $var = [
             'reset_password_link' => DirPath::getUrl('root') . 'forgot.php?mode=reset_pass&email=' . $user['email'] . '&avcode=' . $avcode,
             'avcode'              => $avcode
@@ -2485,7 +2634,7 @@ class userquery extends CBCategory
      */
     function UpdateLastActive($username): void
     {
-        $sql = 'UPDATE ' . tbl('users') . " SET last_active = '" . now() . "' WHERE username='" . $username . "' OR userid='" . $username . "' ";
+        $sql = 'UPDATE ' . tbl('users') . " SET last_active = '" . now() . "' WHERE username='" . mysql_clean($username) . "' OR userid=" . (int)$username;
         Clipbucket_db::getInstance()->execute($sql);
     }
 
@@ -2604,9 +2753,9 @@ class userquery extends CBCategory
     function get_user_field($uid, $field)
     {
         if (is_numeric($uid)) {
-            $results = Clipbucket_db::getInstance()->select(tbl('users'), $field, "userid='$uid'");
+            $results = Clipbucket_db::getInstance()->select(tbl('users'), $field, 'userid = ' . (int)$uid);
         } else {
-            $results = Clipbucket_db::getInstance()->select(tbl('users'), $field, "username='$uid'");
+            $results = Clipbucket_db::getInstance()->select(tbl('users'), $field, 'username = \'' . mysql_clean($uid) . '\'');
         }
 
         if (count($results) > 0) {
@@ -2615,6 +2764,9 @@ class userquery extends CBCategory
         return false;
     }
 
+    /**
+     * @throws Exception
+     */
     function get_user_fields($uid, $field)
     {
         return $this->get_user_field($uid, $field);
@@ -2654,14 +2806,13 @@ class userquery extends CBCategory
     /**
      * Function used to get level details
      *
-     * @param : level_id INT
-     *
+     * @param int $lid
      * @return bool|array
      * @throws Exception
      */
-    function get_level_details($lid)
+    function get_level_details(int $lid)
     {
-        $results = Clipbucket_db::getInstance()->select(tbl('user_levels'), '*', " user_level_id='$lid' AND user_level_id NOT IN (SELECT user_level_id FROM ".tbl('user_levels')." WHERE user_level_name LIKE 'Anonymous')");
+        $results = Clipbucket_db::getInstance()->select(tbl('user_levels'), '*', ' user_level_id = ' . $lid . ' AND user_level_id NOT IN (SELECT user_level_id FROM '.tbl('user_levels').' WHERE user_level_name LIKE \'Anonymous\')');
         if (count($results) > 0) {
             return $results[0];
         }
@@ -2847,7 +2998,7 @@ class userquery extends CBCategory
             $udetails = $this->get_user_details($udetails);
         }
         if ($udetails['userid'] == $this->get_anonymous_user()) {
-            return '';
+            return '#';
         }
 
         $username = display_clean($udetails['user_username'] ?? $udetails['username']);
@@ -2901,7 +3052,29 @@ class userquery extends CBCategory
         $select = [];
         $join = '';
         $group = [];
-        $user_profile_fields = ['userid','show_my_collections','featured_video', 'show_dob', 'time_zone', 'fb_url', 'twitter_url', 'insta_url', 'show_profile', 'allow_comments', 'allow_ratings', 'allow_subscription', 'content_filter', 'icon_id', 'browse_criteria', 'background', 'rating', 'voters', 'rated_by', 'show_my_videos', 'show_my_photos', 'show_my_subscriptions', 'show_my_subscribers', 'show_my_friends'];
+        $user_profile_fields = [
+            'userid',
+            'show_my_collections',
+            'featured_video',
+            'show_dob',
+            'time_zone',
+            'fb_url',
+            'twitter_url',
+            'insta_url',
+            'show_profile',
+            'allow_comments',
+            'allow_ratings',
+            'allow_subscription',
+            'content_filter',
+            'icon_id',
+            'browse_criteria',
+            'background',
+            'show_my_videos',
+            'show_my_photos',
+            'show_my_subscriptions',
+            'show_my_subscribers',
+            'show_my_friends'
+        ];
 
         if( config('enable_user_firstname_lastname') == 'yes' ){
             $user_profile_fields[] = 'first_name';
@@ -2963,6 +3136,15 @@ class userquery extends CBCategory
             $user_profile_fields[] = 'profile_slogan';
         }
 
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '117')) {
+            $user_profile_fields[] = 'total_rate_up';
+            $user_profile_fields[] = 'total_rate_down';
+        } else {
+            $user_profile_fields[] = 'rating';
+            $user_profile_fields[] = 'rated_by';
+            $user_profile_fields[] = 'voters';
+        }
+
         foreach($user_profile_fields as $field){
             $select[] = 'UP.' . $field;
         }
@@ -2977,7 +3159,7 @@ class userquery extends CBCategory
         $query = 'SELECT ' . implode(', ', $select) . '
                     FROM ' . tbl($this->dbtbl['user_profile']) . ' UP
                    ' . $join . '
-                    WHERE UP.userid = ' . mysql_clean($uid) . '
+                    WHERE UP.userid = ' . (int)$uid . '
                    ' . (empty($group) ? '' : ' GROUP BY ' . implode(', ', $group));
         $result = Clipbucket_db::getInstance()->_select($query, 60);
 
@@ -3083,6 +3265,8 @@ class userquery extends CBCategory
                 e(lang('usr_email_err1'));
             } elseif (!Email::isValid($array['email'])) {
                 e(lang('usr_email_err2'));
+            } elseif (config('enable_allow_alias_email') != 'yes' && str_contains($array['email'], '+')) {
+                e(lang('error_alias_email_not_allowed'));
             } elseif (email_exists($array['email']) && $array['email'] != $array['demail']) {
                 e(lang('usr_email_err3'));
             } else {
@@ -3111,29 +3295,6 @@ class userquery extends CBCategory
                 $uquery_field[] = 'level';
                 $uquery_val[] = $array['level'];
             }
-
-            //Checking for user stats
-            $uquery_field[] = 'profile_hits';
-            $uquery_val[] = $array['profile_hits'];
-            $uquery_field[] = 'total_watched';
-            $uquery_val[] = $array['total_watched'];
-            $uquery_field[] = 'total_videos';
-            $uquery_val[] = $array['total_videos'];
-            $uquery_field[] = 'total_comments';
-            $uquery_val[] = $array['total_comments'];
-            $uquery_field[] = 'subscribers';
-            $uquery_val[] = $array['subscribers'];
-            $uquery_field[] = 'comments_count';
-            $uquery_val[] = $array['comments_count'];
-            $query_field[] = 'rating';
-
-            $rating = $array['rating'];
-            if ($rating < 1 || $rating > 10) {
-                $rating = 1;
-            }
-            $query_val[] = $rating;
-            $query_field[] = 'rated_by';
-            $query_val[] = $array['rated_by'];
 
             //Changing Joined Date
             if (isset($array['doj'])) {
@@ -3285,12 +3446,12 @@ class userquery extends CBCategory
 
         //updating user profile
         if (!error() && !empty($query_field)) {
-            $log_array = [
-                'success' => 'yes',
-                'details' => 'updated profile'
-            ];
             //Login Upload
-            insert_log('profile_update', $log_array);
+            insert_log('profile_update', [
+                'success'       => 'yes',
+                'details'       => 'updated profile',
+                'action_obj_id' => $array['userid']
+            ]);
 
             Clipbucket_db::getInstance()->update(tbl($this->dbtbl['user_profile']), $query_field, $query_val, " userid='" . mysql_clean($array['userid']) . "'");
 
@@ -3312,40 +3473,65 @@ class userquery extends CBCategory
      */
     function update_user_avatar_bg($array)
     {
-        //Deleting User Avatar
-        if ($array['delete_avatar'] == 'yes') {
-            $udetails = $this->get_user_details(user_id());
-
-            $file = DirPath::get('avatars') . $udetails['avatar'];
-            if( file_exists($file) ){
-                unlink($file);
+        if (!empty($_FILES['background_file']['name'])) {
+            $file = Upload::getInstance()->upload_user_file('background', $_FILES['background_file'], User::getInstance()->getCurrentUserID());
+            if ($file) {
+                $uquery_field = ['background'];
+                $uquery_val = [$file];
+                //Login Upload
+                insert_log('background_upload', [
+                    'success'       => 'yes',
+                    'details'       => 'updated background',
+                    'action_obj_id' => User::getInstance()->getCurrentUserID()
+                ]);
+                Clipbucket_db::getInstance()->update(tbl($this->dbtbl['users']), $uquery_field, $uquery_val, ' userid=\'' . User::getInstance()->getCurrentUserID() . '\'');
+                e(lang('usr_background_update'), 'm');
             }
-
-            $uquery_field[] = 'avatar';
-            $uquery_val[] = '';
-
-            $uquery_field[] = 'avatar_url';
-            $uquery_val[] = '';
         } else {
-            if (config('picture_url') == 'yes') {
-                if( filter_var($array['avatar_url'], FILTER_VALIDATE_URL) || empty($array['avatar_url']) ){
-                    //Updating User Avatar
-                    $uquery_field[] = 'avatar_url';
-                    $uquery_val[] = $array['avatar_url'];
-                } else {
-                    e(lang('incorrect_url'));
+            //Deleting User Avatar
+            if ($array['delete_avatar'] == 'yes') {
+                $udetails = $this->get_user_details(user_id());
+
+                $file = DirPath::get('avatars') . $udetails['avatar'];
+                if (file_exists($file)) {
+                    unlink($file);
+                }
+
+                $uquery_field[] = 'avatar';
+                $uquery_val[] = '';
+
+                $uquery_field[] = 'avatar_url';
+                $uquery_val[] = '';
+
+            } else {
+                if (config('picture_url') == 'yes') {
+                    if (filter_var($array['avatar_url'], FILTER_VALIDATE_URL) || empty($array['avatar_url'])) {
+                        //Updating User Avatar
+                        $uquery_field[] = 'avatar_url';
+                        $uquery_val[] = $array['avatar_url'];
+                    } else {
+                        e(lang('incorrect_url'));
+                    }
+                }
+
+                if (!empty($_FILES['avatar_file']['name'])) {
+                    $file = Upload::getInstance()->upload_user_file('avatar', $_FILES['avatar_file'], user_id());
+                    if ($file) {
+                        $uquery_field[] = 'avatar';
+                        $uquery_val[] = $file;
+                    }
                 }
             }
 
-            if( !empty($_FILES['avatar_file']['name']) ){
-                $file = Upload::getInstance()->upload_user_file('avatar', $_FILES['avatar_file'], user_id());
-                if ($file) {
-                    $uquery_field[] = 'avatar';
-                    $uquery_val[] = $file;
-                }
-            }
+            //Login Upload
+            insert_log('avatar_upload', [
+                'success'       => 'yes',
+                'details'       => 'updated avatar',
+                'action_obj_id' => User::getInstance()->getCurrentUserID()
+            ]);
+            Clipbucket_db::getInstance()->update(tbl($this->dbtbl['users']), $uquery_field, $uquery_val, ' userid=\'' . User::getInstance()->getCurrentUserID() . '\'');
+            e(lang('usr_avatar_update'), 'm');
         }
-
 
         /* TODO : Re-implement background edition interface or delete this
         //Deleting User Bg
@@ -3372,24 +3558,6 @@ class userquery extends CBCategory
         }
         */
 
-        if( !empty($_FILES['background_file']['name']) ){
-            $file = Upload::getInstance()->upload_user_file('background', $_FILES['background_file'], user_id());
-            if ($file) {
-                $uquery_field[] = 'background';
-                $uquery_val[] = $file;
-            }
-        }
-
-        $log_array = [
-            'success' => 'yes',
-            'details' => 'updated profile'
-        ];
-
-        //Login Upload
-        insert_log('profile_update', $log_array);
-
-        Clipbucket_db::getInstance()->update(tbl($this->dbtbl['users']), $uquery_field, $uquery_val, ' userid=\'' . user_id() . '\'');
-        e(lang('usr_avatar_bg_update'), 'm');
     }
 
     /**
@@ -3416,7 +3584,7 @@ class userquery extends CBCategory
             unlink($data['filepath']);
             return [
                 'status' => false,
-                'msg'    => lang('File width exeeds') . ' ' . config('max_bg_width') . 'px'
+                'msg'    => lang('file_width_exceeds', config('max_bg_width'))
             ];
         }
 
@@ -3427,15 +3595,14 @@ class userquery extends CBCategory
 
         if (rename($data['filepath'], $file_path)) {
             unlink($data['filepath']);
-            $imgObj = new ResizeImage();
-            if (!$imgObj->ValidateImage($file_path,  $data['extension'])) {
+            if (!Photo::ValidateImage($file_path)) {
                 @unlink($file_path);
                 return [
                     'status' => false,
                     'msg'    => 'Invalid file type'
                 ];
             }
-            Clipbucket_db::getInstance()->update(tbl('users'), ['background'], [$file_name], ' userid = ' . mysql_clean($data['user_id']));
+            Clipbucket_db::getInstance()->update(tbl('users'), ['background'], [$file_name], ' userid = ' . (int)$data['user_id']);
             return [
                 'status' => true,
                 'msg'    => 'Succesfully Uploaded'
@@ -3830,13 +3997,13 @@ class userquery extends CBCategory
         if ($user != user_name() && !is_numeric($user) && $this->user_exists($user)) {
             $banned_users = $this->udetails['banned_users'];
             if ($banned_users) {
-                $banned_users .= ",$user";
+                $banned_users .= ',' . mysql_clean($user);
             } else {
-                $banned_users = "$user";
+                $banned_users = mysql_clean($user);
             }
 
             if (!$this->is_user_banned($user)) {
-                Clipbucket_db::getInstance()->update(tbl($this->dbtbl['users']), ['banned_users'], [$banned_users], " userid='$uid'");
+                Clipbucket_db::getInstance()->update(tbl($this->dbtbl['users']), ['banned_users'], [$banned_users], ' userid= ' . (int)$uid);
                 e(lang('user_blocked'), 'm');
             } else {
                 e(lang('user_already_blocked'));
@@ -3864,9 +4031,9 @@ class userquery extends CBCategory
 
         if (!$banned_users) {
             if (is_numeric($user)) {
-                $result = Clipbucket_db::getInstance()->select(tbl($this->dbtbl['users']), 'banned_users', " userid='$user' ");
+                $result = Clipbucket_db::getInstance()->select(tbl($this->dbtbl['users']), 'banned_users', ' userid = ' . (int)$user);
             } else {
-                $result = Clipbucket_db::getInstance()->select(tbl($this->dbtbl['users']), 'banned_users', " username='$user' ");
+                $result = Clipbucket_db::getInstance()->select(tbl($this->dbtbl['users']), 'banned_users', ' username = \'' . mysql_clean($user) . '\'');
             }
             $banned_users = $result[0]['banned_users'];
         }
@@ -4167,6 +4334,12 @@ class userquery extends CBCategory
                     }
                 }
 
+                if ($name == 'email') {
+                    if (config('enable_allow_alias_email')!='yes' && str_contains($val,'+')) {
+                        e(lang('error_alias_email_not_allowed'));
+                        return false;
+                    }
+                }
 
                 if (!empty($field['db_field'])) {
                     $query_field[] = $field['db_field'];
@@ -4326,8 +4499,10 @@ class userquery extends CBCategory
             $fields_data[] = '';
             $fields_list[] = 'background';
             $fields_data[] = '';
-            $fields_list[] = 'voters';
-            $fields_data[] = '';
+            if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '117')) {
+                $fields_list[] = 'voters';
+                $fields_data[] = '';
+            }
 
             Clipbucket_db::getInstance()->insert(tbl(userquery::getInstance()->dbtbl['user_profile']), $fields_list, $fields_data);
 
@@ -4338,17 +4513,16 @@ class userquery extends CBCategory
                 $this->send_welcome_email($insert_id);
             }
 
-            $log_array = [
+
+            //Login Signup
+            insert_log('signup', [
                 'username'  => $array['username'],
                 'userid'    => $insert_id,
                 'userlevel' => $array['level'],
                 'useremail' => $array['email'],
                 'success'   => 'yes',
                 'details'   => sprintf('%s signed up', $array['username'])
-            ];
-
-            //Login Signup
-            insert_log('signup', $log_array);
+            ]);
 
             //Adding User has Signup Feed
             addFeed(['action' => 'signup', 'object_id' => $insert_id, 'object' => 'signup', 'uid' => $insert_id]);
@@ -4515,9 +4689,17 @@ class userquery extends CBCategory
 
         if (empty($params['count_only'])) {
             $fields = [
-                'users'   => get_user_fields(),
-                'profile' => ['rating', 'rated_by', 'voters']
+                'users'   => get_user_fields()
             ];
+
+            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '117')) {
+                $fields['profile'][] = 'total_rate_up';
+                $fields['profile'][] = 'total_rate_down';
+            } else {
+                $fields['profile'][] = 'rating';
+                $fields['profile'][] = 'rated_by';
+                $fields['profile'][] = 'voters';
+            }
 
             if( config('enable_user_firstname_lastname') == 'yes' ){
                 $fields['profile'][] = 'first_name';
@@ -4653,12 +4835,12 @@ class userquery extends CBCategory
     /**
      * Function will let admin to login as user
      *
-     * @param      $id
+     * @param int $id
      *
      * @return bool
      * @throws Exception
      */
-    function login_as_user($id): bool
+    function login_as_user(int $id): bool
     {
         $udetails = $this->get_user_details($id);
         if ($udetails) {
@@ -4674,10 +4856,9 @@ class userquery extends CBCategory
 
             //Error Logging
             if (!empty($msg)) {
-                //Logging Action
                 $log_array['success'] = 'no';
                 $log_array['details'] = $msg[0]['val'];
-                insert_log('Login as', $log_array);
+                insert_log('login_as', $log_array);
             }
         }
 
@@ -4689,18 +4870,18 @@ class userquery extends CBCategory
      * Function used to get anonymous user
      * @throws Exception
      */
-    function get_anonymous_user()
+    function get_anonymous_user(): int
     {
         /*Added to resolve bug 222*/
-        $result = Clipbucket_db::getInstance()->select(tbl('users'), 'userid', " username='anonymous' AND email='anonymous@website'", '1');
+        $result = Clipbucket_db::getInstance()->select(tbl('users'), 'userid', ' username = \'anonymous\' AND email = \'anonymous@website\'', '1');
         if (isset($result[0]['userid'])) {
-            return $result[0]['userid'];
+            return (int)$result[0]['userid'];
         }
 
         execute_sql_file(\DirPath::get('cb_install') . 'sql' .DIRECTORY_SEPARATOR . 'add_anonymous_user.sql');
 
-        $result = Clipbucket_db::getInstance()->select(tbl('users'), 'userid', " username='anonymous' AND email='anonymous@website'", '1');
-        return $result[0]['userid'];
+        $result = Clipbucket_db::getInstance()->select(tbl('users'), 'userid', ' username = \'anonymous\' AND email = \'anonymous@website\'', '1');
+        return (int)$result[0]['userid'];
     }
 
     /**
@@ -4742,11 +4923,11 @@ class userquery extends CBCategory
     /**
      * Function used to remove user private messages
      *
-     * @param        $uid
+     * @param int $uid
      * @param string $box
      * @throws Exception
      */
-    function remove_user_pms($uid, $box = 'both'): void
+    function remove_user_pms(int $uid, $box = 'both'): void
     {
         global $cbpm;
 
@@ -4772,8 +4953,8 @@ class userquery extends CBCategory
         }
         //UPDATE
         Clipbucket_db::getInstance()->execute('UPDATE ' . tbl('messages') . '
-                SET message_to = REPLACE(message_to, \'#'.mysql_clean($uid).'#\', \'#'.mysql_clean(userquery::getInstance()->get_anonymous_user()).'#\')
-                WHERE message_to LIKE \'%#'.mysql_clean($uid).'#%\'');
+            SET message_to = REPLACE(message_to, \'#' . $uid . '#\', \'#' . userquery::getInstance()->get_anonymous_user() . '#\')
+            WHERE message_to LIKE \'%#' . $uid . '#%\'');
     }
 
     /**
@@ -5452,72 +5633,6 @@ class userquery extends CBCategory
     }
 
     /**
-     * Used to rate photo
-     *
-     * @param $id
-     * @param $rating
-     *
-     * @return array
-     * @throws Exception
-     */
-    function rate_user($id, $rating): array
-    {
-        if (!is_numeric($rating) || $rating <= 9) {
-            $rating = 0;
-        }
-        if ($rating >= 10) {
-            $rating = 10;
-        }
-
-        $c_rating = $this->current_rating($id);
-        $voters = $c_rating['voters'];
-        $new_rate = $c_rating['rating'];
-        $rated_by = $c_rating['rated_by'];
-
-        $voters = json_decode($voters, true);
-
-        if (!empty($voters)) {
-            $already_voted = array_key_exists(user_id(), $voters);
-        }
-
-        if (!user_id()) {
-            e(lang('please_login_to_rate'));
-        } elseif (user_id() == $c_rating['userid'] && !config('own_channel_rating')) {
-            e(lang('you_cant_rate_own_channel'));
-        } elseif (!empty($already_voted)) {
-            e(lang('you_have_already_voted_channel'));
-        } elseif ($c_rating['allow_ratings'] == 'no' || !config('channel_rating')) {
-            e(lang('channel_rating_disabled'));
-        } else {
-            $voters[user_id()] = [
-                'userid'   => user_id(),
-                'username' => user_name(),
-                'time'     => now(),
-                'rating'   => $rating
-            ];
-            $voters = json_encode($voters);
-
-            $t = $c_rating['rated_by'] * $c_rating['rating'];
-            $rated_by = $c_rating['rated_by'] + 1;
-            $new_rate = ($t + $rating) / $rated_by;
-            Clipbucket_db::getInstance()->update(tbl('user_profile'), ['rating', 'rated_by', 'voters'], ["$new_rate", "$rated_by", "|no_mc|$voters"], ' userid = ' . $id . '');
-            $userDetails = [
-                'object_id' => $id,
-                'type'      => 'user',
-                'time'      => now(),
-                'rating'    => $rating,
-                'userid'    => user_id(),
-                'username'  => user_name()
-            ];
-            /* Updating user details */
-            update_user_voted($userDetails);
-            e(lang('thnx_for_voting'), 'm');
-        }
-
-        return ['rating' => $new_rate, 'rated_by' => $rated_by, 'total' => 10, 'id' => $id, 'type' => 'user', 'disable' => 'disabled'];
-    }
-
-    /**
      * Used to get current rating
      *
      * @param $id
@@ -5527,7 +5642,7 @@ class userquery extends CBCategory
      */
     function current_rating($id)
     {
-        $result = Clipbucket_db::getInstance()->select(tbl('user_profile'), 'userid,allow_ratings,rating,rated_by,voters', ' userid = ' . mysql_clean($id) );
+        $result = Clipbucket_db::getInstance()->select(tbl('user_profile'), 'userid,allow_ratings,rating,rated_by,voters', ' userid = ' . (int)$id);
         if ($result) {
             return $result[0];
         }
@@ -5585,7 +5700,7 @@ class userquery extends CBCategory
                 'video_title'       => $vidDetails['title'],
                 'video_description' => $vidDetails['description'],
                 'video_link'        => video_link($vidDetails),
-                'video_thumb'       => DirPath::getUrl('root') . get_thumb($vidDetails)
+                'video_thumb'       => VideoThumbs::getDefaultThumbFile($vidDetails['videoid'])
             ];
             foreach ($subscribers as $subscriber) {
                 EmailTemplate::sendMail('video_subscription', $subscriber['userid'], $var);
@@ -5626,56 +5741,7 @@ class userquery extends CBCategory
         return $new_sessions;
     }
 
-    /**
-     * @throws Exception
-     */
-    function update_user_voted($array, $userid = null)
-    {
-        if (!$userid) {
-            $userid = user_id();
-        }
 
-        if (is_array($array)) {
-            $voted = '';
-            $votedDetails = Clipbucket_db::getInstance()->select(tbl('users'), 'voted', " userid = '$userid'");
-            if (!empty($votedDetails)) {
-                if (!empty($js)) {
-                    $voted = $js->json_decode($votedDetails[0]['voted'], true);
-                } else {
-                    $voted = json_decode($votedDetails[0]['voted'], true);
-                }
-            }
-
-            if (!empty($js)) {
-                $votedEncode = $js->json_encode($voted);
-            } else {
-                $votedEncode = json_encode($voted);
-            }
-
-            if (!empty($votedEncode)) {
-                Clipbucket_db::getInstance()->update(tbl('users'), ['voted'], ["|no_mc|$votedEncode"], " userid='$userid'");
-            }
-        }
-    }
-
-    /**
-     * Function used to display user manger link
-     *
-     * @param $link
-     * @param $vid
-     *
-     * @return string
-     */
-    function user_manager_link($link, $vid): string
-    {
-        if (function_exists($link) && !is_array($link)) {
-            return $link($vid);
-        }
-
-        if (!empty($link['title']) && !empty($link['link'])) {
-            return '<a href="' . $link['link'] . '">' . display_clean($link['title']) . '</a>';
-        }
-    }
 
     /**
      * Fetches all friend requests sent by given user

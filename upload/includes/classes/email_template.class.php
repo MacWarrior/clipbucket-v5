@@ -43,6 +43,11 @@ class EmailTemplate
         'language_key'
     ];
 
+    public static array $allowedSMTPSecure = [
+        PHPMailer::ENCRYPTION_STARTTLS,
+        PHPMailer::ENCRYPTION_SMTPS
+    ];
+
     /**
      * @throws Exception
      */
@@ -217,7 +222,7 @@ class EmailTemplate
                 $fields[] = $field . ' = ' . $email_template[$field];
             }
         }
-        $sql .= implode(', ', $fields) . ' WHERE id_email_template = ' . mysql_clean($email_template['id_email_template']);
+        $sql .= implode(', ', $fields) . ' WHERE id_email_template = ' . (int)$email_template['id_email_template'];
         return Clipbucket_db::getInstance()->execute($sql);
     }
 
@@ -240,7 +245,7 @@ class EmailTemplate
                 $fields[] = $field . ' = ' . $email[$field];
             }
         }
-        $sql .= implode(', ', $fields) . ' WHERE id_email = ' . mysql_clean($email['id_email']);
+        $sql .= implode(', ', $fields) . ' WHERE id_email = ' . (int)$email['id_email'];
         return !empty(Clipbucket_db::getInstance()->execute($sql));
     }
 
@@ -292,10 +297,10 @@ class EmailTemplate
         }
 
         if ($param_id_email_template !== false) {
-            $conditions[] = ' ' . self::$tableName . '.id_email_template = ' . mysql_clean($param_id_email_template);
+            $conditions[] = ' ' . self::$tableName . '.id_email_template = ' . (int)$param_id_email_template;
         }
         if ($param_not_id_email_template !== false) {
-            $conditions[] = ' ' . self::$tableName . '.id_email_template != ' . mysql_clean($param_not_id_email_template);
+            $conditions[] = ' ' . self::$tableName . '.id_email_template != ' . (int)$param_not_id_email_template;
         }
 
         if ($param_code !== false) {
@@ -387,10 +392,10 @@ class EmailTemplate
         $join[] = ' LEFT JOIN ' . cb_sql_table(self::$tableName) . ' ON ' . self::$tableName . '.id_email_template = ' . self::$tableNameEmail . '.id_email_template ';
 
         if ($param_id_email !== false) {
-            $conditions[] = ' ' . self::$tableNameEmail . '.id_email = ' . mysql_clean($param_id_email);
+            $conditions[] = ' ' . self::$tableNameEmail . '.id_email = ' . (int)$param_id_email;
         }
         if ($param_not_id_email !== false) {
-            $conditions[] = ' ' . self::$tableNameEmail . '.id_email != ' . mysql_clean($param_not_id_email);
+            $conditions[] = ' ' . self::$tableNameEmail . '.id_email != ' . (int)$param_not_id_email;
         }
 
         if ($param_code !== false) {
@@ -485,16 +490,16 @@ class EmailTemplate
      * @param bool $change_all
      * @throws Exception
      */
-    public static function makeDefault($id_email_template, bool $change_all = false)
+    public static function makeDefault($id_email_template, bool $change_all = false): void
     {
         $template = self::getOneTemplate(['id_email_template' => $id_email_template ?: 0]);
         if ($template) {
             Clipbucket_db::getInstance()->update(tbl(self::$tableName), ['is_default'], [0], ' is_default = 1 ');
-            Clipbucket_db::getInstance()->update(tbl(self::$tableName), ['is_default'], [1], ' id_email_template = ' . mysql_clean($id_email_template));
+            Clipbucket_db::getInstance()->update(tbl(self::$tableName), ['is_default'], [1], ' id_email_template = ' . (int)$id_email_template);
             e(lang('template_set_default', [$template['code']]), 'm');
 
             if ($change_all) {
-                Clipbucket_db::getInstance()->update(tbl(self::$tableNameEmail), ['id_email_template'], [mysql_clean($id_email_template)], ' 1 ');
+                Clipbucket_db::getInstance()->update(tbl(self::$tableNameEmail), ['id_email_template'], [(int)$id_email_template], ' 1 ');
             }
         }
     }
@@ -562,7 +567,7 @@ class EmailTemplate
         }
         $conditions = [];
         $conditions[] = ' type = \'email\'';
-        $conditions[] = ' ' . self::$tableNameEmailVariableLink . '.id_email = ' . $id_email;
+        $conditions[] = ' ' . self::$tableNameEmailVariableLink . '.id_email = ' . (int)$id_email;
 
         $sql = 'SELECT * FROM ' . cb_sql_table(self::$tableNameEmailVariable)
             . ' INNER JOIN ' . cb_sql_table(self::$tableNameEmailVariableLink) . ' ON ' . self::$tableNameEmailVariableLink . '.id_email_variable = ' . self::$tableNameEmailVariable . '.id_email_variable'
@@ -658,8 +663,16 @@ class EmailTemplate
                 $mail->SMTPAuth = true;
                 $mail->Username = config('smtp_user');
                 $mail->Password = config('smtp_pass');
+                $mail->SMTPSecure = (config('smtp_secure') ?: false);
             }
         }
+        $mail->SMTPOptions = [
+            'ssl' => [
+                'verify_peer' => true,
+                'verify_peer_name' => true,
+                'allow_self_signed' => true
+            ]
+        ];
 
         if (is_array($to) && empty($to['name'])) {
             foreach ($to as $email) {
@@ -670,7 +683,8 @@ class EmailTemplate
                 }
             }
         } else {
-            if (Email::isValid($to) || Email::isValid($to['mail'])) {
+            $to_email = is_array($to) ? $to['mail'] : $to;
+            if (Email::isValid($to_email)) {
                 self::addAddressAndNameIfExist($mail, $to);
             } else {
                 return lang('invalid_email_recipient');
@@ -740,6 +754,9 @@ class EmailTemplate
         return (bool) Clipbucket_db::getInstance()->insert(tbl(self::$tableNameEmailHisto), $fields, $values);
     }
 
+    /**
+     * @throws Exception
+     */
     private static function getGlobalVariablesArray(): array
     {
         return [
@@ -764,7 +781,7 @@ class EmailTemplate
     public static function getRenderedEmail(int $id_email_template, $content): string
     {
         $template_content = self::getOneTemplate(['id_email_template' => $id_email_template])['content'];
-        $email_content = self::getRenderedContent($content);
+        $email_content =self::getRenderedContent($content);
 
         return self::getRenderedContent($template_content, ['email_content'=> $email_content]);
     }
@@ -860,5 +877,112 @@ class EmailTemplate
     public static function getDefaultId(): int
     {
         return self::getDefault()['id_email_template'] ?? 0;
+    }
+
+    private static function getHTMLPurifierConfig()
+    {
+        $config = HTMLPurifier_Config::createDefault();
+        // Encodage
+        $config->set('Core.Encoding', 'UTF-8');
+        $config->set('HTML.Doctype', 'HTML 4.01 Transitional');
+        $config->set('CSS.Proprietary', true);
+        $config->set('HTML.DefinitionID', 'email_templates');
+        $config->set('HTML.DefinitionRev', 2);
+        $config->set('HTML.AllowedElements', [
+            'div', 'span', 'p', 'br', 'hr',
+            'b', 'strong', 'i', 'em', 'u',
+            'h1', 'h2', 'h3',
+            'ul', 'ol', 'li',
+            'table', 'tbody', 'thead', 'tfoot',
+            'tr', 'td', 'th',
+            'a', 'img',
+        ]);
+
+        $config->set('HTML.AllowedAttributes', [
+            '*.style',
+            '*.class',
+            '*.align',
+            '*.width',
+            '*.height',
+            'table.cellpadding',
+            'table.cellspacing',
+            'table.border',
+            'table.bgcolor',
+            'tr.bgcolor',
+            'td.bgcolor',
+            'td.colspan',
+            'td.rowspan',
+            'td.valign',
+            'th.bgcolor',
+            'th.colspan',
+            'th.rowspan',
+            'th.valign',
+            'a.href',
+            'a.title',
+            'a.target',
+            'img.src',
+            'img.alt',
+            'img.title',
+        ]);
+
+        // CSS nécessaire aux emails HTML
+        $config->set('CSS.AllowedProperties', [
+            'color',
+            'background',
+            'background-color',
+            'font-family',
+            'font-size',
+            'font-weight',
+            'font-style',
+            'line-height',
+            'text-align',
+            'text-decoration',
+            'vertical-align',
+            'width',
+            'height',
+            'min-width',
+            'max-width',
+            'min-height',
+            'max-height',
+            'margin',
+            'margin-top',
+            'margin-right',
+            'margin-bottom',
+            'margin-left',
+            'padding',
+            'padding-top',
+            'padding-right',
+            'padding-bottom',
+            'padding-left',
+            'border',
+            'border-width',
+            'border-style',
+            'border-color',
+            'border-collapse',
+            'border-radius',
+        ]);
+
+        // Autoriser les URL HTTP(S), ainsi que mailto pour les liens
+        $config->set('URI.AllowedSchemes', [
+            'http'   => true,
+            'https'  => true,
+            'mailto' => true,
+        ]);
+
+        // Autoriser les images HTTP
+        $config->set('URI.DisableExternalResources', false);
+        $config->set('URI.DisableResources', false);
+
+        return new HTMLPurifier($config);
+    }
+
+    /**
+     * @param $content
+     * @return string
+     */
+    public static function purify($content): string
+    {
+        $purify = self::getHTMLPurifierConfig();
+        return $purify->purify($content);
     }
 }

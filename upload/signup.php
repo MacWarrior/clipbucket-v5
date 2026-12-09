@@ -7,6 +7,10 @@ if (User::getInstance()->isUserConnected()) {
     redirect_to(DirPath::getUrl('root'));
 }
 
+if ((empty(trim(config('base_url'))) || !filter_var(config('base_url'), FILTER_VALIDATE_URL)) && (($_GET['mode'] ?? '') != 'login')) {
+    sessionMessageHandler::add_message(lang('cant_perform_action_until_app_fully_updated'), 'e', User::getInstance()->getDefaultHomepageFromUserLevel());
+}
+
 /**
  * Function used to call all signup functions
  */
@@ -41,7 +45,7 @@ if (isset($_POST['signup'])) {
             assign('udetails', $udetails);
             if (empty(ClipBucket::getInstance()->configs['email_verification'])) {
                 // login user and redirect to home page
-                userquery::getInstance()->login_as_user($udetails['userid']);
+                userquery::getInstance()->login_as_user((int)$udetails['userid']);
                 header('Location: ' . DirPath::getUrl('root'));
             } else {
                 assign('mode', 'signup_success');
@@ -60,7 +64,7 @@ if (isset($_POST['login'])) {
     }
 
     if (userquery::getInstance()->login_user($username, $password, $remember)) {
-       User::redirectAfterLogin();
+       User::redirectAfterLoginOrError();
     }
 }
 

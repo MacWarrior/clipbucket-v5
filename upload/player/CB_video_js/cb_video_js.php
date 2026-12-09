@@ -4,8 +4,8 @@
 	Description: Official CBV5 player
 	Author: Oxygenz
     Author Website: https://clipbucket.oxygenz.fr/
-	Version: 2.1.2
-    Released: 2025-06-26
+	Version: 2.2.0
+    Released: 2026-03-12
     Website: https://github.com/MacWarrior/clipbucket-v5
  */
 
@@ -69,6 +69,7 @@ class CB_video_js
 
         assign('video_files', Video::getInstance($vdetails['videoid'])->getQualityLinks('stream'));
         assign('vdata', $vdetails);
+        assign('audio_tracks', VideoAudioTrack::getAudioTracks($vdetails['videoid']));
         assign('anonymous_id', userquery::getInstance()->get_anonymous_user());
 
         if( config('enable_video_embed_players') == 'yes' && !BACK_END ){

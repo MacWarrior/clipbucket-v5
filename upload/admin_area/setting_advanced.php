@@ -26,32 +26,35 @@ if (@$_GET['msg']) {
 
 if (isset($_POST['update'])) {
     $config_booleans = [
-        'stay_mp4',
-        'delete_mass_upload',
-        'enable_video_file_upload',
-        'enable_video_remote_play',
-        'enable_photo_file_upload',
-        'send_comment_notification',
-        'approve_video_notification',
-        'smtp_auth',
-        'proxy_enable',
-        'proxy_auth',
-        'cache_enable',
-        'cache_auth',
-        'disable_email',
-        'only_keep_max_resolution',
-        'enable_chunk_upload',
-        'photo_enable_nsfw_check',
-        'video_enable_nsfw_check',
-        'store_guest_session'
+        'stay_mp4'
+        , 'delete_mass_upload'
+        , 'enable_video_file_upload'
+        , 'enable_video_remote_play'
+        , 'enable_photo_file_upload'
+        , 'send_comment_notification'
+        , 'approve_video_notification'
+        , 'smtp_auth'
+        , 'proxy_enable'
+        , 'proxy_auth'
+        , 'cache_enable'
+        , 'cache_auth'
+        , 'disable_email'
+        , 'only_keep_max_resolution'
+        , 'enable_chunk_upload'
+        , 'photo_enable_nsfw_check'
+        , 'video_enable_nsfw_check'
+        , 'store_guest_session'
+        , 'allow_conversion_1_percent'
+        , 'video_remove_black_bars'
     ];
 
     $config_booleans_to_refactor = [
-        'chromecast_fix',
-        'force_8bits',
-        'keep_audio_tracks',
-        'keep_subtitles',
-        'extract_subtitles'
+        'chromecast_fix'
+        , 'force_8bits'
+        , 'keep_audio_tracks'
+        , 'keep_subtitles'
+        , 'extract_subtitles'
+        , 'photo_crop'
     ];
 
     $rows = [
@@ -71,9 +74,7 @@ if (isset($_POST['update'])) {
         'ffprobe_path',
         'media_info',
 
-        'max_bg_size',
         'max_conversion',
-        'max_profile_pic_size',
         'max_upload_size',
         'max_video_duration',
 
@@ -101,6 +102,7 @@ if (isset($_POST['update'])) {
         'enable_photo_file_upload',
 
         'allow_conversion_1_percent',
+        'video_remove_black_bars',
 
         'mail_type',
         'smtp_host',
@@ -108,6 +110,7 @@ if (isset($_POST['update'])) {
         'smtp_pass',
         'smtp_auth',
         'smtp_port',
+        'smtp_secure',
 
         'proxy_enable',
         'proxy_auth',
@@ -132,39 +135,50 @@ if (isset($_POST['update'])) {
         'video_nsfw_check_model',
         'email_sender_address',
         'email_sender_name',
-        'photo_nsfw_check_model',
-        'video_nsfw_check_model',
         'base_url',
-        'video_nsfw_check_model',
         'thumb_background_color',
         'subtitle_format',
         'store_guest_session',
-        'photo_ratio',
         'photo_lar_width',
         'photo_crop',
         'photo_thumb_width',
         'photo_thumb_height',
         'photo_med_width',
         'photo_med_height',
+        'photo_thumbs_format',
+        'video_thumbs_format',
 
         'maximum_allowed_subtitle_size'
     ];
 
     foreach (Upload::getInstance()->get_upload_options() as $optl) {
-        if( !empty($optl['load_func']) ){
+        if (!empty($optl['load_func'])) {
             $rows[] = $optl['load_func'];
         }
     }
 
     //Numeric Array
     $num_array = [
+        'max_video_duration',
         'max_upload_size',
         'max_photo_size',
         'chunk_upload_size',
         'cloudflare_upload_limit',
-        'option_maximum_allowed_subtitle_size'
+        'maximum_allowed_subtitle_size',
+        'num_thumbs',
+        'srate',
+        'sbrate',
+        'vrate',
+        'max_conversion',
+        'photo_lar_width',
+        'photo_thumb_width',
+        'photo_thumb_height',
+        'proxy_port',
+        'smtp_port',
+        'cache_port',
     ];
 
+    $has_missing_config = false;
     foreach ($rows as $field) {
         $value = ($_POST[$field]);
         if (in_array($field, $num_array)) {
@@ -183,7 +197,73 @@ if (isset($_POST['update'])) {
             }
         }
 
-        myquery::getInstance()->Set_Website_Details($field, $value);
+        if ($field == 'base_url' && (trim($value) ==='' || empty($value) || !filter_var($value, FILTER_VALIDATE_URL))) {
+            e(lang('base_url_required'));
+            continue;
+        }
+
+        if ($field == 'max_photo_size' || $field == 'maximum_allowed_subtitle_size') {
+            $max_size = !empty($_POST['max_upload_size']) ? $_POST['max_upload_size'] : config('max_upload_size');
+            $lang = ($field == 'max_photo_size' ? 'maximum_image_size' : 'option_maximum_allowed_subtitle_size');
+            if ($value > $max_size) {
+                e(lang('s_cant_exceed_s', [lang($lang), lang('max_upload_size')]),'w');
+            }
+        }
+
+        if ($field == 'allowed_photo_types') {
+            $types = Photo::completeAllowedPhotoExtension(explode(',', $value));
+            $type_ok = true;
+            foreach ($types as $type) {
+                if (!in_array($type, Photo::getAllowedUploadTypes())) {
+                    e(lang('unsupported_photo_type', $type));
+                    $type_ok = false;
+                }
+            }
+            if (!$type_ok) {
+                $value = null;
+                continue;
+            }
+        }
+        if ($field == 'allowed_video_types') {
+            $types = explode(',', $value);
+            $type_ok = true;
+            foreach ($types as $type) {
+                if (strlen($type) < 2) {
+                    e(lang('tag_too_short_dynamic', 2));
+                    $type_ok = false;
+                }
+            }
+            if (!$type_ok) {
+                $value = null;
+                continue;
+            }
+        }
+
+        if ($field == 'smtp_secure') {
+            if (!in_array($value, EmailTemplate::$allowedSMTPSecure) && $value != '') {
+                e(lang('invalid_smtp_secure'));
+                $value = null;
+                continue;
+            }
+        }
+
+        if (!isset(myquery::getInstance()->Get_Website_Details()[$field])) {
+            if (!$has_missing_config) {
+                e(lang('error_missing_config_please_use_tool', DirPath::getUrl('admin_area') . 'admin_tool.php?code_tool=install_missing_config'), 'w', false);
+                $has_missing_config = true;
+            }
+            if (System::isInDev()) {
+                $tmp_text = 'Missing config: ' . $field;
+                error_log($tmp_text);
+                DiscordLog::sendDump($tmp_text);
+            }
+            continue;
+        }
+        if (!is_null($value)) {
+            myquery::getInstance()->Set_Website_Details($field, $value);
+        } else {
+            DiscordLog::sendDump('Missing value for config: ' . $field);
+        }
     }
 
     //clear cache
@@ -247,10 +327,24 @@ if (!empty($_POST)) {
     } else {
         DiscordLog::getInstance()->disable();
     }
+
+    if( !empty($_POST['enable_profiling']) ){
+        Profiling::enable(
+            host: $_POST['profiling_db_host'] ?? '',
+            dbname: $_POST['profiling_db_name'] ?? '',
+            username: $_POST['profiling_db_user'] ?? '',
+            password: $_POST['profiling_db_password'] ?? '',
+            port: $_POST['profiling_db_port'] ?? ''
+        );
+        Profiling::load();
+    } else {
+        Profiling::disable();
+    }
 }
 
 assign('discord_error_log', DiscordLog::getInstance()->isEnabled());
 assign('discord_webhook_url', DiscordLog::getInstance()->getCurrentUrl());
+assign('enable_profiling', Profiling::isEnabled());
 
 if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '367', true)) {
     $tool = AdminTool::getToolByCode('automate');
@@ -261,22 +355,23 @@ if (!empty($tool)) {
 }
 assign('cron_copy_paste', $cron_line ?? '');
 
-$allTimezone = [];
-if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '99')) {
-    $query = /** @lang MySQL */
-        'SELECT timezones.timezone
-                            FROM ' . cb_sql_table('timezones') . '
-                            ORDER BY timezones.timezone';
-    $rs = Clipbucket_db::getInstance()->_select($query);
-    $allTimezone = array_column($rs, 'timezone');
-}
+assign('is_there_conversion_lock', FFMpeg::isThereAnyConversionLocks());
+
+$allTimezone = timezone_identifiers_list();
 assign('allTimezone', $allTimezone);
 
 $min_suffixe = System::isInDev() ? '' : '.min';
 ClipBucket::getInstance()->addAdminJS([
-    'jquery-ui-1.13.2.min.js' => 'global'
-    ,
-    'pages/main/main' . $min_suffixe . '.js' => 'admin'
+    'jquery-ui-1.13.2.min.js'                                  => 'global',
+    'tag-it' . $min_suffixe . '.js'                            => 'admin',
+    'init_default_tag/init_default_tag' . $min_suffixe . '.js' => 'admin',
+    'pages/main/main' . $min_suffixe . '.js'                   => 'admin'
 ]);
+ClipBucket::getInstance()->addAdminCSS([
+    'jquery.tagit' . $min_suffixe . '.css'     => 'admin',
+    'tagit.ui-zendesk' . $min_suffixe . '.css' => 'admin'
+]);
+assign('available_tags_photo_types', Photo::getAllowedUploadTypes());
+assign('settings_search_descriptions', myquery::getInstance()->getSettingsSearchDescriptions());
 template_files('setting_advanced.html');
 display_it();

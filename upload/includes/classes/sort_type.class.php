@@ -14,6 +14,7 @@ class SortType
             $type = 'photos';
         }
         $sortTypes = Clipbucket_db::getInstance()->_select('SELECT id, label, type, is_default FROM ' . tbl(self::$tableName) . ' WHERE type = \'' . mysql_clean($type) . '\'');
+
         return array_combine(
             array_column($sortTypes, 'id'), array_column($sortTypes, 'label')
         );

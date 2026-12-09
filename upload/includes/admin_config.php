@@ -41,13 +41,24 @@ define('TEMPLATE', config('template_dir'));
 
 require_once TEMPLATEDIR . DIRECTORY_SEPARATOR . 'header.php';
 
-if( !defined('IS_AJAX') && !defined('IS_SSE') && php_sapi_name() != 'cli' ){
+if (!defined('IS_AJAX') && !defined('IS_SSE') && php_sapi_name() != 'cli') {
     $check_global = System::check_global_configs();
-    if( $check_global !== 1 ){
-        if ($check_global === -1 ) {
+    if ($check_global !== 1 && User::getInstance()->isUserConnected()) {
+        if ($check_global === -1) {
             e(lang('error_server_config', DirPath::getUrl('admin_area') . 'setting_advanced.php#config_hosting'), 'w', false);
         } else {
             e(lang('error_server_config', DirPath::getUrl('admin_area') . 'system_info.php#hosting'), 'w', false);
+        }
+    }
+    if (THIS_PAGE != 'user_levels') {
+        $check_homepage = UserLevel::checkUserLevelHomepages();
+        if ($check_homepage !== 1 && User::getInstance()->isUserConnected()) {
+            $msg = '<a href="' . DirPath::getUrl('admin_area') . 'user_levels.php">' . lang('here') . '</a>';
+            if ($check_homepage === -1) {
+                e(lang('empty_homepage', $msg), 'w', false);
+            } else {
+                e(lang('disabled_homepage', $msg), 'w', false);
+            }
         }
     }
 }

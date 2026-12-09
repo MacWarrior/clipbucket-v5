@@ -4,6 +4,11 @@ include('../includes/config.inc.php');
 
 require_once DirPath::get('classes') . 'sLog.php';
 
+if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+    upload_error('Sorry, you cannot upload new videos until the application has been fully updated by an administrator');
+    die();
+}
+
 if( !User::getInstance()->hasPermission('allow_video_upload') ){
     upload_error(lang('insufficient_privileges_loggin'));
     die();
@@ -25,20 +30,30 @@ switch ($mode) {
         CBvideo::getInstance()->update_video();
         if (empty(errorhandler::getInstance()->get_error()) && !empty($_POST['videoid'])) {
             if( !empty($_POST['default_thumb']) ){
-                Video::getInstance()->setDefautThumb($_POST['default_thumb'], 'thumb', $_POST['videoid']);
+                Video::getInstance()->setDefaultPicture($_POST['videoid'], $_POST['default_thumb'], 'thumbnail');
             }
             if (config('enable_video_poster') == 'yes' && !empty($_POST['default_poster'])) {
-                Video::getInstance()->setDefautThumb($_POST['default_poster'], 'poster', $_POST['videoid']);
+                Video::getInstance()->setDefaultPicture($_POST['videoid'], $_POST['default_poster'], 'poster');
             }
             if (config('enable_video_backdrop') == 'yes' && !empty($_POST['default_backdrop'])) {
-                Video::getInstance()->setDefautThumb($_POST['default_backdrop'], 'backdrop', $_POST['videoid']);
+                Video::getInstance()->setDefaultPicture($_POST['videoid'], $_POST['default_backdrop'], 'backdrop');
             }
         }
 
         if (error()) {
             echo json_encode(['error' => error('single')]);
         } else {
-            echo json_encode(['valid' => lang('video_detail_saved')]);
+            $video = Video::getInstance()->getOne(['videoid' => $_POST['videoid']]);
+            if ($video['status'] == 'Successful') {
+                assign('data', $video);
+                ob_start();
+                show_player(['vdetails' => $video]);
+                $return['player'] = ob_get_clean();
+            }
+            $return['id'] =  $video['videoid'];
+            $return['html'] = Upload::displayVideoThumbsForm($video);
+            $return['msg'] = lang('video_detail_saved');
+            echo json_encode($return);
         }
         die();
 
@@ -76,6 +91,8 @@ switch ($mode) {
         $vid = $_POST['vid'];
         assign('videoid', $vid);
 
+        assign('use_backdrop_default', Video::getUseBackdropDefault($vidDetails));
+
         $videoFields = Upload::getInstance()->load_video_fields($vidDetails);
         Template('blocks/upload/upload_form.html');
         break;
@@ -89,8 +106,8 @@ switch ($mode) {
             'mimeType'            => 'video',
             'destinationFilePath' => $targetFile,
             'keepExtension'       => true,
-            'maxFileSize'         => config('max_upload_size'),
-            'allowedExtensions'   => config('allowed_video_types')
+            'maxFileSize'         => !empty((int)config('max_upload_size')) ? config('max_upload_size') : 1000,
+            'allowedExtensions'   => explode(',',config('allowed_video_types'))
         ];
 
         FileUpload::getInstance($params)->processUpload();
@@ -108,8 +125,8 @@ switch ($mode) {
         $log->writeLine(date('Y-m-d H:i:s').' - File Uploaded to Temp directory successfully and video conversion file is being executed !');
 
         $filename_without_ext = pathinfo($original_filename, PATHINFO_FILENAME);
-        if (strlen($filename_without_ext) > config('max_video_title')) {
-            $filename_without_ext = substr($filename_without_ext, 0, config('max_video_title'));
+        if (mb_strlen($filename_without_ext) > config('max_video_title')) {
+            $filename_without_ext = mb_substr($filename_without_ext, 0, config('max_video_title'));
         }
 
         if( Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '331') ){
@@ -123,8 +140,9 @@ switch ($mode) {
             , 'file_name'       => $file_name
             , 'file_directory'  => $file_directory
             , 'description'     => $filename_without_ext
+            , 'file_type'       => $extension
             , 'category'        => $category
-            , 'userid'          => user_id()
+            , 'userid'          => User::getInstance()->getCurrentUserID()
             , 'allow_comments'  => 'yes'
             , 'comment_voting'  => 'yes'
             , 'allow_rating'    => 'yes'
@@ -145,14 +163,7 @@ switch ($mode) {
         if (!empty($_POST['collection_id'])) {
             Collection::getInstance()->addCollectionItem($vid, $_POST['collection_id'], 'videos');
         }
-        Upload::getInstance()->add_conversion_queue($file_name . '.' . $extension);
-
-        $cmd = FFmpeg::launchConversion($file_name);
-        if( System::isInDev() ){
-            $log->writeLine(date('Y-m-d H:i:s').' - Conversion command : ' . $cmd);
-        }
-
-        $log->writeLine(date('Y-m-d H:i:s').' - Video Converson File executed successfully with Target File > ' . $DestinationFilePath);
+        VideoConversionQueue::insert($vid);
 
         echo json_encode(['success' => 'yes', 'file_name' => $file_name, 'videoid'=>$vid]);
         die();
@@ -166,8 +177,3 @@ switch ($mode) {
         die();
 }
 
-//function used to display error
-function upload_error($error)
-{
-    echo json_encode(['error' => $error]);
-}

@@ -1,0 +1,275 @@
+{
+  "version":"5.5.3",
+  "revision":"252",
+  "status":"stable",
+  "detail":[
+    {
+      "title": "Back office",
+      "description": [
+        "Refactor templates management"
+        ,"Refactor and mutualize images uploads"
+        ,"Refactor users deletion"
+        ,"Refactor action logs"
+        ,"Refactor TMDB data storage"
+        ,"Refactor manage users actions display"
+        ,"Implement email alias allow option"
+        ,"Implement templates edition"
+        ,"Implement Regenerate videos thumbs tool"
+        ,"Implement breaking version warning and website maintenance mode during update"
+        ,"Implement live statistics & ongoing tools on dashboard"
+        ,"Implement tasks cleanup tool"
+        ,"Implement TMDB data refresh tool"
+        ,"Implement template compatibility check"
+        ,"Implement movie rate & ratings"
+        ,"Implement many action logs"
+        ,"Implement pages translation"
+        ,"Implement languages flags selection"
+        ,"Implement setting search engine"
+        ,"Implement videos addition directly from collections"
+        ,"Update advanced settings display"
+        ,"Update video & photos thumbs regeneration tools"
+        ,"Update video allowed extensions display"
+        ,"Update TMDB search interface"
+        ,"Update manage tags type filter"
+        ,"Update interfaces display when medias are disabled"
+        ,"Update comments display on reports & stats"
+        ,"Update Manage videos & manage pages actions display"
+        ,"Update mass upload cache usage"
+        ,"Update page management UX/UI"
+        ,"Update secure SMTP settings"
+        ,"Update video preview display"
+        ,"Add links to flagged tags"
+        ,"Hide poster & backdrop tabs when empty on video edition page"
+        ,"Only show template editor menu while in dev mode"
+        ,"Prevent user read-only datas editions"
+        ,"Fix JS error on playlist management page"
+        ,"Fix missing video thumbs tool"
+        ,"Fix possible PHP error on video edition page"
+        ,"Fix unstuck update tool from admin dashboard"
+        ,"Fix possible wrong error message display on core/db update from dashboard"
+        ,"Fix todo deletion"
+        ,"Fix flagged video count"
+        ,"Fix possible error when updating after failed update"
+        ,"Fix pages creation error"
+        ,"Fix video advanced search"
+        ,"Fix typo"
+        ,"Fix Recreate photos thumbs tool"
+        ,"Fix Delete orphan files tool"
+        ,"Fix user recent activity datetime display"
+        ,"Fix featured collection hierarchy option"
+        ,"Fix possible JS error on breaking version alert"
+        ,"Fix SQL error on View online users page"
+        ,"Fix tags type search on manage tags page (<i>#843</i>)"
+        ,"Fix videos, photos, collections & playlists advanced search by tags (<i>#844</i>)"
+        ,"Fix possible pagination overflow on action logs page"
+        ,"Fix update button being disabled after a first interupted update"
+        ,"Fix subtitles deletion"
+        ,"Fix Update TMDB info tool"
+        ,"Fix possible configuration loss on configuration changes"
+        ,"Fix collecton items management"
+        ,"Fix default homepage check"
+        ,"Fix template edition file selection (Thanks @leediay153 !)"
+        ,"Fix template edition display"
+        ,"Fix collection items link"
+        ,"Fix possible SQL error on user edition page"
+        ,"Fix SEO URLs"
+        ,"Fix categories creation display"
+        ,"Fix settings display"
+        ,"Fix collection management display"
+      ]
+    },
+    {
+      "title": "Front office",
+      "description": [
+        "Refactor medias rating"
+        ,"Refactor ratings storage"
+        ,"Implement video, photo & collection favorite icon"
+        ,"Implement collection rating"
+        ,"Implement random video order"
+        ,"Implement support for ultrawide screens"
+        ,"Implement photo next/previous actions with keyboard"
+        ,"Implement featured collection hierarchy display"
+        ,"Implement add new collection button from owned collection"
+        ,"Implement comment rating"
+        ,"Implement fullwidth photos & video pages"
+        ,"Implement backdrop as default thumb"
+        ,"Implement random photo order"
+        ,"Implement video rating display"
+        ,"Implement categories as submenus"
+        ,"Implement custom thumbnails upload before the end of video conversion"
+        ,"Implement collection custom thumbnails, backdrop & posters"
+        ,"Implement featured collections display options"
+        ,"Implement videos addition directly from collections"
+        ,"Update media rating"
+        ,"Update collection management"
+        ,"Update TMDB search interface"
+        ,"Update video upload form"
+        ,"Update video preview display"
+        ,"Add signup date of birth calendar icon"
+        ,"Add video rating display on search results page"
+        ,"Add redirect to new collections after creation"
+        ,"Fix possible JS error on register page"
+        ,"Fix possible display issues on login & signup pages"
+        ,"Fix possible error during photo upload"
+        ,"Fix minified CSS file (<i>#681</i>)"
+        ,"Fix video collection default thumb display"
+        ,"Fix video saving on upload form"
+        ,"Fix possible SQL error on video upload form with malfomated video file name"
+        ,"Fix default thumb selection on video upload form"
+        ,"Fix missing minified JS file"
+        ,"Fix JS error on subtitle upload from video upload form"
+        ,"Fix video favorite icon display and action"
+        ,"Fix photo display"
+        ,"Fix featured user channel's link"
+        ,"Fix TMDB import from video upload form"
+        ,"Fix video deletion from my account dashboard"
+        ,"Fix collection item removal"
+        ,"Fix video preview on similar videos"
+        ,"Fix unhandled double-click on photo upload form"
+        ,"Fix video backdrop ratio display"
+        ,"Fix chunk upload issues (<i>#834</i>)"
+        ,"Fix photo upload preview"
+        ,"Fix video block display"
+        ,"Fix tags suggestion (<i>#839</i>)"
+        ,"Fix possible video thumbs cache issue"
+        ,"Fix tag management display (<i>#860</i>)"
+        ,"Fix remote play form"
+        ,"Fix JS error on channel page"
+        ,"Fix video rating display"
+        ,"Fix popular videos thumb display"
+        ,"Fix wrong max file size error message"
+        ,"Fix age restriction display on mobile"
+        ,"Fix missing CSS file"
+        ,"Fix password reset form (<i>#895</i>)"
+        ,"Fix error message on unauthorized video access (<i>#904</i>)"
+        ,"Fix video orders"
+        ,"Fix photo upload (<i>#910</i>)"
+        ,"Fix empty collection error"
+        ,"Fix submit on multi video upload (<i>#907</i>)"
+        ,"Fix personnal messages notification emails"
+        ,"Fix possible empty login"
+        ,"Fix possible collection order display issue"
+        ,"Fix SQL error on comments"
+      ]
+    },
+    {
+      "title": "Miscellaneous",
+      "description": [
+        "Refactor favorites storage"
+        ,"Refactor thumbs"
+        ,"Implement PHP profiling"
+        ,"Update compatibility to PHP 8.5.X"
+        ,"Update changelog"
+        ,"Update timezone management"
+        ,"Cleanup code"
+        ,"Drop support for PHP 8.0"
+        ,"Drop outdated & unused columns"
+        ,"Improve MySQL auto-reconnect handling"
+        ,"Migrate old video thumbs to newer storage structure"
+        ,"Fix possible PHP error with discord logs"
+        ,"Fix possible issue with migration 5.5.3 - 14"
+        ,"Fix SQL error on video, photo & collection deletion"
+        ,"Fix pre-5.5.1 videos thumbs"
+        ,"Fix clean orphan files tool"
+        ,"Fix tools error handling"
+        ,"Fix possible SQL error on video upload"
+        ,"Fix thumbs deletion"
+        ,"Fix possible duplicate configs"
+        ,"Fix Readme"
+        ,"Fix possible issue with failed redis connection"
+        ,"Fix changelog"
+        ,"Fix possible memory overflow while in dev mode"
+        ,"Fix pagination (<i>#855</i>)"
+        ,"Fix TMDB import SQL error"
+        ,"Fix video deletion"
+        ,"Fix nginx vhost rules"
+        ,"Fix .htaccess rules"
+        ,"Fix PHP 8.5 compatibility (<i>#905</i>)"
+        ,"Fix possible SQL error on collections"
+      ]
+    },
+    {
+      "title": "Installation & Update",
+      "description": [
+        "Implement docker build automation through Github actions"
+        ,"Generate old posters & backdrops thumbs"
+        ,"Fix SQL error on installation"
+        ,"Fix possible git issue with core update"
+        ,"Fix possible PHP error during update"
+        ,"Fix old thumbs migration"
+        ,"Fix false error alert on update"
+        ,"Fix syntax error"
+        ,"Fix SQL duplicate key error"
+        ,"Fix possible thumbs migration issues"
+        ,"Fix docker images (<i>#781</i>, <i>#782</i>)"
+      ]
+    },
+    {
+      "title": "Conversion",
+      "description": [
+        "Implement Webp video thumbs"
+        ,"Implement Gif image thumbs"
+        ,"Implement Remove hard-coded letterboxing / pillarboxing option"
+        ,"Implement Webp photo thumbs"
+        ,"Implement video bitrate handling based on source codec"
+        ,"Prevent photo thumbs generation when not needed"
+        ,"Detect corrupted video files"
+        ,"Update video rotation detection (Thanks @McArrow <i>#695</i> !)"
+        ,"Update video thumbs generation"
+        ,"Update subtitles default extension"
+        ,"Fix conversion logs"
+        ,"Fix PNG transparency"
+        ,"Fix temp file deletion on conversion failure"
+        ,"Fix possible issues with remove hard-coded letterboxing / pillarboxing option"
+        ,"Fix compatibility with HDR original files"
+      ]
+    },
+    {
+      "title": "Translations",
+      "description": [
+        "Translate hardcoded texts"
+        ,"Fix possible not-updated translations"
+        ,"Fix missing translation"
+      ]
+    },
+    {
+      "title": "Plugins",
+      "description": [
+        "Update compatibility notice to 5.5.3"
+      ]
+    },
+    {
+      "title": "Player",
+      "description": [
+        "Implement fullscreen toggle through double click"
+        ,"Implement multilangue with MP4 files"
+        ,"Implement theater mod"
+      ]
+    },
+    {
+      "title": "External components",
+      "description": [
+        "Update phpmailer/phpmailer to 7.0.2"
+        ,"Update VideoJS to version 8.23.6"
+        ,"Update predis/predis to 3.4.2"
+      ]
+    },
+    {
+      "title": "Internal components",
+      "description": [
+        "Update VideoJS player to version 2.2.0"
+      ]
+    },
+    {
+      "title": "Security",
+      "description": [
+        "Fix possible RCE (Thanks @Takumi142857, @drkim-dev, @QwesiRED, @m0x41nos & @Bnyt7 !)"
+        ,"Fix possible SQL injection (Thanks @drkim-dev, @FutureBuildingEN, @Bnyt7, @de3erve-hunter, @QwesiRED, @manus-use & @leediay153 !)"
+        ,"Fix possible XSS injection (Thanks @sy460129, @leediay153 & @KoseceMehmet !)"
+        ,"Fix possible SSRF (Thanks @Takumi142857 !)"
+        ,"Fix possible IDOR (Thanks @iys8, @de3erve-hunter, @Bnyt7, @Mr-In4inci3le, @sy460129, @QwesiRED & @kats1123 !) (<i>#922</i>)"
+        ,"Update password reset email security (Thanks @p-w !)"
+      ]
+    }
+  ]
+}

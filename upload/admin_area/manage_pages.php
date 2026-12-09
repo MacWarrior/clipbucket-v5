@@ -1,6 +1,7 @@
 <?php
 const THIS_PAGE = 'manage_pages';
 require_once dirname(__FILE__, 2) . '/includes/admin_config.php';
+require_once DirPath::get('classes') . 'migration' . DIRECTORY_SEPARATOR . 'migration.class.php';
 pages::getInstance()->page_redir();
 
 $permission = 'basic_settings';
@@ -36,12 +37,14 @@ if (isset($_GET['delete'])) {
 if (isset($_GET['display'])) {
     $pid = mysql_clean($_GET['display']);
     cbpage::getInstance()->page_actions('display', $pid);
+    e(lang('page_display_changed'), 'm');
 }
 
 //Hiding
 if (isset($_GET['hide'])) {
     $pid = mysql_clean($_GET['hide']);
     cbpage::getInstance()->page_actions('hide', $pid);
+    e(lang('page_display_changed'), 'm');
 }
 
 if (isset($_POST['activate_selected']) && is_array($_POST['check_page'])) {
@@ -74,9 +77,31 @@ if (isset($_POST['delete_selected']) && is_array($_POST['check_page'])) {
     }
 }
 
+if (isset($_POST['display_selected']) && is_array($_POST['check_page'])) {
+    foreach($_POST['check_page'] as $id){
+        cbpage::getInstance()->page_actions('display', $id);
+    }
+    if( !error() && !warning() ) {
+        errorhandler::getInstance()->flush();
+        e(lang('selected_page_displayed'), 'm');
+    }
+}
+if (isset($_POST['hide_selected']) && is_array($_POST['check_page'])) {
+    foreach($_POST['check_page'] as $id){
+        cbpage::getInstance()->page_actions('hide', $id);
+    }
+    if( !error() && !warning() ) {
+        errorhandler::getInstance()->flush();
+        e(lang('selected_page_hidden'), 'm');
+    }
+}
+
 $mode = $_GET['mode'];
 
 if (isset($_POST['add_page'])) {
+    if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '184')) {
+        SessionMessageHandler::add_message('Sorry, you cannot perform this action until the application has been fully updated by an administrator', 'e', User::redirectAfterLoginOrError('url'));
+    }
     if (cbpage::getInstance()->create_page($_POST)) {
         $mode = 'view';
     }
@@ -85,49 +110,42 @@ if (isset($_POST['add_page'])) {
     }
 }
 
-//Updating order
-if (isset($_POST['update_order'])) {
-    cbpage::getInstance()->update_order();
-    if( !error() && !warning() ) {
-        errorhandler::getInstance()->flush();
-        e(lang('Page order has been updated'), 'm');
+if (empty($mode) || $mode == 'view') {
+    if ($_GET['msg']) {
+        e(mysql_clean($_GET['msg']), 'm');
     }
-}
-
-switch ($mode) {
-    case 'new':
-        assign('mode', 'new');
-        break;
-
-    case 'view':
-    default:
-        if ($_GET['msg']) {
-            e(mysql_clean($_GET['msg']), 'm');
-        }
-        assign('mode', 'manage');
-        assign('cbpages', cbpage::getInstance()->get_pages());
-        break;
-
-    case 'edit':
+    assign('mode', 'manage');
+    assign('cbpages', cbpage::getInstance()->get_pages(['order' => 'page_order ASC, page_id ASC']));
+} else {
+    if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '184')) {
+        SessionMessageHandler::add_message('Sorry, you cannot perform this action until the application has been fully updated by an administrator', 'e', User::redirectAfterLoginOrError('url'));
+    }
+    assign('mode', $mode);
+    if ($mode == 'edit') {
         if (isset($_POST['update_page'])) {
             $_POST['page_id'] = $_GET['pid'];
             cbpage::getInstance()->edit_page($_POST);
         }
-
-        assign('mode', 'edit');
         $page = cbpage::getInstance()->get_page(mysql_clean($_GET['pid']));
-        assign('page', $page);
         if (!$page) {
             e('Page does not exist');
         }
-        break;
+        $breadcrumb[2] = ['title' => lang('edit_page')];
+    } else {
+        $page = [];
+        $breadcrumb[2] = ['title' => lang('new_page')];
+    }
 
+    assign('languages', cbpage::getPageTranslationFlags($page));
+    assign('page', $page);
+    assign('selected_lang', (int)$_POST['selected_lang']);
 }
 
 $min_suffixe = System::isInDev() ? '' : '.min';
 ClipBucket::getInstance()->addAdminJS([
+    'jquery-ui-1.13.2.min.js' => 'global',
     'summernote/summernote' . $min_suffixe . '.js' => 'libs',
-    'pages/manage_pages/manage_pages'.$min_suffixe.'.js' => 'admin'
+    'pages/manage_pages/manage_pages.js' => 'admin'
 ]);
 ClipBucket::getInstance()->addAdminCSS([
     'summernote/summernote' . $min_suffixe . '.css'     => 'libs'

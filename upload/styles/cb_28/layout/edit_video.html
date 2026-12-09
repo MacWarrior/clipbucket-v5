@@ -38,7 +38,7 @@
                                             {/if}
                                             {$formObj->createField($field)}
                                             <ul id="list_{$field.id}"></ul>
-                                        {elseif !$field.id|strstr:'tags'}
+                                        {elseif !$field.id|strstr:'tags' && !in_array($field.id, ['external_rate','external_ratings'])}
                                             <label for="{$field.id}">{$field.title}</label>
                                             {$formObj->createField($field)}
                                         {/if}
@@ -51,64 +51,8 @@
                                 </div>
                             </div>
                             {include file="$style_dir/blocks/videos/thumb_form.html"}
-                            {if config('enable_video_poster') == 'yes'}
-                                <div class="formSection clear">
-                                    <h4>{lang('posters')|ucfirst} <i class="glyphicon glyphicon-chevron-down pull-right"></i></h4>
-                                    <div class="sectionContent" style="display: none;">
-                                        <div class="row">
-                                            {foreach from=$vidthumbs_poster item=vid_thumb}
-                                                <div class="col-md-3">
-                                                    <div class="form-group text-center">
-                                                        <label for="{$vid_thumb|getname}"><img class="edit-img-thumbnail" src="{$vid_thumb}" width="100" height="150" />
-                                                            <input class="show" style="margin:5px auto;" type="radio" value="{$vid_thumb|get_thumb_num}" id="{$vid_thumb|getname}" name="default_poster" {if $v.default_poster==$vid_thumb|get_thumb_num}checked{/if} />{lang code='default'}
-                                                        </label>
-                                                    </div>
-                                                </div>
-                                            {/foreach}
-                                        </div>
-                                        <div style="clear: both;"></div>
-                                        {ANCHOR place="before_edit_video_form_thumbs_upload"}
-                                        <div class="row">
-                                            <h5>{lang code='upload_poster'}</h5>
-                                            <input name="vid_thumb_poster[]" id="new_thumbs_poster" type="file" />
-                                            <label for="upload_thumbs_poster"></label>
-                                            <div class="form-group pull-right">
-                                                <input type="submit" id="upload_thumbs_poster" value="{lang code='upload'}" class="btn btn-primary btn-sm"/>
-                                            </div>
-                                        </div>
-                                        {ANCHOR place="after_edit_video_form_thumbs_upload"}
-                                    </div>
-                                </div>
-                            {/if}
-                            {if config('enable_video_backdrop') == 'yes'}
-                                <div class="formSection clear">
-                                    <h4>{lang('backdrop')|ucfirst} <i class="glyphicon glyphicon-chevron-down pull-right"></i></h4>
-                                    <div class="sectionContent" style="display: none;">
-                                        <div class="row">
-                                            {foreach from=$vidthumbs_backdrop item=vid_thumb}
-                                                <div class="col-md-3">
-                                                    <div class="form-group text-center">
-                                                        <label for="{$vid_thumb|getname}"><img class="edit-img-thumbnail" src="{$vid_thumb}" width="100" height="100" />
-                                                            <input class="show" style="margin:5px auto;" type="radio" value="{$vid_thumb|get_thumb_num}" id="{$vid_thumb|getname}" name="default_backdrop" {if $v.default_backdrop==$vid_thumb|get_thumb_num}checked{/if} />{lang code='default'}
-                                                        </label>
-                                                    </div>
-                                                </div>
-                                            {/foreach}
-                                        </div>
-                                        <div style="clear: both;"></div>
-                                        {ANCHOR place="before_edit_video_form_thumbs_upload"}
-                                        <div class="row">
-                                            <h5>{lang code='upload_backdrop'}</h5>
-                                            <input name="vid_thumb_backdrop[]" id="new_thumbs_backdrop" type="file" />
-                                            <label for="upload_thumbs_backdrop"></label>
-                                            <div class="form-group pull-right">
-                                                <input type="submit" id="upload_thumbs_backdrop" value="{lang code='upload'}" class="btn btn-primary btn-sm"/>
-                                            </div>
-                                        </div>
-                                        {ANCHOR place="after_edit_video_form_thumbs_upload"}
-                                    </div>
-                                </div>
-                            {/if}
+                            {include file="$style_dir/blocks/videos/poster_backdrop_form.html"}
+
                             {ANCHOR place="after_edit_video_form_thumbs"}
 
 
@@ -141,6 +85,37 @@
                                             {/if}
                                         </div>
                                     {/foreach}
+                                    {if Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '138')}
+                                        {assign var=field value=$requiredFields.fields.external_rate}
+                                        {$field.class='form-control'}
+                                        <div class="row">
+                                            {if config('enable_external_rate_field') == 'yes'}
+                                                <div class="col-md-6" >
+                                                    <label><strong>{$field.title|truncate:80}</strong> {if $field.hint_icon}<span class="fa fa-question-circle tips cursor_help" title="{$field.hint_icon}"></span> {/if}</label><br>
+                                                    {if $field.hint_1}
+                                                        {$field.hint_1}
+                                                        <br/>
+                                                    {/if}
+                                                    <div class="input-group" style="height: 42px;">
+                                                        {$formObj->createField($field)}
+                                                        <span class="input-group-addon">/10</span>
+                                                    </div>
+                                                </div>
+                                            {/if}
+                                            {assign var=field value=$requiredFields.fields.external_ratings}
+                                            {$field.class='form-control'}
+                                            {if config('enable_external_ratings_field') == 'yes'}
+                                                <div class="col-md-6" >
+                                                    <label><strong>{$field.title|truncate:80}</strong> {if $field.hint_icon}<span class="fa fa-question-circle tips cursor_help" title="{$field.hint_icon}"></span> {/if}</label><br>
+                                                    {if $field.hint_1}
+                                                        {$field.hint_1}
+                                                        <br/>
+                                                    {/if}
+                                                    {$formObj->createField($field)}
+                                                </div>
+                                            {/if}
+                                        </div>
+                                    {/if}
                                 </div>
                             </div>
                             {ANCHOR place="after_upload_form_required_fields"}
@@ -207,7 +182,10 @@
                             <div class="formSection clear">
                                 <h4>{$sharingOptions.group_name}<i class="glyphicon glyphicon-chevron-down pull-right"></i></h4>
                                 <div class="sectionContent" style="display: none;">
-                                    {foreach $sharingOptions.fields as $field}
+                                    {foreach $sharingOptions.fields as $key => $field}
+                                        {if $key == 'use_backdrop_as_default_thumb'}
+                                            {continue}
+                                        {/if}
                                         {if $field.type == 'hidden' && $field.id != 'video_users'}
                                             {$formObj->createField($field)}
                                             {continue}
@@ -261,7 +239,8 @@
 </div>
 <script>
     var videoid = '{$v.videoid}';
-    var available_tags = JSON.parse('{$available_tags|json_encode|replace:"'": "\'"}');
-    let text_confirm_sub_file = '{lang code = "confirm_delete_subtitle_file"}';
-
+    var available_tags = JSON.parse('{$available_tags|json_encode|escape:'javascript'}');
+    let text_confirm_sub_file = '{lang_js('confirm_delete_subtitle_file')}';
+    lang['tag_too_short_dynamic_2'] = '{lang("tag_too_short_dynamic", 2)}';
+    lang['tag_too_short_dynamic_3'] = '{lang("tag_too_short_dynamic", 3)}';
 </script>

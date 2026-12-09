@@ -1,7 +1,5 @@
 <?php
 
-User::getInstance()->hasPermissionAjax('edit_video');
-
 $can_update = true;
 $title = $_POST['title'];
 if (empty($title)) {
@@ -12,8 +10,8 @@ if (empty($title)) {
 }
 $video = $_POST['videoid'];
 $number = $_POST['number'];
-$data = get_video_details($video);
-$subtitle_list = get_video_subtitles($data);
+$data = Video::getInstance()->getOne(['videoid' => $video]);
+$subtitle_list = Subtitle::getVideoSubtitles($data);
 foreach ($subtitle_list as $subtitle) {
     if ($subtitle['title'] == $title) {
         $can_update = false;
@@ -21,10 +19,16 @@ foreach ($subtitle_list as $subtitle) {
         break;
     }
 }
+if ($data['userid'] != User::getInstance()->getCurrentUserID() && !User::getInstance()->hasAdminAccess()) {
+    $can_update = false;
+    e(lang('insufficient_privileges'));
+    echo json_encode(['success' => false, 'msg'=>getTemplateMsg()]);
+    die();
+}
 if ($can_update) {
-    CBvideo::getInstance()->update_subtitle($video, $number, $title);
+    Subtitle::updateSubtitle($video, $number, $title);
 }
 assign('videoid', $data['videoid']);
 assign('vstatus', $data['status']);
-$subtitle_list_new = get_video_subtitles($data);
+$subtitle_list_new = Subtitle::getVideoSubtitles($data);
 display_subtitle_list($subtitle_list_new);

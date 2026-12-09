@@ -39,11 +39,16 @@ class formObj
             case 'dropdown':
                 $fields = $this->createDropDown($field, $multi, $skipall);
                 break;
+
             case 'dropdown_group':
                 $fields = $this->createDropDownWithOptionGroups($field, $multi, $skipall);
                 break;
+
             case 'checkboxv2':
                 $fields = $this->createCheckBoxV2($field);
+                break;
+            case 'number':
+                $fields = $this->createNumberField($field, $multi);
                 break;
         }
         return $fields;
@@ -101,6 +106,17 @@ class formObj
         }
         if (!empty($field['rows']) && $field['type'] == 'textarea') {
             $textField .= ' rows="' . $field['rows'] . '"';
+        }
+
+        if (!empty($field['max_length'])) {
+            $textField .= ' maxlength="' . $field['max_length']. '"';
+        }
+        if (!empty($field['min_length'])) {
+            $textField .= ' minlength="' . $field['min_length']. '"';
+        }
+
+        if (!empty($field['required']) && $field['required'] == 'yes') {
+            $textField .= ' required';
         }
 
         if (!empty($field['extra_tags'])) {
@@ -231,7 +247,7 @@ class formObj
                 $disabled = ' disabled';
             }
 
-            echo '<label ' . $label_class . '> <input name="' . $field_name . '" type="checkbox" value="' . $key . '" ' . $field_id . ' ' . $checked . ' '.$disabled.' ' . $field['extra_tags'] . '> ' . $value . '</label>';
+            echo '<label ' . $label_class . '> <input name="' . $field_name . '" type="checkbox" value="' . $key . '" ' . $field_id . ' ' . $checked . ' '.$disabled.' ' . $field['extra_tags'] . '> ' . display_clean($value) . '</label>';
 
             if ($field['wrapper_class']) {
                 echo '</div>';
@@ -298,7 +314,7 @@ class formObj
             foreach ($cats as $cat) {
                 $checked = '';
                 //checking value
-                if (in_array($cat['category_id'], $values) || ($cat['is_default'] == 'yes' && empty($values))) {
+                if (in_array($cat['category_id'], $values) || ($cat['is_default'] == (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.2', '194') ? 1 : 'yes') && empty($values))) {
                     $checked = 'checked';
                 }
 
@@ -401,7 +417,7 @@ class formObj
                 $disabled = ' disabled';
             }
 
-            echo '<label ' . $label_class . '> <input name="' . $field_name . '" type="radio" value="' . $key . '" ' . $field_id . ' ' . $class . ' ' . $title . ' ' . $checked . ' ' . $disabled . ' ' . $field['extra_tags'] . '>' . $value . '</label>';
+            echo '<label ' . $label_class . '> <input name="' . $field_name . '" type="radio" value="' . $key . '" ' . $field_id . ' ' . $class . ' ' . $title . ' ' . $checked . ' ' . $disabled . ' ' . $field['extra_tags'] . '>' . display_clean($value) . '</label>';
 
             if ($field['wrapper_class']) {
                 echo '</div>';
@@ -502,12 +518,16 @@ class formObj
                     }
                     $count++;
                 }
-                $fieldOpts .= '<option value="' . $key . '" ' . $checked . ' ' . $field['extra_option_tags'] . '>' . $value . '</option>';
+                $fieldOpts .= '<option value="' . $key . '" ' . $checked . ' ' . $field['extra_option_tags'] . '>' . display_clean($value) . '</option>';
             }
         }
         $ddFieldEnd = '</select>';
         echo $hidden . $ddFieldStart . $fieldOpts . $ddFieldEnd;
     }
+
+    /**
+     * @throws Exception
+     */
     function createDropDownWithOptionGroups($field, $multi = false, $skipall = false)
     {
         if (!$multi) {
@@ -546,10 +566,13 @@ class formObj
         $fieldOpts = '';
         $fieldOptsNull= '';
 
+        $already_secured = (isset($field['already_secured']) && $field['already_secured'] == true);
+
         $is_checked = false;
         if (is_array($field['value'])) {
             foreach ($field['value'] as $group => $group_values) {
                 $fieldOpts .= '<optgroup label="' . lang($group) . '">';
+                $count = 0;
                 foreach ($group_values as $key => $value) {
                     if ((is_array($_REQUEST) && !empty($_REQUEST[$arrayName])) || !empty($field['checked'])) {
                         if ((is_array($_REQUEST) && $_REQUEST[$arrayName] == $key) || $field['checked'] == $key) {
@@ -567,7 +590,7 @@ class formObj
                         }
                         $count++;
                     }
-                    $fieldOpts .= '<option value="' . $key . '" ' . $checked . ' ' . $field['extra_option_tags'] . '>' . $value . '</option>';
+                    $fieldOpts .= '<option value="' . $key . '" ' . $checked . ' ' . $field['extra_option_tags'] . '>' . ($already_secured ? $value : display_clean($value)) . '</option>';
                 }
                 $fieldOpts .= '</optgroup>';
             }
@@ -578,5 +601,68 @@ class formObj
         $fieldOpts = $fieldOptsNull . $fieldOpts;
         $ddFieldEnd = '</select>';
         echo $hidden . $ddFieldStart . $fieldOpts . $ddFieldEnd;
+    }
+
+    private function createNumberField($field, bool $multi)
+    {
+        //Starting Text Field
+        $textField = '<input type="number" step="any"';
+
+
+        if (!empty($field['name'])) {
+            if (!$multi) {
+                $textField .= ' name="' . $field['name'] . '"';
+            } else {
+                $textField .= ' name="' . $field['name'] . '[]"';
+            }
+        }
+        if (!empty($field['id'])) {
+            $textField .= ' id="' . $field['id'] . '"';
+        }
+        if (!empty($field['class'])) {
+            $textField .= ' class="' . $field['class'] . '"';
+        }
+        if (!empty($field['title'])) {
+            $textField .= ' title="' . $field['title'] . '"';
+        }
+
+        if (!empty($field['max'])) {
+            $textField .= ' max="' . $field['max'] . '"';
+        }
+        if (isset($field['min']) && is_numeric($field['min'])) {
+            $textField .= ' min="' . $field['min'] . '"';
+        }
+
+        if (!empty($field['required']) && $field['required'] == 'yes') {
+            $textField .= ' required';
+        }
+
+        if (!empty($field['extra_tags'])) {
+            $textField .= ' ' . $field['extra_tags'];
+        }
+
+        if (!empty($field['disabled'])) {
+            $textField .= ' disabled';
+        }
+
+        if (!empty($field['style'])) {
+            $textField .= ' style="' . $field['style'] . '"';
+        }
+
+        if (isset($field['value'])) {
+            $textField .= ' value="' . display_clean($field['value']) . '" ';
+        }
+
+        //Finishing It
+        $textField .= ' >';
+
+        //Checking Label
+        if (!empty($field['label']) && $field['type'] != 'hidden') {
+            $formTextField = '<label>' . $field['label'] . $textField . '</label>';
+        } else {
+            $formTextField = $textField;
+        }
+
+        return $formTextField;
     }
 }

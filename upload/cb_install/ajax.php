@@ -42,7 +42,7 @@ try{
         $serverMySqlVersion = $data[0]['@@version'];
         preg_match($regex_version, $serverMySqlVersion, $match_mysql);
         $serverMySqlVersion = $match_mysql[0] ?? $data[0]['@@version'];
-        $mysqlReq='5.6.0';
+        $mysqlReq=System::MIN_MYSQL_VERSION;
         if (version_compare($serverMySqlVersion, $mysqlReq) < 0) {
             $result['err'] = '<span class="alert">MySql Server (v'.$serverMySqlVersion.') is outdated : version ' . $mysqlReq . ' minimal is required</span>';
         }
@@ -63,6 +63,7 @@ if ($mode == 'dataimport' || !empty($result['err'])) {
 if ($mode == 'sitesettings') {
 
     $step = $_POST['step'];
+    //@remind : if you update $files, don't forget to update $files in \AdminTool::installMissingTranslations
     $files = [
         'structure'       => ['file'=>'structure.sql', 'msg'=>'Creating database structure...'],
         'version'         => ['file'=>'table_version.sql', 'msg'=>'Creating versionning...'],
@@ -157,8 +158,8 @@ if ($mode == 'sitesettings') {
         if ($step == 'version') {
             $last_version = $versions['stable'];
             $changelog = json_decode(file_get_contents(DirPath::get('changelog') . $last_version . '.json'), true);
-            $sql = 'INSERT INTO ' . $dbprefix . 'version SET version = \'' . $cnnct->real_escape_string($changelog['version']) . '\' , revision = ' . $cnnct->real_escape_string($changelog['revision']) . ', id = 1
-            ON DUPLICATE KEY UPDATE version = \'' . $cnnct->real_escape_string($changelog['version']) . '\' , revision = ' . $cnnct->real_escape_string($changelog['revision']);
+            $sql = 'INSERT INTO ' . $dbprefix . 'version SET version = \'' . $cnnct->real_escape_string($changelog['version']) . '\' , revision = ' . (int)$changelog['revision'] . ', id = 1
+            ON DUPLICATE KEY UPDATE version = \'' . $cnnct->real_escape_string($changelog['version']) . '\' , revision = ' . (int)$changelog['revision'];
             mysqli_query($cnnct, $sql);
         }
     } else {

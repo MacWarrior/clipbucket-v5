@@ -11,7 +11,14 @@ if (empty($_POST['videoid'])) {
     $response['success'] = false;
     $response['msg'] = getTemplateMsg();
     echo json_encode($response);
-    die;
+    die();
+}
+
+$data = Video::getInstance()->getOne(['videoid' => $_POST['videoid']]);
+if ($data['userid'] != User::getInstance()->getCurrentUserID() && !User::getInstance()->hasAdminAccess()) {
+    e(lang('insufficient_privileges'));
+    echo json_encode(['success' => false, 'msg'=>getTemplateMsg()]);
+    die();
 }
 
 $response['success'] = true;

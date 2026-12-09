@@ -37,6 +37,14 @@ class Playlist
         return self::$playlist;
     }
 
+    /**
+     * @return void
+     */
+    public static function clearInstance()
+    {
+        self::$playlist = new self();
+    }
+
     private function getSQLFields($type = '', $prefix = false): array
     {
         $fields = $this->fields;
@@ -64,15 +72,14 @@ class Playlist
             return '';
         }
 
-        $cond = '(playlists.privacy = \'public\'';
+        $cond = '((playlists.privacy = \'public\' AND playlists.total_items > 0) ';
 
-        $current_user_id = user_id();
+        $current_user_id = User::getInstance()->getCurrentUserID();
         if ($current_user_id) {
-            $cond .= ' OR playlists.userid = ' . $current_user_id . ')';
-            $cond .= ' OR (playlists.privacy = \'public\')';
-        } else {
-            $cond .= ')';
+
+            $cond .= ' OR (playlists.userid = ' . (int)$current_user_id . ')';
         }
+        $cond .= ')';
         return $cond;
     }
 
@@ -85,6 +92,7 @@ class Playlist
         $param_playlist_id = $params['playlist_id'] ?? false;
         $param_playlist_name = $params['playlist_name'] ?? false;
         $param_userid = $params['userid'] ?? false;
+        $param_username = $params['username'] ?? false;
         $param_playlist_type = $params['playlist_type'] ?? false;
         $param_category = $params['category'] ?? false;
         $param_search = $params['search'] ?? false;
@@ -98,19 +106,28 @@ class Playlist
         $param_count = $params['count'] ?? false;
         $param_first_only = $params['first_only'] ?? false;
         $param_exist = $params['exist'] ?? false;
+        $param_can_edit = $params['can_edit'] ?? false;
 
         $conditions = [];
         if ($param_playlist_id) {
-            $conditions[] = $this->getTablename() . '.playlist_id = \'' . mysql_clean($param_playlist_id) . '\'';
+            $conditions[] = $this->getTablename() . '.playlist_id = ' . (int)$param_playlist_id;
         }
         if ($param_playlist_name) {
             $conditions[] = $this->getTablename() . '.playlist_name LIKE \'%' . mysql_clean($param_playlist_name) . '%\'';
         }
         if ($param_userid) {
-            $conditions[] = $this->getTablename() . '.userid = \'' . mysql_clean($param_userid) . '\'';
+            $conditions[] = $this->getTablename() . '.userid = ' . (int)$param_userid;
         }
-        if ($param_tags) {
-            $conditions[] = 'tags.name LIKE \'%' . mysql_clean($param_tags) . '%\'';
+        if ($param_username) {
+            $conditions[] = User::getInstance()->getTableName() . '.username LIKE \'%' . mysql_clean($param_username) . '%\'';
+        }
+        if( $param_tags && Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '264') ){
+            if (!is_array($param_tags)) {
+                $param_tags = explode(',', $param_tags);
+            }
+            foreach ($param_tags as $param_tag) {
+                $conditions[] = '(MATCH(tags.name) AGAINST (\'' . mysql_clean($param_tag) . '\' IN NATURAL LANGUAGE MODE) OR LOWER(tags.name) LIKE \'%' . mysql_clean($param_tag) . '%\' )';
+            }
         }
         if ($param_condition) {
             $conditions[] = '(' . $param_condition . ')';
@@ -129,7 +146,10 @@ class Playlist
         }
 
         if( !User::getInstance()->hasAdminAccess() && !$param_exist ){
-            $conditions[] = $this->getGenericConstraints(['show_unlisted' => $param_first_only]);
+            $conditions[] = $this->getGenericConstraints();
+        }
+        if( !User::getInstance()->hasAdminAccess() && $param_can_edit){
+            $conditions[] = $this->getTablename() . '.userid = ' . (int)User::getInstance()->getCurrentUserID();
         }
 
         if( $param_count ){
@@ -157,17 +177,20 @@ class Playlist
                 $select[] = 'GROUP_CONCAT( DISTINCT(categories.category_id) SEPARATOR \',\') AS category';
             }
 
-            if( $param_category ){
+            if( !empty($param_category) ){
                 if( !is_array($param_category) ){
-                    $conditions[] = 'categories.category_id = '.mysql_clean($param_category);
+                    $conditions[] = 'categories.category_id = ' . (int)$param_category;
                 } else {
-                    $conditions[] = 'categories.category_id IN (' . implode(', ', $param_category) . ')';
+                    $categoryIds = clean_int_list($param_category);
+                    if (!empty($categoryIds)) {
+                        $conditions[] = 'categories.category_id IN (' . $categoryIds . ')';
+                    }
                 }
             }
         }
 
         if( !$param_count ){
-            $group[] = $this->getTablename() .'.playlist_id';
+            $group[] = $this->getTablename() . '.playlist_id';
         }
 
         if( $param_group ){
@@ -176,12 +199,12 @@ class Playlist
 
         $having = '';
         if( $param_having ){
-            $having = ' HAVING '.$param_having;
+            $having = ' HAVING ' . $param_having;
         }
 
         $order = '';
         if( $param_order ){
-            $order = ' ORDER BY '.$param_order;
+            $order = ' ORDER BY ' . $param_order;
         }
 
         $limit = '';
@@ -191,7 +214,7 @@ class Playlist
 
         $sql ='SELECT ' . implode(', ', $select) . '
                 FROM ' . cb_sql_table($this->getTableName()) . '
-                LEFT JOIN ' . cb_sql_table('users') . ' ON playlists.userid = users.userid '
+                LEFT JOIN ' . cb_sql_table(User::getInstance()->getTableName()) . ' ON playlists.userid = users.userid '
             . implode(' ', $join)
             . (empty($conditions) ? '' : ' WHERE ' . implode(' AND ', $conditions))
             . (empty($group) ? '' : ' GROUP BY ' . implode(',', $group))
@@ -222,9 +245,14 @@ class Playlist
         return $result;
     }
 
-    public function getOne(int $playlist_id):array
+    public function getOneById(int $playlist_id):array
     {
         return $this->getAll(['playlist_id'=>$playlist_id, 'first_only'=>true]);
+    }
+    public function getOne($params):array
+    {
+        $params = array_merge($params, ['first_only'=>true]);
+        return $this->getAll($params);
     }
 
 }

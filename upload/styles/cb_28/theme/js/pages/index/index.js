@@ -528,6 +528,7 @@ function initListenerHome() {
             $(".my-modal-content").html('');
         }
     });
+    _cb.listener_favorite_only_remove('video');
 }
 
 function progressVideoCheckHome(ids_to_check_progress, displayType, interval_name) {
@@ -617,6 +618,8 @@ function progressVideoCheckHome(ids_to_check_progress, displayType, interval_nam
                     }
                     AddingListenerModernThumbVideo();
                     AddingListenerModernThumbVideoPopinView();
+                    let images = document.querySelectorAll("img[data-thumbs]")
+                    listenerPreviewThumbs(images);
                 }
             })
         }, 60000);

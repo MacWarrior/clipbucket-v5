@@ -1,5 +1,5 @@
-{assign var='reqFields'  value=CBPhotos::getInstance()->load_required_forms($photoArray)}
-{assign var='otherFields'  value=CBPhotos::getInstance()->load_other_forms($photoArray)}
+{assign var='reqFields'  value=CBPhotos::getInstance()->load_required_forms()}
+{assign var='otherFields'  value=CBPhotos::getInstance()->load_other_forms()}
 <div id="uploadFormContainer0" class="uploadFormContainer">
     <form action="#" method="post" id="Form{$uniqueID}"> 
         <div class="row">
@@ -23,16 +23,15 @@
             </div>  
             </div>
             <div class="col-md-4">
-                <div class="edit-img-thumbnail"
-                     style="padding-bottom: 25px;">
+                <div class="edit-img-thumbnail" style="padding-bottom: 25px;">
                     <div class="spinner-content" id="spinner-content">
                         <p class="fa-spinner fa animate-spin"></p>
                         <br/>
                         <p>{lang code='loading'}</p>
                     </div>
-                     <img src="{get_photo details=$photoArray size='m'}" class="no_select" style="max-width:100%;" />
+                     <img src="" class="no_select" style="max-width:100%;" />
                 </div>
-                <div class="photoOptionalSettings" >
+                <div class="photoOptionalSettings">
                     <div>
                         {foreach from=$otherFields item=field}
                             <div class="form-group">

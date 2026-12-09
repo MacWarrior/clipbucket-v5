@@ -14,6 +14,8 @@ class Tmdb
 
     private $language = '';
 
+    private static $tablename = 'video_tmdb';
+
     /**
      * @param \Classes\Curl $curl
      * @return void
@@ -83,8 +85,18 @@ class Tmdb
     {
         $results = $this->requestAPI('movie/' . $movie_id . '/release_dates')['response']['results'];
         $restriction = array_search(strtoupper($this->language), array_column($results, 'iso_3166_1'));
+        if (empty($restriction) && $this->language == 'en') {
+            $restriction = array_search('US', array_column($results, 'iso_3166_1'));
+        }
         if ($restriction !== false) {
-            return (!empty($results[$restriction]['release_dates'][0]['certification']) ? $results[$restriction]['release_dates'][0]['certification'] : 0);
+            foreach ($results[$restriction]['release_dates'] as $certification) {
+                if (!empty($certification['certification'])) {
+                    if ($certification['certification'] == 'R') {
+                        return 17;
+                    }
+                    return $certification['certification'];
+                }
+            }
         }
         return 0;
     }
@@ -154,7 +166,7 @@ class Tmdb
 
         $sql_year = '';
         if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '106') && ($year != '0000' && !empty($year))) {
-            $sql_year = ' AND YEAR(`release_date`) = ' . mysql_clean($year);
+            $sql_year = ' AND YEAR(`release_date`) = ' . (int)$year;
         }
         $sql_type = '';
 
@@ -266,13 +278,20 @@ class Tmdb
      * @return void
      * @throws Exception
      */
-    public function importDataFromTmdb(int $videoid, int $tmdb_id, $type = 'movie')
+    public function importDataFromTmdb(int $videoid, int $tmdb_id, string $type = 'movie'): void
     {
+        if( empty($videoid) ){
+            e(lang('class_vdo_del_err'));
+            return;
+        }
+
         $video_info = Video::getInstance()->getOne([
-            'videoid' => $videoid
+            'videoid' => $videoid,
+            'get_detail'=> true
         ]);
         if (empty($video_info)) {
             e(lang('class_vdo_del_err'));
+            return;
         }
 
         switch ($type) {
@@ -290,7 +309,10 @@ class Tmdb
 
         $update_video = false;
 
-        $video_info['datecreated'] = $details[self::$fields_date[$type]];
+        if (config('tmdb_get_release_date') == 'yes' && !empty($details[self::$fields_date[$type]])) {
+            $video_info['datecreated'] = $details[self::$fields_date[$type]];
+            $update_video = true;
+        }
         if (config('tmdb_get_title') == 'yes' && !empty($details[self::$fields_title[$type]])) {
             $video_info['title'] = $details[self::$fields_title[$type]];
             $update_video = true;
@@ -309,18 +331,30 @@ class Tmdb
                     $credentials = $this->seriesCurrentLanguageAgeRestriction($tmdb_id);
                     break;
             }
+            $credentials = preg_replace('/\D/', '',$credentials);
             $video_info['age_restriction'] = $credentials;
             if (!$credentials && config('enable_tmdb_mature_content') == 'yes' && $details['adult']) {
                 $video_info['age_restriction'] = config('tmdb_mature_content_age');
             }
             $update_video = true;
         }
+        if ( Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '138') ) {
+            if (config('enable_external_rate_from_tmdb') == 'yes' ) {
+                $video_info['external_rate'] = (float)$details['vote_average'] ?? 0;
+            }
+            if (config('enable_external_ratings_from_tmdb') == 'yes' ) {
+                $video_info['external_ratings'] = (int)$details['vote_count'] ?? 0;
+            }
+        }
         if ($update_video) {
+            $category_list = json_decode($video_info['category_list'], true);
+            $video_info['category'] = array_column($category_list, 'id');
             CBvideo::getInstance()->update_video($video_info);
+            $this->updateVideoTmdbInfo($videoid, $tmdb_id, $type);
         }
 
-        if (config('tmdb_get_poster') == 'yes' && config('enable_video_poster') == 'yes') {
-            Video::getInstance()->deletePictures($video_info, 'poster');
+        if (config('tmdb_get_poster') == 'yes' && config('enable_video_poster') == 'yes' && Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+            Video::getInstance()->dropPictures($video_info, 'poster', true);
 
             switch ($type) {
                 case 'movie':
@@ -340,24 +374,27 @@ class Tmdb
             } else {
                 $poster_iterate = $posters;
             }
+            $video_thumbs = new VideoThumbs($videoid);
+            $video_thumbs->prepareFFmpeg();
             foreach ($poster_iterate as $poster) {
                 $path_without_slash = str_replace('/', '', $poster['file_path']);
                 $url = self::IMAGE_URL . $poster['file_path'];
                 $tmp_path = DirPath::get('temp') . $path_without_slash;
                 file_put_contents($tmp_path, file_get_contents($url));
-                Upload::getInstance()->upload_thumbs($video_info['file_name'], [
+                VideoThumbs::uploadThumbs($video_info['videoid'], [
                     'tmp_name' => [$tmp_path],
-                    'name'     => [$path_without_slash],
-                ], $video_info['file_directory'], 'p');
+                    'name'     => [$path_without_slash]
+                ], 'poster', true);
             }
+            Video::getInstance()->resetDefaultPicture($videoid, 'poster');
 
             if (empty(errorhandler::getInstance()->get_error())) {
                 errorhandler::getInstance()->flush();
             }
         }
 
-        if (config('tmdb_get_backdrop') == 'yes' && config('enable_video_backdrop') == 'yes') {
-            Video::getInstance()->deletePictures($video_info, 'backdrop');
+        if (config('tmdb_get_backdrop') == 'yes' && config('enable_video_backdrop') == 'yes' && Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+            Video::getInstance()->dropPictures($video_info, 'backdrop',true);
 
             switch ($type) {
                 case 'movie':
@@ -382,11 +419,12 @@ class Tmdb
                 $url = self::IMAGE_URL . $backdrop['file_path'];
                 $tmp_path = DirPath::get('temp') . $path_without_slash;
                 file_put_contents($tmp_path, file_get_contents($url));
-                Upload::getInstance()->upload_thumbs($video_info['file_name'], [
+                VideoThumbs::uploadThumbs($video_info['videoid'], [
                     'tmp_name' => [$tmp_path],
-                    'name'     => [$path_without_slash],
-                ], $video_info['file_directory'], 'b');
+                    'name'     => [$path_without_slash]
+                ], 'backdrop', true);
             }
+            Video::getInstance()->resetDefaultPicture($videoid, 'backdrop');
 
             if (empty(errorhandler::getInstance()->get_error())) {
                 errorhandler::getInstance()->flush();
@@ -398,15 +436,15 @@ class Tmdb
             foreach ($details['genres'] as $genre) {
                 $genre_tags[] = trim($genre['name']);
             }
-            Tags::saveTags(implode(',', $genre_tags), 'genre', $_POST['videoid']);
+            Tags::saveTags(implode(',', $genre_tags), 'genre', $videoid);
         }
 
         if (config('tmdb_get_actors') == 'yes' && config('enable_video_actor') == 'yes') {
             $actors_tags = [];
             foreach ($credits['cast'] as $actor) {
-                $actors_tags[] = trim($actor['name']);
+                $actors_tags[] = str_replace(',','.',trim($actor['name']));
             }
-            Tags::saveTags(implode(',', $actors_tags), 'actors', $_POST['videoid']);
+            Tags::saveTags(implode(',', $actors_tags), 'actors', $videoid);
         }
 
         $producer_tags = [];
@@ -416,36 +454,43 @@ class Tmdb
         foreach ($credits['crew'] as $crew) {
             switch (strtolower($crew['job'])) {
                 case 'producer':
-                    $producer_tags[] = trim($crew['name']);
+                    $producer_tags[] = str_replace(',','.',trim($crew['name']));
                     break;
                 case 'executive producer':
-                    $executive_producer_tags[] = trim($crew['name']);
+                    $executive_producer_tags[] = str_replace(',','.',trim($crew['name']));
                     break;
                 case 'director':
                 case 'co-director':
-                    $director_tags[] = trim($crew['name']);
+                    $director_tags[] = str_replace(',','.',trim($crew['name']));
                     break;
                 default:
-                    $crew_tags[] = trim($crew['name']);
+                    $crew_tags[] = str_replace(',','.',trim($crew['name']));
                     break;
             }
         }
 
         if (config('tmdb_get_producer') == 'yes' && config('enable_video_producer') == 'yes') {
-            Tags::saveTags(implode(',', $producer_tags), 'producer', $_POST['videoid']);
+            Tags::saveTags(implode(',', $producer_tags), 'producer', $videoid);
         }
 
         if (config('tmdb_get_executive_producer') == 'yes' && config('enable_video_executive_producer') == 'yes') {
-            Tags::saveTags(implode(',', $executive_producer_tags), 'executive_producer', $_POST['videoid']);
+            Tags::saveTags(implode(',', $executive_producer_tags), 'executive_producer', $videoid);
         }
 
         if (config('tmdb_get_director') == 'yes' && config('enable_video_director') == 'yes') {
-            Tags::saveTags(implode(',', $director_tags), 'director', $_POST['videoid']);
+            Tags::saveTags(implode(',', $director_tags), 'director', $videoid);
         }
 
         if (config('tmdb_get_crew') == 'yes' && config('enable_video_crew') == 'yes') {
-            Tags::saveTags(implode(',', $crew_tags), 'crew', $_POST['videoid']);
+            Tags::saveTags(implode(',', $crew_tags), 'crew', $videoid);
         }
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '101') && !Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '138')) {
+            Clipbucket_db::getInstance()->update(tbl('video'), ['id_tmdb', 'type_tmdb'], [$tmdb_id, $type], 'videoid = ' . $videoid);
+        }
+        insert_log('import_tmdb', [
+            'success'       => 'yes',
+            'action_obj_id' => $videoid,
+        ]);
     }
 
     /**
@@ -471,21 +516,26 @@ class Tmdb
             'videoid' => $videoid
         ]);
         if (empty($video_info)) {
-            $video_info = Video::getInstance()->getOne([
-                'file_name' => $fileName
-            ]);
+            if (!empty($fileName)) {
+                $video_info = Video::getInstance()->getOne([
+                    'file_name' => $fileName
+                ]);
+            }
         }
         if (empty($video_info)) {
             e(lang('class_vdo_del_err'));
+            return [];
         }
         self::getInstance()->deleteOldCacheEntries();
         $title = !empty($params['video_title']) ? $params['video_title'] : $video_info['title'];
+        if (!in_array($params['sort'], ['title', 'release_date'])) {
+            unset($params['sort']);
+        }
         $sort = empty($params['sort']) ? 'release_date' : $params['sort'];
         $sort_order = empty($params['sort_order']) ? 'DESC' : $params['sort_order'];
-        if( in_array($sort_order, ['ASC', 'DESC']) ){
+        if( !in_array($sort_order, ['ASC', 'DESC']) ){
             $sort_order = 'DESC';
         }
-
         $cache_results = $this->getSearchInfo($title, $type);
         if (!empty($cache_results)) {
             $years = json_decode($cache_results[0]['list_years'], true);
@@ -507,8 +557,8 @@ class Tmdb
                         $results=['results'=>[]];
                         break;
                 }
-                $total_rows = $results['total_results'];
-                $tmdb_results = array_merge($tmdb_results, $results['results']);
+                $total_rows = $results['total_results'] ?? 0;
+                $tmdb_results = array_merge($tmdb_results, $results['results'] ?? []);
 
                 foreach ($results['results'] as $result) {
                     $year = substr($result[$date_field], 0, 4);
@@ -549,5 +599,37 @@ class Tmdb
             'sort_order'    => $sort_order,
             'videoid'       => $video_info['videoid']
         ];
+    }
+
+    /**
+     * @param int $videoid
+     * @param int $id_tmdb
+     * @param string $type_tmdb
+     * @return bool
+     * @throws Exception
+     */
+    public function updateVideoTmdbInfo(int $videoid, int $id_tmdb, string $type_tmdb): bool
+    {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '138')) {
+            return false;
+        }
+        $fields = ['tmdb_id', 'tmdb_type'];
+        $values = [$id_tmdb, '\''.$type_tmdb.'\''];
+
+        $sql = 'INSERT INTO ' . tbl('video_tmdb') . ' (video_id, '. implode(', ', $fields).') 
+        VALUES ( ' . (int)$videoid . ', '.implode(', ', $values).' )
+        ON DUPLICATE KEY UPDATE ';
+        foreach ($fields as $key => $field) {
+            if ($key != 0) {
+                $sql .=', ';
+            }
+            $sql .= $field . ' = VALUES('.$field.') ';
+        }
+        return Clipbucket_db::getInstance()->execute($sql);
+    }
+
+    public static function getTableName(): string
+    {
+        return self::$tablename;
     }
 }

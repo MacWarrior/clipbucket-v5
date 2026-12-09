@@ -9,6 +9,7 @@ require_once DirPath::get('classes') . 'system.class.php';
 require_once DirPath::get('classes') . 'my_queries.class.php';
 require_once DirPath::get('classes') . 'network.class.php';
 require_once DirPath::get('classes') . 'session.class.php';
+require_once DirPath::get('classes') . 'exception.class.php';
 
 $whoops = \WhoopsManager::getInstance();
 if( System::isInDev() ){
@@ -51,6 +52,11 @@ $whoops->pushHandler(function($e){
 
 $whoops->register();
 
+require_once DirPath::get('classes') . 'profiling.class.php';
+if( System::isInDev() && Profiling::isEnabled() ){
+    Profiling::load();
+}
+
 if (!@$in_bg_cron) {
     Session::start();
 }
@@ -60,7 +66,6 @@ require_once DirPath::get('includes') . 'functions.php';
 require_once DirPath::get('classes') . 'db.class.php';
 require_once DirPath::get('classes') . 'rediscache.class.php';
 
-
 check_install('before');
 if (file_exists(DirPath::get('includes') . 'config.php')) {
     require_once DirPath::get('includes') . 'config.php'; // New config file
@@ -69,6 +74,7 @@ if (file_exists(DirPath::get('includes') . 'config.php')) {
 }
 
 require_once DirPath::get('classes') . 'update.class.php';
+require_once DirPath::get('classes') . 'objects.class.php';
 require_once DirPath::get('classes') . 'plugin.class.php';
 require_once DirPath::get('classes') . 'cli.class.php';
 require_once DirPath::get('classes') . 'columns.class.php';
@@ -82,13 +88,16 @@ require_once DirPath::get('classes') . 'tags.class.php';
 require_once DirPath::get('classes') . 'curl.class.php';
 require_once DirPath::get('classes') . 'tmdb.class.php';
 require_once DirPath::get('classes') . 'admin_tool.class.php';
-require_once DirPath::get('classes') . 'system.class.php';
 require_once DirPath::get('classes') . 'social_networks.class.php';
 require_once DirPath::get('classes') . 'AIVision.class.php';
 require_once DirPath::get('classes') . 'email_template.class.php';
 require_once DirPath::get('classes') . 'ffmpeg.class.php';
 require_once DirPath::get('classes') . 'flag.class.php';
 require_once DirPath::get('classes') . 'sort_type.class.php';
+require_once DirPath::get('classes') . 'video_conversion_queue.class.php';
+require_once DirPath::get('classes') . 'video_thumbs.class.php';
+require_once DirPath::get('classes') . 'photo_thumbs.class.php';
+require_once DirPath::get('classes') . 'collection_thumbs.class.php';
 
 $cb_columns = new cb_columns();
 $row = myquery::getInstance()->Get_Website_Details();
@@ -169,7 +178,6 @@ if (!Update::isVersionSystemInstalled()) {
 
 require_once DirPath::get('includes') . 'defined_links.php';
 require_once DirPath::get('classes') . 'search.class.php';
-require_once DirPath::get('classes') . 'image.class.php';
 require_once DirPath::get('classes') . 'fileupload.class.php';
 require_once DirPath::get('classes') . 'upload.class.php';
 require_once DirPath::get('classes') . 'ads.class.php';
@@ -186,12 +194,13 @@ require_once DirPath::get('classes') . 'reindex.class.php';
 require_once DirPath::get('classes') . 'collections.class.php';
 require_once DirPath::get('classes') . 'photos.class.php';
 require_once DirPath::get('classes') . 'cbfeeds.class.php';
-require_once DirPath::get('classes') . 'resizer.class.php';
 require_once DirPath::get('classes') . 'comments.class.php';
 require_once DirPath::get('classes') . 'gravatar.class.php';
 require_once DirPath::get('includes') . 'plugin.functions.php';
 require_once DirPath::get('includes') . 'plugins_functions.php';
 require_once DirPath::get('classes') . 'remote_play.class.php';
+require_once DirPath::get('classes') . 'subtitle.class.php';
+require_once DirPath::get('classes') . 'video_audio_track.class.php';
 
 $adsObj = new AdsManager();
 $formObj = new formObj();
@@ -199,7 +208,6 @@ $formObj = new formObj();
 $cbplugin = new CBPlugin();
 
 $cblog = new CBLogs();
-$imgObj = new ResizeImage();
 $cbplayer = new CBPlayer();
 $cbemail = new CBEmail();
 $cbpm = new cb_pm();
@@ -262,15 +270,7 @@ $Smarty->assign_by_ref('cbtpl', $cbtpl);
 $Smarty->assign_by_ref('cbplayer', $cbplayer);
 $Smarty->assign_by_ref('cbpm', $cbpm);
 
-# REGISTERING FUNCTION FOR SMARTY TEMPLATES
-function show_video_rating($params)
-{
-    return CBvideo::getInstance()->show_video_rating($params);
-}
-
 $Smarty->register_function('AD', 'getAd');
-$Smarty->register_function('get_thumb', 'getSmartyThumb');
-$Smarty->register_function('getThumb', 'getSmartyThumb');
 $Smarty->register_function('videoLink', 'videoSmartyLink');
 $Smarty->register_function('show_rating', 'show_rating');
 $Smarty->register_function('ANCHOR', 'ANCHOR');
@@ -289,7 +289,6 @@ $Smarty->register_function('get_videos', 'get_videos');
 $Smarty->register_function('get_users', 'get_users');
 $Smarty->register_function('get_photos', 'get_photos');
 $Smarty->register_function('private_message', 'private_message');
-$Smarty->register_function('show_video_rating', 'show_video_rating');
 $Smarty->register_function('load_captcha', 'load_captcha');
 $Smarty->register_function('cbtitle', 'cbtitle');
 $Smarty->register_function('foot_menu', 'foot_menu');
@@ -298,12 +297,10 @@ $Smarty->register_function('include_template_file', 'include_template_file');
 $Smarty->register_function('include_js', 'include_js');
 $Smarty->register_function('include_css', 'include_css');
 $Smarty->register_function('rss_feeds', 'rss_feeds');
-$Smarty->register_function('get_photo', 'get_image_file');
 $Smarty->register_function('cbCategories', 'getSmartyCategoryList');
 $Smarty->register_modifier('SetTime', 'SetTime');
 $Smarty->register_modifier('getname', 'getname');
 $Smarty->register_modifier('getext', 'getext');
-$Smarty->register_modifier('post_form_val', 'post_form_val');
 $Smarty->register_modifier('get_thumb_num', 'get_thumb_num');
 $Smarty->register_modifier('ad', 'ad');
 $Smarty->register_modifier('nicetime', 'nicetime');

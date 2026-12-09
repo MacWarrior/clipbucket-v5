@@ -30,6 +30,9 @@ class cbpage
      */
     function create_page(array $param): bool
     {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '184')) {
+            return false;
+        }
         $name = strtolower($param['page_name']);
         $title = $param['page_title'];
         $content = $param['page_content'];
@@ -48,21 +51,15 @@ class cbpage
         }
 
         if (!error()) {
-
-            $translation_name = 'page_name_' . $name;
-            if(empty(Language::getInstance()->arrayTranslation[$translation_name]) && empty(Language::getInstance()->getTranslationByKey($translation_name, Language::$english_id)['translation'])) {
-                Migration::generateTranslation($translation_name, [
-                    Language::getInstance()->lang => $title
-                ]);
-                if (CacheRedis::getInstance()->isEnabled()) {
-                    CacheRedis::flushKeyStart(Language::getRedisKey());
+            $fields = ['page_name', 'userid', 'date_added', 'active', 'page_order'];
+            $values = [$name, User::getInstance()->getCurrentUserID(), now(), 'yes', $this->getMaxPageOrder()];
+            $insert_id = Clipbucket_db::getInstance()->insert(tbl($this->page_tbl), $fields, $values);
+            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '184')) {
+                foreach ($content as $lang_id => $content_trad) {
+                    $this->insertOrUpdatePageTranslation($insert_id, $lang_id, $title[$lang_id], $content_trad);
                 }
-                Clipbucket_db::getInstance()->insert(tbl($this->page_tbl), ['page_name', 'page_title', 'page_content', 'userid', 'date_added', 'active', 'page_order'],
-                    [$name, $title, '|no_mc|' . $content, user_id(), now(), 'yes', $this->getMaxPageOrder()]);
-                return true;
-            } else {
-                e(lang('translation_already_exist_choose_other_name', $translation_name));
             }
+            return true;
         }
         return false;
     }
@@ -70,7 +67,7 @@ class cbpage
     /**
      * @throws Exception
      */
-    private function getMaxPageOrder(): int
+    public function getMaxPageOrder(): int
     {
         $result = Clipbucket_db::getInstance()->select(tbl($this->page_tbl), 'MAX(page_order)+1 AS max_page_order');
         if (count($result) > 0) {
@@ -89,11 +86,87 @@ class cbpage
      */
     function get_page($id)
     {
-        $result = Clipbucket_db::getInstance()->select(tbl($this->page_tbl), '*', ' page_id =' . (int)$id);
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '184')) {
+            $result = Clipbucket_db::getInstance()->select(tbl($this->page_tbl), '*', ' page_id = ' . (int)$id);
+        } else {
+            $result = Clipbucket_db::getInstance()->select(
+                cb_sql_table($this->page_tbl) . ' LEFT JOIN ' . cb_sql_table('pages_translations') . ' 
+                     ON ' . $this->page_tbl . '.page_id = pages_translations.page_id AND pages_translations.language_id = ' . Language::getInstance()->lang_id
+                , $this->page_tbl . '.*, CASE WHEN pages_translations.page_content != \'\' THEN pages_translations.page_content ELSE (SELECT page_content FROM '.tbl('pages_translations').' WHERE page_id = '.(int)$id.' AND page_content != \'\' limit 1) END as page_content
+            , CASE WHEN pages_translations.page_title != \'\' THEN pages_translations.page_title ELSE (SELECT page_title FROM '.tbl('pages_translations').' WHERE page_id = '.(int)$id.' AND page_title != \'\' limit 1) END as page_title, pages_translations.language_id'
+                , ' '.$this->page_tbl.'.page_id =' . (int)$id
+            );
+        }
         if (count($result) > 0) {
             return $result[0];
         }
         return false;
+    }
+
+    /**
+     * @param string $name
+     * @param bool $with_translations
+     * @return false|mixed
+     * @throws Exception
+     */
+    public function getPageFromName(string $name, bool $with_translations = false)
+    {
+        $tables = cb_sql_table($this->page_tbl);
+        $fields = $this->page_tbl . '.*';
+        if ($with_translations && Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '184')) {
+            $tables .= ' LEFT JOIN ' . cb_sql_table('pages_translations') . ' ON ' . $this->page_tbl . '.page_id = pages_translations.page_id AND pages_translations.language_id = ' . Language::getInstance()->lang_id;
+            $fields .= ', CASE WHEN pages_translations.page_content != \'\' THEN pages_translations.page_content ELSE (SELECT page_content FROM '.tbl('pages_translations').' WHERE page_id = '.$this->page_tbl .'.page_id AND page_content != \'\' limit 1) END as page_content
+            , CASE WHEN pages_translations.page_title != \'\' THEN pages_translations.page_title ELSE (SELECT page_title FROM '.tbl('pages_translations').' WHERE page_id = '.$this->page_tbl .'.page_id AND page_title != \'\' limit 1) END as page_title, pages_translations.language_id';
+        }
+        $result = Clipbucket_db::getInstance()->select($tables, $fields, ' '.$this->page_tbl.'.page_name like \'' . display_clean($name) . '\'', '0,1' );
+        if (count($result) > 0) {
+            return $result[0];
+        }
+        return false;
+    }
+
+    /**
+     * @param $id
+     * @param $lang_id
+     * @return false|mixed
+     * @throws Exception
+     */
+    function getPageTranslation($id, $lang_id = null, $get_other_language_if_empty = false, $result = 'all'): mixed
+    {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '184')) {
+            return ['page_content' => ' ', 'page_title' => ''];
+        }
+        if (empty($lang_id)) {
+            $lang_id = Language::getInstance()->lang_id;
+        }
+        //getting selected language
+        $sql = ' SELECT page_content, page_title FROM ' . cb_sql_table('pages_translations') . ' WHERE page_id = ' . (int)$id . ' AND language_id = ' . (int)$lang_id;
+        $results = Clipbucket_db::getInstance()->_select($sql, 3600, 'page_' . (int)$id . '_language_' . (int)$lang_id)[0];
+        if ($get_other_language_if_empty && (empty($results) || empty($results['page_title']))) {
+            //if empty results and param get other languages
+            //getting default language
+            $default_language_id = (int)Language::getDefaultLanguage()['language_id'];
+            $sql = ' SELECT page_content, page_title FROM ' . cb_sql_table('pages_translations') . ' WHERE page_id = ' . (int)$id . ' AND language_id = ' . $default_language_id;
+            $results = Clipbucket_db::getInstance()->_select($sql, 3600, 'page_' . (int)$id . '_language_' . $default_language_id)[0];
+            if (empty($results) || empty($results['page_title'])) {
+                //if empty default language getting english translation or not empty language
+                $sql = 'SELECT CASE WHEN pages_translations.page_content != \'\' THEN pages_translations.page_content ELSE (SELECT page_content FROM ' . tbl('pages_translations') . ' WHERE page_id = ' . (int)$id . ' AND page_content != \'\' LIMIT 1) END AS page_content
+                     , CASE WHEN pages_translations.page_title != \'\' THEN pages_translations.page_title ELSE (SELECT page_title FROM ' . tbl('pages_translations') . ' WHERE page_id = ' . (int)$id . ' AND page_title != \'\' LIMIT 1) END         AS page_title, pages_translations.language_id
+                FROM ' . cb_sql_table($this->page_tbl) . '
+                         LEFT JOIN ' . cb_sql_table('pages_translations') . ' ON ' . $this->page_tbl . '.page_id = pages_translations.page_id AND pages_translations.language_id = ' . Language::$english_id . '
+                WHERE ' . $this->page_tbl . '.page_id = ' . (int)$id;
+                $results = Clipbucket_db::getInstance()->_select($sql, 3600, 'page_' . (int)$id . '_language_' . Language::$english_id . '_other')[0];
+            }
+        }
+        if ($result == 'all') {
+            return $results ?? false;
+        } elseif ($result == 'title') {
+            return $results['page_title'] ?? false;
+        } elseif ($result == 'content') {
+            return $results['page_content'] ?? false;
+        } else {
+            return false;
+        }
     }
 
     /**
@@ -109,7 +182,7 @@ class cbpage
         $order = null;
         $limit = null;
         $conds = [];
-        $cond = false;
+        $join = '';
         if (isset($params['order'])) {
             $order = $params['order'];
         }
@@ -124,18 +197,12 @@ class cbpage
         if (isset($params['display_only'])) {
             $conds[] = ' display=\'yes\' ';
         }
-
-        if ($conds) {
-            foreach ($conds as $c) {
-                if ($cond) {
-                    $cond .= ' AND ';
-                }
-
-                $cond .= $c;
-            }
+        if (isset($params['page_name'])) {
+            $conds[] = ' page_name like \'' . display_clean($params['page_name']) . '\'';
         }
+        $select = $this->page_tbl. '.*';
 
-        $result = Clipbucket_db::getInstance()->select(tbl($this->page_tbl), '*', $cond, $limit, $order);
+        $result = Clipbucket_db::getInstance()->select(cb_sql_table($this->page_tbl) . $join, $select, empty($conds) ? '1' : implode(' AND ', $conds), $limit, $order);
         if (count($result) > 0) {
             return $result;
         }
@@ -153,10 +220,13 @@ class cbpage
      */
     function edit_page($param)
     {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '184')) {
+            return false;
+        }
         $id = $param['page_id'];
         $name = strtolower($param['page_name']);
         $title = $param['page_title'];
-        $content = mysql_clean($param['page_content']);
+        $content = $param['page_content'];
 
         $page = $this->get_page($id);
 
@@ -170,44 +240,38 @@ class cbpage
         if (empty($name)) {
             e(lang('page_name_empty'));
         }
-        if (empty($title)) {
-            e(lang('page_title_empty'));
-        }
-        if (empty($content)) {
-            e(lang('page_content_empty'));
-        }
 
         if (!error()) {
-            require_once DirPath::get('classes') . 'migration' . DIRECTORY_SEPARATOR . 'migration.class.php';
-
-            $translation_name = 'page_name_' . $name;
-            if (strtolower($page['page_name']) != $name) {
-                if (empty(Language::getInstance()->arrayTranslation[$translation_name]) && empty(Language::getInstance()->getTranslationByKey($translation_name, Language::$english_id)['translation'])) {
-                    Migration::deleteTranslation('page_name_' . $page['page_name']);
-                    Migration::generateTranslation($translation_name, [
-                        Language::getInstance()->lang => $title
-                    ]);
-                    if (CacheRedis::getInstance()->isEnabled()) {
-                        CacheRedis::flushKeyStart(Language::getRedisKey());
+            $fields = ['page_name'];
+            $values = [$name];
+            if (!empty($content)) {
+                foreach ($content as $lang_id => $content_trad) {
+                    if (!empty($content_trad) || !empty($title[$lang_id])) {
+                        $this->insertOrUpdatePageTranslation($id, $lang_id, $title[$lang_id], $content_trad);
+                    } else {
+                        $this->deletePageTranslation($id, $lang_id);
                     }
-                } else {
-                    e(lang('translation_already_exist_choose_other_name', $translation_name));
-                    return false;
                 }
             }
-            if (strtolower($page['page_title']) != strtolower($title)) {
-                Migration::updateTranslation('page_name_' . $name, [
-                    Language::getInstance()->lang => $title
-                ]);
-                if (CacheRedis::getInstance()->isEnabled()) {
-                    CacheRedis::flushKeyStart(Language::getRedisKey());
-                }
-            }
-            Clipbucket_db::getInstance()->update(tbl($this->page_tbl), ['page_name', 'page_title', 'page_content'],
-                [$name, $title, '|no_mc|' . $content], ' page_id='.mysql_clean($id));
+            Clipbucket_db::getInstance()->update(tbl($this->page_tbl), $fields,
+                $values, ' page_id = ' . (int)$id);
             e(lang('page_updated'), 'm');
             return true;
+        } else {
+            return false;
         }
+    }
+
+    function insertOrUpdatePageTranslation($page_id, $lang_id, $page_title, $page_content)
+    {
+        $sql = 'INSERT INTO ' . tbl('pages_translations') . ' (page_id, language_id, page_title ,page_content) VALUES ( ' . (int)$page_id . ', ' .(int)$lang_id . ', \''.mysql_clean(trim($page_title)).'\', \''.mysql_clean(trim($page_content)).'\')
+        ON DUPLICATE KEY UPDATE page_content = VALUES(page_content), page_title = VALUES(page_title)';
+       return \Clipbucket_db::getInstance()->execute($sql);
+    }
+    function deletePageTranslation($page_id, $lang_id)
+    {
+        $sql = 'DELETE FROM ' . tbl('pages_translations') . '  WHERE page_id = ' . (int)$page_id . ' AND language_id = ' . (int)$lang_id;
+       return \Clipbucket_db::getInstance()->execute($sql);
     }
 
     /**
@@ -223,6 +287,7 @@ class cbpage
             e(lang('page_doesnt_exist'));
         }
         if (!error()) {
+            Clipbucket_db::getInstance()->delete(tbl('pages_translations'), ['page_id'], [mysql_clean($id)]);
             Clipbucket_db::getInstance()->delete(tbl($this->page_tbl), ['page_id'], [mysql_clean($id)]);
             e(lang('page_deleted'), 'm');
         }
@@ -275,19 +340,19 @@ class cbpage
         }
 
         switch ($type) {
-            case 'activate';
-                Clipbucket_db::getInstance()->update(tbl($this->page_tbl), ['active'], ['yes'], ' page_id='.mysql_clean($id));
+            case 'activate':
+                Clipbucket_db::getInstance()->update(tbl($this->page_tbl), ['active'], ['yes'], ' page_id = ' . (int)$id);
                 e(lang('page_activated'), 'm');
                 break;
 
-            case 'deactivate';
-                Clipbucket_db::getInstance()->update(tbl($this->page_tbl), ['active'], ['no'], ' page_id='.mysql_clean($id));
+            case 'deactivate':
+                Clipbucket_db::getInstance()->update(tbl($this->page_tbl), ['active'], ['no'], ' page_id = ' . (int)$id);
                 e(lang('page_deactivated'), 'm');
                 break;
 
-            case 'delete';
+            case 'delete':
                 if ($page['delete_able'] == 'yes') {
-                    Clipbucket_db::getInstance()->delete(tbl($this->page_tbl), ['page_id'], [mysql_clean($id)]);
+                    cbpage::getInstance()->delete_page($id);
                     e(lang('page_deleted'), 'm');
                 } else {
                     e(lang('you_cant_delete_this_page'), 'w');
@@ -295,12 +360,12 @@ class cbpage
                 break;
 
             case 'display':
-                Clipbucket_db::getInstance()->update(tbl($this->page_tbl), ['display'], ['yes'], ' page_id='.mysql_clean($id));
+                Clipbucket_db::getInstance()->update(tbl($this->page_tbl), ['display'], ['yes'], ' page_id = ' . (int)$id);
                 e(lang('page_display_changed'), 'm');
                 break;
 
             case 'hide':
-                Clipbucket_db::getInstance()->update(tbl($this->page_tbl), ['display'], ['no'], ' page_id='.mysql_clean($id));
+                Clipbucket_db::getInstance()->update(tbl($this->page_tbl), ['display'], ['no'], ' page_id = ' . (int)$id);
                 e(lang('page_display_changed'), 'm');
                 break;
         }
@@ -316,7 +381,7 @@ class cbpage
      */
     function is_active($id): bool
     {
-        $result = Clipbucket_db::getInstance()->count(tbl($this->page_tbl), 'page_id', 'page_id=' . mysql_clean($id) . ' AND active=\'yes\'');
+        $result = Clipbucket_db::getInstance()->count(tbl($this->page_tbl), 'page_id', 'page_id = ' . (int)$id . ' AND active=\'yes\'');
         if ($result > 0) {
             return true;
         }
@@ -325,13 +390,62 @@ class cbpage
 
     /**
      * Function used to update order
+     * @param array $page_ids
+     * @return bool
      * @throws Exception
      */
-    function update_order()
+    function update_order(array $page_ids): bool
     {
-        $pages = $this->get_pages();
-        foreach ($pages as $page) {
-            Clipbucket_db::getInstance()->update(tbl($this->page_tbl), ['page_order'], [$_POST['page_ord_' . $page['page_id']]], ' page_id=' . mysql_clean($page['page_id']));
+        $pages = $this->get_pages() ?: [];
+        $existing_ids = array_column($pages, 'page_id');
+        foreach ($page_ids as &$page_id) {
+            $page_id = (int)$page_id;
         }
+        if (count($page_ids) !== count($existing_ids) || count(array_unique($page_ids)) !== count($page_ids) || array_diff($page_ids, $existing_ids)) {
+            e(lang('missing_params'));
+            return false;
+        }
+        foreach (array_values($page_ids) as $order => $page_id_val) {
+            if (!Clipbucket_db::getInstance()->update(tbl($this->page_tbl), ['page_order'], [$order + 1], ' page_id = ' . (int)$page_id_val)) {
+                e(lang('error_occured'));
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * @param array $page
+     * @return array
+     * @throws Exception
+     */
+    public static function getPageTranslationFlags(array &$page): array
+    {
+        $languages = Language::getInstance()->get_langs(true);
+        $first_display = 0;
+        foreach ($languages as &$language) {
+            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '184')) {
+                $translations = cbpage::getInstance()->getPageTranslation($page['page_id'], $language['language_id']) ?: null;
+                $page['page_contents'][$language['language_id']] = $translations['page_content'] ?? '';
+                $page['page_titles'][$language['language_id']] = $translations['page_title'] ?? '';
+            } else {
+                $page['page_contents'][$language['language_id']] = $page['page_content'];
+                $page['page_titles'][$language['language_id']] = $page['page_title'];
+            }
+            $language['is_specified'] = (int)(bool)$page['page_contents'][$language['language_id']] + (int)(bool)$page['page_titles'][$language['language_id']];
+            if (!empty($_POST['selected_lang']) && $language['is_specified'] && $_POST['selected_lang'] == $language['language_id']) {
+                $first_display = $language['language_id'];
+                $language['is_shown'] = true;
+            } elseif ($language['is_specified'] && !$first_display && empty($_POST['selected_lang'])) {
+                $first_display = $language['language_id'];
+                $language['is_shown'] = true;
+            } else {
+                $language['is_shown'] = false;
+            }
+        }
+        if (!$first_display) {
+            $languages[0]['is_shown'] = true;
+        }
+        return $languages;
     }
 }

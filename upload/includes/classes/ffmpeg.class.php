@@ -21,6 +21,7 @@ class FFMpeg
     private $convert_percent_done = 0;
 
     private $frame_rate;
+    private $equivalent_bitrate;
 
     public function __construct(SLog $log)
     {
@@ -33,7 +34,7 @@ class FFMpeg
      * @param null|string $file_path
      *
      */
-    function get_file_info($file_path = null): array
+    public function get_file_info($file_path = null): array
     {
         if (!$file_path) {
             $file_path = $this->input_file;
@@ -43,7 +44,7 @@ class FFMpeg
         $info['video_color'] = 'N/A';
         $info['path'] = $file_path;
 
-        $cmd = config('ffprobe_path') . ' -i "' . $file_path . '" -v quiet -print_format json -show_format -show_streams';
+        $cmd = config('ffprobe_path') . ' -i ' . escapeshellarg($file_path) . ' -v quiet -print_format json -show_format -show_streams';
         $output = System::shell_output($cmd);
         $output = preg_replace('/([a-zA-Z 0-9\r\n]+){/', '{', $output, 1);
 
@@ -91,6 +92,12 @@ class FFMpeg
         $info['video_height'] = (int)$video['height'];
         $info['bits_per_raw_sample'] = (int)$video['bits_per_raw_sample'];
 
+        $info['video_is_hdr'] = in_array(
+            $video['color_transfer'] ?? null,
+            ['smpte2084', 'arib-std-b67'],
+            true
+        );
+
         if ($video['height']) {
             $info['video_wh_ratio'] = (int)$video['width'] / (int)$video['height'];
         }
@@ -101,10 +108,22 @@ class FFMpeg
         $info['audio_bitrate'] = (int)$audio['bit_rate'];
         $info['audio_rate'] = (int)$audio['sample_rate'];
         $info['audio_channels'] = (float)$audio['channels'];
-        $info['rotation'] = (float)$video['tags']['rotate'];
+
+        if (isset($video['side_data_list'])) {
+            foreach ($video['side_data_list'] as $side_data) {
+                if(
+                    isset($side_data['side_data_type'], $side_data['rotation'])
+                    && $side_data['side_data_type'] === 'Display Matrix'
+                ) {
+                    $info['rotation'] = (float)$side_data['rotation'];
+                }
+            }
+        } elseif (isset($video['tags']['rotate'])) {
+            $info['rotation'] = (float)$video['tags']['rotate'];
+        }
 
         if (!$info['duration']) {
-            $CMD = config('media_info') . ' \'--Inform=General;%Duration%\' \'' . $file_path . '\' 2>&1';
+            $CMD = config('media_info') . ' \'--Inform=General;%Duration%\' ' . escapeshellarg($file_path) . ' 2>&1';
             $info['duration'] = round((int)System::shell_output($CMD) / 1000, 2);
         }
 
@@ -112,7 +131,7 @@ class FFMpeg
         $int_1_video_rate = (int)$video_rate[0];
         $int_2_video_rate = (int)$video_rate[1];
 
-        $CMD = config('media_info') . ' \'--Inform=Video;\' ' . $file_path;
+        $CMD = config('media_info') . ' \'--Inform=Video;\' ' . escapeshellarg($file_path);
 
         $results = System::shell_output($CMD);
         $needle_start = 'Original height';
@@ -244,10 +263,33 @@ class FFMpeg
         }
     }
 
+    static function unlockAll(): void
+    {
+        $max_conversion = config('max_conversion');
+        for ($i = 0; $i < $max_conversion; $i++) {
+            $conv_file = DirPath::get('temp') . 'conv_lock' . $i . '.loc';
+            if (file_exists($conv_file)) {
+                unlink($conv_file);
+            }
+        }
+    }
+
+    static function isThereAnyConversionLocks(): bool
+    {
+        $max_conversion = config('max_conversion');
+        for ($i = 0; $i < $max_conversion; $i++) {
+            $conv_file = DirPath::get('temp') . 'conv_lock' . $i . '.loc';
+            if (file_exists($conv_file)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * @throws Exception
      */
-    function ClipBucket(): void
+    function ClipBucket(int $videoid): void
     {
         $this->log->newSection('Conversion lock');
         while($this->isLocked()){
@@ -257,10 +299,20 @@ class FFMpeg
         }
 
         $this->log->writeLine(date('Y-m-d H:i:s').' - Starting conversion...');
-        update_video_by_filename($this->file_name, ['status'], ['Processing']);
+        setVideoStatus($this->file_name, 'Processing', true);
 
         $this->start_time_check();
         $this->prepare();
+
+        if( !(int)$this->input_details['video_width'] > 0 || !(int)$this->input_details['video_height'] > 0 ){
+            $this->log->newSection('Conversion failed');
+            $this->log->writeLine('Input video file seems corrupted, or not supporter by FFMpeg - video resolution is not available');
+            $this->log->writeLine('Conversion_status : failed');
+            setVideoStatus($this->file_name, 'Failed', true);
+            unlink($this->input_file);
+            $this->unLock();
+            return;
+        }
 
         if( Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '329') && !empty($this->input_details['video_width']) && !empty($this->input_details['video_height'])) {
             $aspect_ratio = (int)$this->input_details['video_width'] / (int)$this->input_details['video_height'];
@@ -273,19 +325,26 @@ class FFMpeg
             $this->log->newSection('Conversion failed');
             $this->log->writeLine('Video duration was ' . $this->input_details['duration'] . ' minutes and Max video duration is ' . $max_duration_seconds . ' minutes');
             $this->log->writeLine('Conversion_status : failed');
+            setVideoStatus($this->file_name, 'Failed', true);
+            unlink($this->input_file);
             $this->unLock();
             return;
         }
 
         if (file_exists($this->input_file)) {
             try {
-                $this->generateAllThumbs();
+                $videoConverion = new VideoThumbs($videoid, $this);
+                $videoConverion->generateAutomaticThumbs();
             } catch (\Exception $e) {
                 $this->log->writeLine(date('Y-m-d H:i:s').' - Error occured : ' . $e->getMessage());
             }
-
         } else {
-            $this->log->writeLine('Input file is missing ; no thumbs generation !');
+            $this->log->newSection('Conversion failed');
+            $this->log->writeLine('Input file is missing');
+            $this->log->writeLine('Conversion_status : failed');
+            setVideoStatus($this->file_name, 'Failed', true);
+            $this->unLock();
+            return;
         }
 
         if (config('extract_subtitles')) {
@@ -302,37 +361,45 @@ class FFMpeg
                     $max_key = $key;
                 }
             }
-            $resolutions = [ $resolutions[$max_key] ];
+            if (!empty( $resolutions[$max_key] )) {
+                $resolutions = [ $resolutions[$max_key] ];
+            }
+        }
+
+        if( empty($resolutions) ){
+            $this->log->newSection('Conversion failed');
+            $this->log->writeLine('Video resolution is lower than lower resolution enabled : no video resolution available for conversion');
+            $this->log->writeLine('Conversion_status : failed');
+            setVideoStatus($this->file_name, 'Failed', true);
+            unlink($this->input_file);
+            $this->unLock();
+            return;
         }
 
         $this->log->newSection('FFMpeg '.strtoupper($this->conversion_type).' conversion');
-        if (!empty($resolutions)) {
-            switch ($this->conversion_type) {
-                default:
-                    $this->conversion_type = 'mp4';
-                case 'mp4':
-                    $ext = getExt($this->input_file);
-                    if (config('stay_mp4') == 'yes' && $ext == 'mp4') {
-                        $this->log->writeLine('<b>Stay MP4 as it is enabled, no conversion done</b>');
-                        $resolution = $this->get_max_resolution_from_file();
-                        $this->video_files[] = $resolution;
-                        $this->output_file = $this->output_dir . $this->file_name . '-' . $resolution . '.' . $this->conversion_type;
-                        copy($this->input_file, $this->output_file);
-                        break;
-                    }
-
-                    $this->set_total_pixels($resolutions);
-                    foreach ($resolutions as $res) {
-                        $this->convert_mp4($res);
-                    }
+        switch ($this->conversion_type) {
+            default:
+                $this->conversion_type = 'mp4';
+            case 'mp4':
+                $ext = getExt($this->input_file);
+                if (config('stay_mp4') == 'yes' && $ext == 'mp4') {
+                    $this->log->writeLine('<b>Stay MP4 as it is enabled, no conversion done</b>');
+                    $resolution = $this->get_max_resolution_from_file();
+                    $this->video_files[] = $resolution;
+                    $this->output_file = $this->output_dir . $this->file_name . '-' . $resolution . '.' . $this->conversion_type;
+                    copy($this->input_file, $this->output_file);
                     break;
+                }
 
-                case 'hls':
-                    $this->convert_hls($resolutions);
-                    break;
-            }
-        } else {
-            $this->log->writeLine('<b>Video resolution is lower than lower resolution enabled : no video resolution available for conversion</b>');
+                $this->set_total_pixels($resolutions);
+                foreach ($resolutions as $res) {
+                    $this->convert_mp4($res);
+                }
+                break;
+
+            case 'hls':
+                $this->convert_hls($resolutions);
+                break;
         }
 
         $this->end_time_check();
@@ -344,14 +411,18 @@ class FFMpeg
         if( !empty($this->video_files) && file_exists($this->output_file) && filesize($this->output_file) > 0 ){
             $conversion_status = 'completed';
             $video_status = 'Successful';
+            if ($this->conversion_type == 'mp4' && config('keep_audio_tracks') && Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '246')) {
+                $audio_file = $this->output_dir . $this->file_name . '-' . $this->video_files[0] . '.mp4';
+                VideoAudioTrack::insertFromFile($videoid, $audio_file);
+            }
         } else {
             $conversion_status = 'failed';
             $video_status = 'Failed';
         }
 
         $this->log->writeLine('Conversion_status : '.$conversion_status);
-        setVideoStatus($this->file_name, $video_status, false, true);
-
+        setVideoStatus($this->file_name, $video_status, true);
+        unlink($this->input_file);
         $this->unLock();
     }
 
@@ -396,7 +467,7 @@ class FFMpeg
 
                 $count++;
                 $display_count = str_pad((string)$count, 2, '0', STR_PAD_LEFT);
-                $command = config('ffmpegpath') . ' -y -i ' . $this->input_file . ' -map 0:' . $map_id . ' -f ' . config('subtitle_format') . ' ' . $subtitle_dir . $this->file_name . '-' . $display_count . '.srt 2>&1';
+                $command = config('ffmpegpath') . ' -y -i ' . escapeshellarg($this->input_file) . ' -map 0:' . $map_id . ' -f ' . config('subtitle_format') . ' ' . $subtitle_dir . $this->file_name . '-' . $display_count . '.' . Subtitle::getExtension() . ' 2>&1';
                 if (System::isInDev()) {
                     $this->log->writeLine('<div class="showHide"><p class="title glyphicon-chevron-right">Command : </p><p class="content">'.$command.'</p></div>', false, true);
                 }
@@ -466,6 +537,89 @@ class FFMpeg
         return $final_vrate;
     }
 
+    private function getEquivalentH264Bitrate(int $bitrate, string $codec): int
+    {
+        $factor = match ($codec) {
+            'hevc', 'h265', 'vp9' => 1.5,
+            'av1' => 1.7,
+            default => 1.0,
+        };
+
+        return (int) round($bitrate * $factor);
+    }
+
+    public function getCropFilter(): string
+    {
+        if (empty($this->input_file) || empty($this->input_details['video_width']) || empty($this->input_details['video_height'])) {
+            return '';
+        }
+
+        $srcW = (int)$this->input_details['video_width'];
+        $srcH = (int)$this->input_details['video_height'];
+
+        $cmd = config('ffmpegpath')
+            . ' -hide_banner -nostats -i ' . escapeshellarg($this->input_file)
+            . ' -vf fps=2,cropdetect=limit=24:round=2:reset=0'
+            . ' -an -f null - 2>&1';
+
+        $out = System::shell_output($cmd);
+        if (empty($out)) {
+            return '';
+        }
+
+        if (!preg_match_all('/\bcrop=(\d+):(\d+):(\d+):(\d+)\b/', $out, $m, PREG_SET_ORDER)) {
+            return '';
+        }
+
+        $crops = [];
+
+        foreach ($m as $c) {
+            $w = (int)$c[1];
+            $h = (int)$c[2];
+            $x = (int)$c[3];
+            $y = (int)$c[4];
+
+            if ($w <= 0 || $h <= 0) {
+                continue;
+            }
+
+            $key = $w . ':' . $h . ':' . $x . ':' . $y;
+
+            if (!isset($crops[$key])) {
+                $crops[$key] = 0;
+            }
+
+            $crops[$key]++;
+        }
+
+        if (empty($crops)) {
+            return '';
+        }
+
+        arsort($crops);
+
+        $bestCrop = array_key_first($crops);
+        [$w, $h, $x, $y] = array_map('intval', explode(':', $bestCrop));
+
+        $w = min($srcW, $w);
+        $h = min($srcH, $h);
+        $x = max(0, $x);
+        $y = max(0, $y);
+
+        $w -= $w % 2;
+        $h -= $h % 2;
+
+        if ($w <= 0 || $h <= 0) {
+            return '';
+        }
+
+        if ($w === $srcW && $h === $srcH && $x === 0 && $y === 0) {
+            return '';
+        }
+
+        return 'crop=' . $w . ':' . $h . ':' . $x . ':' . $y;
+    }
+
     /**
      * @throws Exception
      */
@@ -487,16 +641,32 @@ class FFMpeg
                 // Video Rate
                 if( empty($this->frame_rate)){
                     $original_video_framerate = $this->input_details['video_rate'];
-                    $framerate = self::get_video_rate_param($this->input_details['video_rate']);
-                    $this->log->writeLine(date('Y-m-d H:i:s').' - Original rate : ' . $original_video_framerate . ', final rate : ' . $framerate);
-                    $this->frame_rate = $framerate;
+                    $target_framerate = self::get_video_rate_param($original_video_framerate);
+                    $this->log->writeLine(date('Y-m-d H:i:s').' - Original rate : ' . $original_video_framerate . ', final rate : ' . $target_framerate);
+                    $this->frame_rate = $target_framerate;
+                }
+
+                if( empty($this->equivalent_bitrate) ){
+                    $equivalent_bitrate = $this->getEquivalentH264Bitrate(
+                        $this->input_details['video_bitrate'],
+                        $this->input_details['video_codec']
+                    );
+                    $original_video_framerate = $this->input_details['video_rate'];
+                    $target_framerate = self::get_video_rate_param($original_video_framerate);
+                    $framerate_ratio = $target_framerate / $original_video_framerate;
+
+                    $this->equivalent_bitrate = $equivalent_bitrate*$framerate_ratio;
+
+                    if( System::isInDev() ){
+                        $this->log->writeLine(date('Y-m-d H:i:s').' - Original bitrate : ' . $this->input_details['video_bitrate']/1000 . 'kbps, equivalent bitrate : ' . $equivalent_bitrate*$framerate_ratio/1000 . 'kbps');
+                    }
                 }
 
                 $cmd .= ' -r ' . $this->frame_rate;
 
                 // Fix for browsers compatibility : yuv420p10le seems to be working only on Chrome like browsers
                 if (config('force_8bits')) {
-                    $cmd .= ' -pix_fmt yuv420p';
+                    $cmd .= ' -pix_fmt yuv420p -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709';
                 }
                 // Fix rare video conversion fail
                 $cmd .= ' -max_muxing_queue_size 1024';
@@ -504,7 +674,8 @@ class FFMpeg
                 break;
 
             case 'video_mp4':
-                $final_video_bitrate = min($this->input_details['video_bitrate'], myquery::getInstance()->getVideoResolutionBitrateFromHeight($resolution['height']));
+                $target_resolution_bitrate = myquery::getInstance()->getVideoResolutionBitrateFromHeight($resolution['height']);
+                $final_video_bitrate = min($this->equivalent_bitrate, $target_resolution_bitrate);
 
                 // Video Bitrate
                 $cmd .= ' -vb ' . $final_video_bitrate;
@@ -514,24 +685,57 @@ class FFMpeg
                 } else {
                     $scale = $resolution['video_height'] . ':-2';
                 }
-                $cmd .= ' -vf "scale=' . $scale . '"';
+
+                $filter = '';
+                if( config('video_remove_black_bars') == 'yes' ){
+                    $filter .= $this->getCropFilter();
+                }
+
+                if( !empty($filter) ){
+                    $filter .= ',';
+                }
+
+                if (config('force_8bits') && $this->input_details['video_is_hdr']) {
+                    $filter .= 'zscale=t=linear:npl=100,'
+                        . 'format=gbrpf32le,'
+                        . 'zscale=p=bt709,'
+                        . 'tonemap=mobius:param=0.3:desat=0,'
+                        . 'zscale=t=bt709:m=bt709:r=tv,';
+                }
+
+                $filter .= 'scale=' . $scale;
+
+                if( config('force_8bits') ){
+                    $filter .= ',format=yuv420p';
+                }
+
+                $cmd .= ' -vf "' . $filter . '"';
                 break;
 
             case 'video_hls':
                 $count = 0;
                 $bitrates = '';
                 $resolutions = ' -filter_complex "';
-                $log_res = '';
+                $log_res = [];
+                $log_bitrates = [];
                 $filter_complex = '';
 
+                $crop = '';
+                if( config('video_remove_black_bars') == 'yes' ){
+                    $crop = $this->getCropFilter();
+                }
+
                 foreach ($resolution as $res) {
-                    $video_bitrate = myquery::getInstance()->getVideoResolutionBitrateFromHeight($res['height']);
-                    $this->video_files[] = $res['height'];
-                    if( !empty($log_res) ){
-                        $log_res .= ' & ';
+                    $target_resolution_bitrate = myquery::getInstance()->getVideoResolutionBitrateFromHeight($res['height']);
+                    $final_video_bitrate = min($this->equivalent_bitrate, $target_resolution_bitrate);
+
+                    if( System::isInDev() ){
+                        $log_bitrates[] = ' - Maximum bitrate for resolution ' . $res['height'] . ' : ' . $target_resolution_bitrate/1000 . 'kbps, final bitrate : ' . $final_video_bitrate/1000 . 'kbps';
                     }
-                    $log_res .= $res['height'];
-                    $bitrates .= ' -b:v:' . $count . ' ' . $video_bitrate;
+
+                    $this->video_files[] = $res['height'];
+                    $log_res[] = $res['height'];
+                    $bitrates .= ' -b:v:' . $count . ' ' . $final_video_bitrate;
 
                     if( $this->input_details['video_wh_ratio'] >= 1 ){
                         $scale = '-2:' . $res['video_height'];
@@ -541,12 +745,37 @@ class FFMpeg
                     if( $filter_complex != '' ){
                         $filter_complex .= '; ';
                     }
-                    $filter_complex .= '[0:v]scale=' . $scale . '[v' . $count . ']';
+
+                    $filter = $crop;
+                    if( !empty($filter) ){
+                        $filter .= ',';
+                    }
+
+                    if (config('force_8bits') && $this->input_details['video_is_hdr']) {
+                        $filter .= 'zscale=t=linear:npl=100,'
+                            . 'format=gbrpf32le,'
+                            . 'zscale=p=bt709,'
+                            . 'tonemap=mobius:param=0.3:desat=0,'
+                            . 'zscale=t=bt709:m=bt709:r=tv,';
+                    }
+
+                    $filter .= 'scale=' . $scale;
+
+                    if( config('force_8bits') ){
+                        $filter .= ',format=yuv420p';
+                    }
+
+                    $filter_complex .= '[0:v]' . $filter . '[v' . $count . ']';
+
                     $count++;
                 }
                 $resolutions .= $filter_complex . '"';
 
-                $this->log->writeLine(date('Y-m-d H:i:s').' - Converting into '.$log_res.'...');
+                $this->log->writeLine(date('Y-m-d H:i:s') . ' - Converting into ' . implode(' & ', $log_res) . '...');
+                foreach($log_bitrates as $log_bitrate){
+                    $this->log->writeLine(date('Y-m-d H:i:s') . $log_bitrate);
+                }
+
                 $cmd .= $bitrates . $resolutions;
                 break;
 
@@ -575,9 +804,13 @@ class FFMpeg
                 // Keeping video map
                 $video_track_id = self::get_media_stream_id('video', $this->input_file);
                 $cmd .= ' -map 0:' . $video_track_id;
+                $audio_output_index = 0;
                 // Making selected audio track the primary one
                 if ($this->audio_track >= 0) {
                     $cmd .= ' -map 0:' . $this->audio_track;
+
+                    $cmd .= ' -disposition:a:' . $audio_output_index . ' default';
+                    $audio_output_index++;
                 }
                 // Keeping audio tracks
                 if (config('keep_audio_tracks')) {
@@ -585,6 +818,11 @@ class FFMpeg
                     foreach ($audio_tracks as $track_id) {
                         if ($track_id != $this->audio_track) {
                             $cmd .= ' -map 0:' . $track_id;
+
+                            if ($this->audio_track >= 0) {
+                                $cmd .= ' -disposition:a:' . $audio_output_index . ' 0';
+                                $audio_output_index++;
+                            }
                         }
                     }
                 }
@@ -660,7 +898,7 @@ class FFMpeg
     {
         $command = config('ffmpegpath');
         $command .= $this->get_conversion_option('global');
-        $command .= ' -i ' . $this->input_file;
+        $command .= ' -i ' . escapeshellarg($this->input_file);
         $command .= $this->get_conversion_option('video_global');
         $command .= $this->get_conversion_option('audio_global');
         $command .= $this->get_conversion_option('video_hls', $resolutions);
@@ -678,7 +916,7 @@ class FFMpeg
             $this->log->writeLine('<div class="showHide"><p class="title glyphicon-chevron-right">Output : </p><p class="content">'.$output.'</p></div>', false, true);
         }
 
-        if (file_exists($this->output_file) && filesize($this->output_file) > 0 && strpos($output, 'Conversion failed!') === false) {
+        if (file_exists($this->output_file) && filesize($this->output_file) > 0 && !str_contains($output, 'Conversion failed!')) {
             $this->log->writeLine(date('Y-m-d H:i:s').' => Video converted');
         } else {
             $this->log->writeLine(date('Y-m-d H:i:s').' => Conversion failed');
@@ -694,7 +932,7 @@ class FFMpeg
     function convert_mp4(array $resolution): void
     {
         $opt_av = $this->get_conversion_option('global');
-        $opt_av .= ' -i ' . $this->input_file;
+        $opt_av .= ' -i ' . escapeshellarg($this->input_file);
         $opt_av .= $this->get_conversion_option('video_global');
         $opt_av .= $this->get_conversion_option('video_mp4', $resolution);
         $opt_av .= $this->get_conversion_option('audio_global');
@@ -703,7 +941,15 @@ class FFMpeg
 
         $this->output_file = $this->output_dir . $this->file_name . '-' . $resolution['height'] . '.' . $this->conversion_type;
 
-        $this->log->writeLine(date('Y-m-d H:i:s').' - Converting into '.$resolution['height'].'...');
+        $this->log->writeLine(date('Y-m-d H:i:s') . ' - Converting into ' . $resolution['height'] . '...');
+
+        if( System::isInDev() ){
+            $target_resolution_bitrate = myquery::getInstance()->getVideoResolutionBitrateFromHeight($resolution['height']);
+            $final_video_bitrate = min($this->equivalent_bitrate, $target_resolution_bitrate);
+
+            $this->log->writeLine(date('Y-m-d H:i:s').' - Maximum bitrate for resolution : ' . $target_resolution_bitrate/1000 . 'kbps, final bitrate : ' . $final_video_bitrate/1000 . 'kbps');
+        }
+
         $command = config('ffmpegpath') . $opt_av . ' ' . $this->output_file . ' 2>&1';
 
         if (System::isInDev()) {
@@ -849,55 +1095,26 @@ class FFMpeg
         }
     }
 
-    /**
-     * @return void
-     * @throws Exception
-     */
-    public function generateAllThumbs(): void
-    {
-        $this->log->newSection('Thumbs generation');
-
-        $thumbs_res_settings = thumbs_res_settings_28();
-
-        $thumbs_settings = [];
-        $thumbs_settings['duration'] = $this->input_details['duration'];
-        $thumbs_settings['num'] = config('num_thumbs');
-
-        $video_info = Video::getInstance()->getOne([
-            'file_name' => $this->file_name
-            ,'disable_generic_constraints' => true
-        ]);
-
-        if( empty($video_info) ){
-            $this->log->writeLine(date('Y-m-d H:i:s') . ' - ' . lang('technical_error'));
-            return;
-        }
-
-        $thumbs_settings['videoid'] = $video_info['videoid'];
-
-        //delete olds thumbs from db and on disk
-        $this->log->writeLine(date('Y-m-d H:i:s').' - Deleting old thumbs...');
-        Clipbucket_db::getInstance()->delete(tbl('video_thumbs'), ['videoid','type'], [$video_info['videoid'],'auto']);
-        $pattern = DirPath::get('thumbs') . $this->file_directory . DIRECTORY_SEPARATOR . $this->file_name . '*[!-cpb].*';
-        $glob = glob($pattern);
-        foreach ($glob as $thumb) {
-            unlink($thumb);
-        }
-
-        //reset default thumb
-        $this->generateDefaultsThumbs($video_info['videoid'], $thumbs_res_settings, $thumbs_settings);
-    }
-
     public static function extractVideoThumbnail(array $params): array
     {
-        $size = '';
+        if ( empty($params['output_format']) || !in_array($params['output_format'], ['jpg', 'webp'], true) ) {
+            $params['output_format'] = 'webp';
+        }
+
+        $vf = '';
         if( $params['size_tag'] != 'original' ){
             $color = self::convertHexToFFmpeg(config('thumb_background_color'));
             $width = $params['width'];
             $height = $params['height'];
-            $size .= '-vf "scale=\'if(gt(a,' . $width . '/' . $height . '),' . $width . ',-1)\':\'if(gt(a,' . $width . '/' . $height . '),-1,' . $height . ')\',pad=' . $width . ':' . $height . ':(' . $width . '-iw)/2:(' . $height . '-ih)/2:' . $color . '"';
+            $vf = ' -vf "scale=\'if(gt(a,' . $width . '/' . $height . '),' . $width . ',-1)\':\'if(gt(a,' . $width . '/' . $height . '),-1,' . $height . ')\',pad=' . $width . ':' . $height . ':(' . $width . '-iw)/2:(' . $height . '-ih)/2:' . $color . '"';
         }
-        $command = config('ffmpegpath') . ' -ss ' . $params['timecode'] . ' -i ' . $params['input_path'] . ' -pix_fmt yuvj422p -an -r 1 ' . $size . ' -y -f image2 -vframes 1 ' . $params['output_path'] . ' 2>&1';
+
+        $codecOptions = '-c:v libwebp';
+        if( $params['output_format'] == 'jpg' ){
+            $codecOptions = '-c:v mjpeg -q:v 2';
+        }
+
+        $command = config('ffmpegpath') . ' -ss ' . $params['timecode'] . ' -i ' . escapeshellarg($params['input_path']) . ' -an -pix_fmt yuvj422p' . $vf . ' ' . $codecOptions . ' -y -frames:v 1 ' . $params['output_path'] . ' 2>&1';
 
         return [
             'command' => $command
@@ -905,104 +1122,12 @@ class FFMpeg
         ];
     }
 
-    /**
-     * @param $array
-     * @return void
-     * @throws Exception
-     */
-    public function generateThumbs($array): void
-    {
-        $duration = $array['duration'];
-        $size_tag = $array['size_tag'];
-        $num = $array['num'];
-
-        $this->log->writeLine(date('Y-m-d H:i:s').' - Generating '.$size_tag.'...');
-
-        if ($num > $duration) {
-            $num = (int)$duration;
-        }
-
-        $thumb_dir = DirPath::get('thumbs') . $this->file_directory;
-        if (!is_dir($thumb_dir)) {
-            mkdir($thumb_dir, 0755, true);
-        }
-
-        $videoid = $array['videoid'];
-
-        $extension = 'jpg';
-        if ($num >= 1) {
-            $division = $duration / $num;
-
-            for ($count = 1; $count <= $num; $count++) {
-                $thumb_file_number = str_pad((string)$count, 4, '0', STR_PAD_LEFT);
-                $file_name = $this->file_name . '-' . $size_tag . '-' . $thumb_file_number . '.' . $extension;
-                $file_path = $thumb_dir . $file_name;
-                $time_sec = (int)($division * $count);
-
-                $this->log->writeLine(date('Y-m-d H:i:s').' => Generating '.$file_name.'...');
-
-                $return = self::extractVideoThumbnail([
-                    'timecode' => $time_sec
-                    ,'input_path' => $this->input_file
-                    ,'size_tag' => $array['size_tag']
-                    ,'width' => $array['width']
-                    ,'height' => $array['height']
-                    ,'output_path' => $file_path
-                ]);
-
-                if(System::isInDev()){
-                    $this->log->writeLine('<div class="showHide"><p class="title glyphicon-chevron-right">Command : </p><p class="content">'.$return['command'].'</p></div>', false, true);
-                    $this->log->writeLine('<div class="showHide"><p class="title glyphicon-chevron-right">Output : </p><p class="content">'.$return['output'].'</p></div>', false, true);
-                }
-
-                if (file_exists($file_path)) {
-                    Clipbucket_db::getInstance()->insert(tbl('video_thumbs'), ['videoid', 'resolution', 'num', 'extension', 'version', 'type'], [$videoid, $size_tag, $thumb_file_number, $extension, Update::getInstance()->getCurrentCoreVersion(), 'auto']);
-                } else {
-                    $this->log->writeLine(date('Y-m-d H:i:s').' => Error generating '.$file_name.'...');
-                }
-            }
-        } else {
-            $this->log->writeLine(date('Y-m-d H:i:s').' - Thumbs num can\'t be '.$num.'...');
-        }
-    }
-
-    /**
-     * @throws Exception
-     */
-    public function generateAllMissingThumbs(): void
-    {
-        $thumbs_res_settings = thumbs_res_settings_28();
-
-        $thumbs_settings = [];
-        $thumbs_settings['duration'] = $this->input_details['duration'];
-        $thumbs_settings['num'] = config('num_thumbs');
-        $rs = Clipbucket_db::getInstance()->select(tbl('video'), '*', 'file_name LIKE \'' . $this->file_name . '\'');
-
-        if( empty($rs) ){
-            e(lang('technical_error'));
-            return;
-        }
-
-        $video_details = $rs[0];
-
-        $thumbs_settings['videoid'] = $video_details['videoid'];
-
-        $thumbs = get_thumb($video_details, true);
-        //si rien en base
-        if (empty($thumbs) || $thumbs[0] == default_thumb()) {
-            Video::getInstance()->deletePictures($video_details, 'auto');
-
-            //generate default thumb
-            $this->generateDefaultsThumbs($video_details['videoid'], $thumbs_res_settings, $thumbs_settings);
-        }
-    }
-
     private function check_subtitle_track(int $track_id): bool
     {
         $cmd = config('ffmpegpath');
         $cmd .= ' -y -hide_banner';
         $cmd .= ' -loglevel error';
-        $cmd .= ' -i ' . $this->input_file;
+        $cmd .= ' -i ' . escapeshellarg($this->input_file);
         $cmd .= ' -map 0:' . $track_id . ' -c:s mov_text';
         $cmd .= ' -f mp4 -movflags faststart+frag_keyframe+empty_moov /dev/null 2>&1';
 
@@ -1017,11 +1142,21 @@ class FFMpeg
 
     public static function get_track_infos(string $filepath, string $type): array
     {
-        $json = shell_exec(config('ffprobe_path') . ' -i "' . $filepath . '" -loglevel panic -print_format json -show_entries stream 2>&1');
+        $json = shell_exec(config('ffprobe_path') . ' -i ' . escapeshellarg($filepath) . ' -loglevel panic -print_format json -show_entries stream 2>&1');
         $tracks_json = json_decode($json, true)['streams'];
         $data = [];
         foreach ($tracks_json as $track) {
             if ($track['codec_type'] != $type) {
+                continue;
+            }
+
+            if ($type == 'audio') {
+                $tags = $track['tags'] ?? [];
+                $language = trim($tags['language'] ?? $tags['LANGUAGE'] ?? '');
+                $data[$track['index']] = [
+                    'language' => strtolower($language) == 'und' ? '' : $language,
+                    'title'    => trim($tags['title'] ?? '')
+                ];
                 continue;
             }
 
@@ -1066,7 +1201,7 @@ class FFMpeg
     {
         $stats = stat($filepath);
         if ($stats && is_array($stats)) {
-            $json = shell_exec(config('ffprobe_path') . ' -i "' . $filepath . '" -loglevel panic -print_format json -show_entries stream 2>&1');
+            $json = shell_exec(config('ffprobe_path') . ' -i ' . escapeshellarg($filepath) . ' -loglevel panic -print_format json -show_entries stream 2>&1');
             $tracks_json = json_decode($json, true)['streams'];
             $langs = [];
             foreach ($tracks_json as $track) {
@@ -1111,7 +1246,7 @@ class FFMpeg
     public static function get_media_stream_id($type, $filepath)
     {
         if (file_exists($filepath)) {
-            $json = shell_exec(config('ffprobe_path') . ' -i "' . $filepath . '" -loglevel panic -print_format json -show_entries stream 2>&1');
+            $json = shell_exec(config('ffprobe_path') . ' -i ' . escapeshellarg($filepath) . ' -loglevel panic -print_format json -show_entries stream 2>&1');
             $tracks_json = json_decode($json, true)['streams'];
             $streams_ids = [];
             foreach ($tracks_json as $track) {
@@ -1138,7 +1273,7 @@ class FFMpeg
     {
         $stats = stat($filepath);
         if ($stats && is_array($stats)) {
-            $json = shell_exec(config('ffprobe_path') . ' -v quiet -print_format json -show_format -show_streams "' . $filepath . '"');
+            $json = shell_exec(config('ffprobe_path') . ' -v quiet -print_format json -show_format -show_streams ' . escapeshellarg($filepath));
             $data = json_decode($json, true);
 
             $video = null;
@@ -1196,38 +1331,6 @@ class FFMpeg
         return $max_resolution;
     }
 
-    /**
-     * @param $videoid
-     * @param array $thumbs_res_settings
-     * @param array $thumbs_settings
-     * @return void
-     * @throws Exception
-     */
-    public function generateDefaultsThumbs($videoid, array $thumbs_res_settings, array $thumbs_settings): void
-    {
-        foreach ($thumbs_res_settings as $key => $thumbs_size) {
-            $height_setting = $thumbs_size[1];
-            $width_setting = $thumbs_size[0];
-
-            if ($key == 'original') {
-                $thumbs_settings['size_tag'] = $key;
-            } else {
-                $thumbs_settings['size_tag'] = $width_setting . 'x' . $height_setting;
-                $thumbs_settings['width'] = $width_setting;
-                $thumbs_settings['height'] = $height_setting;
-            }
-
-            $this->generateThumbs($thumbs_settings);
-        }
-
-        $res = Clipbucket_db::getInstance()->select(tbl('video') . ' AS V LEFT JOIN ' . tbl('video_thumbs') . ' AS VT ON VT.videoid = V.videoid '
-            , 'num'
-            , ' V.videoid = ' . mysql_clean($videoid). ' AND type=\'custom\' AND V.default_thumb = VT.num'
-        );
-        if (empty($res)) {
-            Clipbucket_db::getInstance()->update(tbl('video'), ['default_thumb'], [1], ' videoid = ' . mysql_clean($videoid));
-        }
-    }
 
     public static function getFileType($filepath): string
     {
@@ -1252,25 +1355,9 @@ class FFMpeg
     /**
      * @throws Exception
      */
-    public static function launchResume(string $filename)
+    public static function launchConversion(string $filename, string $audio_track = '')
     {
-        return self::launchConversion($filename, '', '', 'resume');
-    }
-
-    /**
-     * @throws Exception
-     */
-    public static function launchReconvert(string $filename)
-    {
-        return self::launchConversion($filename, '', 'reconvert', '');
-    }
-
-    /**
-     * @throws Exception
-     */
-    public static function launchConversion(string $filename, string $audio_track = '', string $reconvert = '', string $resume = '')
-    {
-        $video = Video::getInstance()->getOne(['file_name' => $filename]);
+        $video = Video::getInstance()->getOne(['file_name' => $filename, 'disable_generic_constraints'=>true]);
         if( empty($video) ){
             e(lang('class_vdo_del_err'));
             return;
@@ -1279,8 +1366,6 @@ class FFMpeg
         $cmd = System::get_binaries('php') . ' -q ' . DirPath::get('actions') . 'video_convert.php ' . $filename;
 
         $cmd .= !empty($audio_track) ? ' ' . $audio_track : ' \'\'';
-        $cmd .= !empty($reconvert) ? ' ' . $reconvert : ' \'\'';
-        $cmd .= !empty($resume) ? ' ' . $resume : ' \'\'';
 
         if (stristr(PHP_OS, 'WIN')) {
             $complement = '';
@@ -1360,5 +1445,11 @@ class FFMpeg
         }
 
         return true;
+    }
+
+    public static function generateGif(string $input_file, string $output_file, int $width = 100): void
+    {
+        $cmd = config('ffmpegpath') .' -i ' . escapeshellarg($input_file) . ' -vf "scale=' . $width . ':-1:flags=lanczos,split[s0][s1];[s0]palettegen=stats_mode=full[p];[s1][p]paletteuse=dither=none" -gifflags -offsetting ' . $output_file;
+        $output = shell_exec($cmd);
     }
 }

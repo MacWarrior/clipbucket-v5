@@ -9,6 +9,10 @@ $videos = Video::getInstance()->getAll([
 $all_complete = true;
 
 switch ($_POST['output']) {
+    case 'collection':
+        $template = 'blocks/collection_items_results_preview.html';
+        break;
+
     case 'videos':
     case 'home':
         if ( $_POST['output'] == 'home') {
@@ -85,8 +89,11 @@ if( config('enable_quicklist') == 'yes' && Session::isCookieConsent('fast_qlist'
 }
 foreach ($videos as $video) {
     assign('video', $video);
+    if ($_POST['output'] == 'collection') {
+        assign('item', $video);
+    }
     $data = ['videoid' => $video['videoid'], 'status'=>$video['status']];
-    if ($video['status'] !='Successful') {
+    if( !in_array($video['status'], ['Successful', 'Failed']) ){
         $all_complete = false;
         if ($video['status'] == 'Processing') {
             $data['percent'] = $video['convert_percent'];
@@ -100,16 +107,13 @@ foreach ($videos as $video) {
         $return['player']['id'] = $video['videoid'];
     }
     if (!empty($_POST['display_thumbs'])) {
-        assign('v', $video);
-        assign('vidthumbs', get_thumb($video,TRUE,'168x105','auto'));
-        assign('vidthumbs_custom', get_thumb($video,TRUE,'168x105','custom'));
-        $data['thumbs'] = getTemplate('blocks/videos/thumb_form.html');
+        $data['thumbs'] = Upload::displayVideoThumbsForm($video, (bool)$_POST['is_from_upload']);
     }
     if (!empty($_POST['display_subtitles'])) {
         //TODO check config
         assign('videoid', $video['videoid']);
         assign('vstatus', $video['status'] );
-        assign('subtitle_list',get_video_subtitles($video) ?: []);
+        assign('subtitle_list', Subtitle::getVideoSubtitles($video) ?: []);
         $data['subtitles'] = '<div class="formSection clear">
                                     <h4>'.lang('video_subtitle_management').'<i class="glyphicon glyphicon-chevron-down pull-right"></i></h4>
                                     <div class="sectionContent" style="display: none;" id="subtitles_'.$video['videoid'].'">

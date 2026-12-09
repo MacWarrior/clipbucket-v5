@@ -5,7 +5,7 @@
     Author: Arslan Hassan & MacWarrior
     Website: https://github.com/MacWarrior/clipbucket-v5/
     Version: 2.0.7
-    ClipBucket Version: 5.5.2
+    ClipBucket Version: 5.5.3
 */
 
 /**
@@ -29,11 +29,11 @@ function editors_pick()
  */
 function add_to_editor_pick($vid): void
 {
-    if (CBvideo::getInstance()->video_exists($vid)) {
+    if (Video::getInstance()->getOne(['videoid' => $vid, 'count'=>true])) {
         if (!is_video_in_editors_pick($vid)) {
             $sort = get_highest_sort_number() + 1;
-            Clipbucket_db::getInstance()->insert(tbl('editors_picks'), ['videoid', 'sort', 'date_added'], [$vid, $sort, now()]);
-            Clipbucket_db::getInstance()->update(tbl('video'), ['in_editor_pick'], ['yes'], ' videoid = \'' . $vid . '\'');
+            Clipbucket_db::getInstance()->insert(tbl('editors_picks'), ['videoid', 'sort', 'date_added'], [(int)$vid, $sort, now()]);
+            Clipbucket_db::getInstance()->update(tbl('video'), ['in_editor_pick'], ['yes'], ' videoid = ' . (int)$vid);
             e(lang('plugin_editors_picks_added'), 'm');
         } else {
             e(lang('plugin_editors_picks_add_error'), 'e');
@@ -52,8 +52,8 @@ function remove_vid_editors_pick($vid)
         $vid = $vid['videoid'];
     }
     if (is_video_in_editors_pick($vid)) {
-        Clipbucket_db::getInstance()->delete(tbl('editors_picks'), ['videoid'], [$vid]);
-        Clipbucket_db::getInstance()->update(tbl('video'), ['in_editor_pick'], ['no'], ' videoid = \'' . $vid . '\'');
+        Clipbucket_db::getInstance()->delete(tbl('editors_picks'), ['videoid'], [(int)$vid]);
+        Clipbucket_db::getInstance()->update(tbl('video'), ['in_editor_pick'], ['no'], ' videoid = ' . (int)$vid);
         e(lang('plugin_editors_picks_removed'), 'm');
     }
 }
@@ -63,7 +63,7 @@ function remove_vid_editors_pick($vid)
  */
 function is_video_in_editors_pick($vid): bool
 {
-    $count = Clipbucket_db::getInstance()->count(tbl('editors_picks'), 'videoid', ' videoid = \'' . $vid . '\'');
+    $count = Clipbucket_db::getInstance()->count(tbl('editors_picks'), 'videoid', ' videoid = ' . (int)$vid);
     if ($count > 0) {
         return true;
     }
@@ -95,7 +95,18 @@ function video_manager_ep_link($vid): string
  */
 function get_ep_videos(): array
 {
-    return Clipbucket_db::getInstance()->select(tbl('editors_picks,video,users'), tbl('editors_picks.*,video.*,users.userid,users.username as user_username'), ' ' . tbl('editors_picks') . '.videoid = ' . tbl('video') . '.videoid AND ' . tbl('video.active') . ' = \'yes\' AND ' . tbl('video.broadcast') . ' = \'public\' AND ' . tbl('video.userid') . ' = ' . tbl('users.userid') . ' ORDER BY ' . tbl('editors_picks') . '.sort ASC');
+    $sql = 'SELECT videoid, sort FROM ' . tbl('editors_picks');
+    //get videos ids and sort in editors pick
+    $editors = Clipbucket_db::getInstance()->_select($sql);
+    $editors = array_combine(array_column($editors, 'videoid'), $editors);
+    //get videos with getAll which apply genericConstraint
+    $videos = Video::getInstance()->getAll(['videoids'=>array_keys($editors)]);
+    $videos = array_combine(array_column($videos, 'videoid'), $videos);
+    foreach ($videos as $video) {
+        $video['sort'] = $editors[$video['videoid']]['sort'];
+    }
+    usort($videos, function ($a, $b){return $a < $b;});
+    return $videos;
 }
 
 /**
@@ -129,7 +140,8 @@ function admin_area_tab($vid): string
  */
 function display_editors_pick(): void
 {
-    assign('editor_picks', get_ep_videos());
+    $videos = get_ep_videos();
+    assign('editor_picks', $videos);
     echo Fetch(DirPath::get('plugins') . 'editors_pick/templates/front/editorspicks.html', true);
 }
 

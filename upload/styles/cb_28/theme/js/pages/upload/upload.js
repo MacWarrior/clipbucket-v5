@@ -15,8 +15,9 @@ $(document).ready(function(){
         runtimes : 'html5,silverlight,html4',
         url : uploadurl,
         file_data_name : 'Filedata',
-        chunk_size: chunk_upload ? max_upload_size : false,
+        chunk_size: chunk_upload ? chunk_upload_size : false,
         max_file_size : max_file_size,
+        max_file_size_error_message: max_file_size_error_message,
         filters: {
             mime_types : [
                 { title : 'Video files', extensions : video_extensions }
@@ -55,7 +56,7 @@ $(document).ready(function(){
             link.href = '#tab'+index;
             link.setAttribute('data-toggle', 'tab');
             if(up.files.length < 8){
-                link.innerHTML = '(' + index + ') ' + file.name.substring(0, 10);
+                link.innerHTML = '(' + index + ') ' + encodeHTMLEntities(file.name.substring(0, 10));
             } else {
                 link.innerHTML = '(' + index + ') ';
             }
@@ -98,7 +99,7 @@ $(document).ready(function(){
                     singleFieldNode: $(oneUploadForm).find('#' +this.id),
                     animate: true,
                     caseSensitive: false,
-                    availableTags: available_tags,
+                    availableTags: available_tags[this.id.replace('tags_', '').replace(index, '')],
                     allowSpaces: allow_tag_space,
                     beforeTagAdded: function (event, info) {
                         if (info.tagLabel.length <= 2) {
@@ -166,6 +167,7 @@ $(document).ready(function(){
 
             if( file.percent === 100 ){
                 $(oneUploadForm).find('.saveVideoDetails').removeAttr('disabled');
+                $(oneUploadForm).find('#button_info_tmdb').removeAttr('disabled');
             }
 
             wrapperDiv.appendChild(oneUploadForm);
@@ -242,7 +244,7 @@ $(document).ready(function(){
             var currentTitle = fileNow.name,
                 plFileId = fileNow.data.unique_id;
 
-            let html = '<h5 class="realProgTitle_'+plFileId+'">'+currentTitle+'</h5>' +
+            let html = '<h5 class="realProgTitle_'+plFileId+'">'+encodeHTMLEntities(currentTitle)+'</h5>' +
                 '<button class="clearfix cancel_button btn btn-danger" to_cancel="'+plFileId+'" style="float:right; margin-top: -8px; margin-left:10px;">' +
                     cancel_uploading +
                 '</button>' +
@@ -271,6 +273,7 @@ $(document).ready(function(){
 
             if( up.files[i].percent < 100 ){
                 $('#tab'+index+' .saveVideoDetails').attr('disabled',true);
+                $('#tab'+index+' #button_info_tmdb').attr('disabled',true);
             }
             index++;
         }
@@ -365,31 +368,55 @@ $(document).ready(function(){
                         $('#tab' + index).find('.player-holder').html(players[video_id]);
                     });
                     $('#tab'+index+' .saveVideoDetails').removeAttr('disabled');
+                    $('#tab'+index+' #button_info_tmdb').removeAttr('disabled');
+                    $('#tab'+index+' #upload_thumbs').removeAttr('disabled');
                     getUpdate();
                 }
             }
             index++
         });
 
-        $('.updateVideoInfoForm').on({
+        $('.updateVideoInfoForm').off().on({
             submit: function(e){
                 e.preventDefault();
-
-                var data = $(this).serialize();
-                data += '&updateVideo=yes';
+                const form_parent = $(this).parents('[id^=tab]');
+                form_parent.find('.saveVideoDetails').attr('disabled',true);
+                form_parent.find('#button_info_tmdb').attr('disabled',true);
+                var data = new FormData(this);
+                data.append('updateVideo', 'yes');
                 $.ajax({
                     url : uploadurl,
                     type : 'post',
                     data : data,
-                    success: function(msg){
-                        msg = $.parseJSON(msg);
+                    dataType: "json",
+                    processData: false,
+                    contentType: false,
+                    success: function(response){
                         $('#uploadMessage').removeClass('hidden');
-                        if(msg.error){
-                            $('#uploadMessage').html(msg.error.val).attr('class', 'alert alert-danger container');
+                        if(response.error){
+                            $('#uploadMessage').html(response.error.val).attr('class', 'alert alert-danger container');
                         } else {
-                            $('#uploadMessage').html(msg.valid).attr('class', 'alert alert-success container');
+                            $('#uploadMessage').html(response.msg).attr('class', 'alert alert-success container');
 
-                            $('#tab'+index+' .saveVideoDetails').attr('disabled',true);
+                            displayThumbSection('thumb', response.id, response.html.thumbs);
+                            displayThumbSection('poster', response.id, response.html.posters);
+                            displayThumbSection('backdrop', response.id, response.html.backdrops);
+                            slideFormSection();
+                            //update player
+                            const parent = $('input[id^="videoid_"][value="'+response.id+'"]').parents('.tab-pane.uploadFormContainer');
+                            if (typeof parent.find('.player-holder video')[0] !== 'undefined') {
+                                videojs(parent.find('.player-holder video')[0]).dispose();
+                            }
+                            if (typeof players[response.id] !== 'undefined') {
+                                players[response.id] = response.player;
+                            }
+                            if (parent.hasClass('active')) {
+                                parent.find('.player-holder').html(response.player);
+                            }
+                            let images = document.querySelectorAll("img[data-thumbs]")
+                            listenerPreviewThumbs(images);
+                            form_parent.find('.saveVideoDetails').attr('disabled',false);
+                            form_parent.find('#button_info_tmdb').attr('disabled',false);
 
                             setTimeout(function(){
                                 $('#uploadMessage').addClass('hidden');
@@ -490,7 +517,7 @@ $(document).ready(function(){
 function getInfoTmdb(videoid, type, video_title, page,sort, sort_order) {
     showSpinner();
     $.ajax({
-        url: baseurl+"actions/info_tmdb.php",
+        url: baseurl+"actions/tmdb_info.php",
         type: "POST",
         data: {videoid: videoid, video_title:video_title, type: type,page: page,sort: sort, sort_order: sort_order },
         dataType: 'json',
@@ -500,16 +527,22 @@ function getInfoTmdb(videoid, type, video_title, page,sort, sort_order) {
             modal.html(result['template']);
             modal.modal();
             $('.page-content').prepend(result['msg']);
+        },
+        complete: function () {
+            hideSpinner();
         }
     });
 }
 
 function saveInfoTmdb(tmdb_video_id, type, videoid) {
+    if ($('#link_video_link').hasClass('active')) {
+        return saveInfoTmdbRemote(tmdb_video_id, type, videoid);
+    }
     showSpinner();
     $.ajax({
-        url: baseurl+"actions/import_tmdb.php",
+        url: baseurl+"actions/tmdb_import.php",
         type: "POST",
-        data: {tmdb_video_id: tmdb_video_id, videoid: videoid, type: type},
+        data: {tmdb_video_id: tmdb_video_id, videoid: videoid, type: type, from: 'upload'},
         dataType: 'json',
         success: function (result) {
             $('.close').click();
@@ -537,75 +570,110 @@ function saveInfoTmdb(tmdb_video_id, type, videoid) {
                                 }
                             }
                         });
+                        //update thumbs
+                        if (result.id && result.html) {
+                            displayThumbSection('thumb', result.id, result.html.thumbs);
+                            displayThumbSection('poster', result.id, result.html.posters);
+                            displayThumbSection('backdrop', result.id, result.html.backdrops);
+                            slideFormSection();
+                        }
+                        if (result.player) {
+                            //update player
+                            const parent = $('input[id^="videoid_"][value="'+result.id+'"]').parents('.tab-pane.uploadFormContainer');
+                            if (typeof parent.find('.player-holder video')[0] !== 'undefined') {
+                                videojs(parent.find('.player-holder video')[0]).dispose();
+                            }
+                            if (typeof players[result.id] !== 'undefined') {
+                                players[result.id] = result.player;
+                            }
+                            if (parent.hasClass('active')) {
+                                parent.find('.player-holder').html(result.player);
+                            }
+                            let images = document.querySelectorAll("img[data-thumbs]")
+                            listenerPreviewThumbs(images);
+                        }
                     }
                     index++;
                 });
             }
         },
+        complete: function () {
+            hideSpinner();
+        }
     });
 }
 
 function getUpdate() {
     clearInterval(intervalId);
+    getUpdateRequest();
     if (ids_to_check_progress.length > 0) {
         intervalId = setInterval(function () {
-            $.post({
-                url: baseurl+'actions/progress_video.php',
-                dataType: 'json',
-                data: {
-                    ids: ids_to_check_progress,
-                    output: 'watch_video',
-                    display_thumbs: true,
-                    display_subtitles: true
-                },
-                success: function (response) {
-                    var data = response.data;
-
-                    data.videos.forEach(function (video) {
-                        if ( video.percent > 0 || typeof video.percent === "undefined") {
-                            if ($('input[id^="videoid_"][value="' + video.videoid + '"]').parent().find('[name="default_thumb"]').length === 0 &&  typeof video.thumbs !== 'undefined' && video.thumbs.length > 0) {
-                                const thumbs = $(video.thumbs).hide();
-                                thumbs.insertBefore($('input[id^="videoid_"][value="' + video.videoid + '"]').parent().find('.pad-bottom-sm.text-right'));
-                                thumbs.slideDown('slow');
-                            }
-                            if (video.status.toLowerCase() == 'successful' && $('input[id^="videoid_"][value="' + video.videoid + '"]').parent().find('#subtitles_'+video.videoid).length === 0 && typeof video.subtitles !== 'undefined' && video.subtitles.length > 0) {
-                                const subtitles = $(video.subtitles).hide();
-                                subtitles.insertBefore($('input[id^="videoid_"][value="' + video.videoid + '"]').parent().find('.pad-bottom-sm.text-right'));
-                                subtitles.slideDown('slow');
-                            }
-                            slideFormSection();
-                        }
-                        const parent = $('input[id^="videoid_"][value="'+video.videoid+'"]').parents('.tab-pane.uploadFormContainer');
-                        if (video.status.toLowerCase() === 'processing') {
-                            //update %
-                            var process_div = $('.processing[data-id="' + video.videoid + '"]');
-                            //if process don't exist : get thumb + process div
-                            if (process_div.length === 0) {
-                                players[video.videoid] = video.html;
-                                if (parent.hasClass('active')) {
-                                    parent.find('.player-holder').html(video.html);
-                                }
-                            } else {
-                                process_div.find('span').html(video.percent + '%');
-                            }
-                        } else {
-                            players[video.videoid] = video.html;
-                            //reset html only if tab is active and player not already initialized
-                            if (parent.hasClass('active') && parent.find('.player-holder video').length <= 0) {
-                                parent.find('.player-holder').html(video.html);
-                            }
-                        }
-                    });
-
-                    if (response.all_complete) {
-                        clearInterval(intervalId);
-                    }
-                }
-            })
+            getUpdateRequest();
         }, 30000);
     }
 }
 
+function getUpdateRequest() {
+    $.post({
+        url: baseurl + 'actions/progress_video.php',
+        dataType: 'json',
+        data: {
+            ids: ids_to_check_progress,
+            output: 'watch_video',
+            display_thumbs: true,
+            display_subtitles: true,
+            is_from_upload: true
+        },
+        success: function (response) {
+            var data = response.data;
+
+            data.videos.forEach(function (video) {
+                displayThumbSection('thumb', video.videoid, video.thumbs.thumbs);
+                if (video.percent > 0 || typeof video.percent === "undefined" && video.status.toLowerCase() !== 'waiting') {
+                    displayThumbSection('poster', video.videoid, video.thumbs.posters);
+                    displayThumbSection('backdrop', video.videoid, video.thumbs.backdrops);
+                    if (typeof video.subtitles !== 'undefined' && video.subtitles.length > 0) {
+                        if (video.status.toLowerCase() == 'successful' && $('input[id^="videoid_"][value="' + video.videoid + '"]').parent().find('#subtitles_' + video.videoid).length === 0) {
+                            const subtitles = $(video.subtitles).hide();
+                            subtitles.insertBefore($('input[id^="videoid_"][value="' + video.videoid + '"]').parent().find('.pad-bottom-sm.text-right'));
+                            subtitles.slideDown('slow');
+                        } else {
+                            const parent_div = $('input[id^="videoid_"][value="' + video.videoid + '"]').parent().find('#subtitles_' + video.videoid).parents('.formSection.clear')[0];
+                            $(parent_div).replaceWith(video.subtitles);
+                        }
+                    }
+                }
+                slideFormSection();
+                const parent = $('input[id^="videoid_"][value="' + video.videoid + '"]').parents('.tab-pane.uploadFormContainer');
+                if (video.status.toLowerCase() === 'processing') {
+                    //update %
+                    var process_div = $('.processing[data-id="' + video.videoid + '"]');
+                    //if process don't exist : get thumb + process div
+                    if (process_div.length === 0) {
+                        players[video.videoid] = video.html;
+                        if (parent.hasClass('active')) {
+                            parent.find('.player-holder').html(video.html);
+                        }
+                    } else {
+                        process_div.find('span').html(video.percent + '%');
+                    }
+                } else {
+                    players[video.videoid] = video.html;
+                    //reset html only if tab is active and player not already initialized
+                    if (parent.hasClass('active') && parent.find('.player-holder video').length <= 0) {
+                        parent.find('.player-holder').html(video.html);
+                    }
+                    let images = document.querySelectorAll("img[data-thumbs]")
+                    listenerPreviewThumbs(images);
+                }
+            });
+
+            if (response.all_complete) {
+                clearInterval(intervalId);
+            }
+        }
+    });
+}
 
 function pageInfoTmdb(page, videoid) {
     let sort_type;
@@ -700,4 +768,131 @@ function deleteSubtitle(number, videoid) {
             }
         });
     }
+}
+
+function displayThumbSection(type, video_id, html, parent_div) {
+    if (type != 'thumb' && type != 'poster' && type != 'backdrop') {
+        return;
+    }
+    let check_if_exists = '.extracted_thumbs';
+    if (type == 'poster' || type == 'backdrop') {
+        check_if_exists = '#new_thumbs_' + type;
+    }
+    if (typeof html !== 'undefined' && html.length > 0) {
+        if ($('input[id^="videoid_"][value="' + video_id + '"]').parent().find(check_if_exists).length === 0) {
+            const thumbs = $(html).hide();
+            thumbs.insertBefore($('input[id^="videoid_"][value="' + video_id + '"]').parent().find('.pad-bottom-sm.text-right'));
+            thumbs.slideDown('slow');
+        } else {
+            let parent_div = $('input[id^="videoid_"][value="' + video_id + '"]').parent().find(check_if_exists).parents('.formSection.clear')[0];
+            const is_parent_visible = $(parent_div).find('.sectionContent')[0].checkVisibility();
+            $(parent_div).replaceWith(html);
+            //getting parent div again because it has been replaced
+            if (is_parent_visible) {
+                let parent_div = $('input[id^="videoid_"][value="' + video_id + '"]').parent().find(check_if_exists).parents('.formSection.clear')[0];
+                $(parent_div).find('i').removeClass('glyphicon-chevron-down').addClass('glyphicon-chevron-up');
+                $(parent_div).find('.sectionContent').show();
+            }
+        }
+        if (typeof parent_div === 'undefined') {
+            parent_div = $('input[id^="videoid_"][value="' + video_id + '"]').parents('[id^=tab]')[0];
+        }
+        listenerUploadThumbs(parent_div, video_id)
+    }
+}
+
+function listenerUploadThumbs(parent, videoid) {
+//manage upload thumb/poster/ backdrops
+    $(parent).find('#upload_thumbs').off('click').on('click', function (e) {
+        e.preventDefault();
+        clearInterval(intervalId);
+        var fd = new FormData();
+
+        $.each($('#new_thumbs')[0].files, function (i, file) {
+            fd.append('vid_thumb[]', file);
+        });
+        fd.append('return_type', 'html');
+        showSpinner();
+        $.ajax(
+            'upload_thumb.php?video=' + videoid
+            , {
+                type: 'POST',
+                contentType: false,
+                processData: false,
+                cache: false,
+                data: fd,
+                dataType: 'json'
+                , success: function (data) {
+                    hideSpinner();
+                },
+                complete: function (data) {
+                    getUpdate();
+                }
+            }
+        )
+    });
+
+    $(parent).find('#upload_thumbs_poster').off('click').on('click', function (e) {
+        e.preventDefault();
+        var fd = new FormData();
+
+        $.each($('#new_thumbs_poster')[0].files, function (i, file) {
+            fd.append('vid_thumb_poster[]', file);
+        });
+        fd.append('return_type', 'html');
+        showSpinner();
+        $.ajax(
+            'upload_thumb.php?video=' + videoid
+            , {
+                type: 'POST',
+                contentType: false,
+                processData: false,
+                cache: false,
+                data: fd,
+                dataType: 'json'
+                , success: function (data) {
+                    hideSpinner();
+                    displayThumbSection('poster', videoid, data.posters);
+                }
+            }
+        )
+    });
+
+    $(parent).find('#upload_thumbs_backdrop').off('click').on('click', function (e) {
+        e.preventDefault();
+        var fd = new FormData();
+
+        $.each($('#new_thumbs_backdrop')[0].files, function (i, file) {
+            fd.append('vid_thumb_backdrop[]', file);
+        });
+        fd.append('return_type', 'html');
+        showSpinner();
+        $.ajax(
+            'upload_thumb.php?video=' + videoid
+            , {
+                type: 'POST',
+                contentType: false,
+                processData: false,
+                cache: false,
+                data: fd,
+                dataType: 'json'
+                , success: function (data) {
+                    hideSpinner();
+                    displayThumbSection('backdrop', videoid, data.backdrops)
+                }
+            }
+        )
+    });
+}
+
+function decodeHTMLEntities(text) {
+    var textArea = document.createElement('textarea');
+    textArea.innerHTML = text;
+    return textArea.value;
+}
+
+function encodeHTMLEntities(text) {
+    var textArea = document.createElement('textarea');
+    textArea.innerText = text;
+    return textArea.innerHTML;
 }

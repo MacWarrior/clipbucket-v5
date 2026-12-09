@@ -27,7 +27,7 @@ class Upload
      *
      * @param null $array
      * @param bool $is_upload
-     * @throws \PHPMailer\PHPMailer\Exception|Exception
+     * @throws Exception
      */
     function validate_video_upload_form($array = null, $is_upload = false): void
     {
@@ -96,9 +96,6 @@ class Upload
         $required_fields = $this->loadRequiredFields($array);
         $location_fields = $this->loadLocationFields($array);
         $option_fields = $this->loadOptionFields($array);
-        $empty_fields = [
-            'voter_ids'
-        ];
 
         $upload_fields = array_merge($required_fields, $location_fields, $option_fields);
         //Adding Custom Upload Fields
@@ -148,6 +145,11 @@ class Upload
         $file_name = mysql_clean($array['file_name']);
         $query_val[] = $file_name;
 
+        if (!empty($array['file_type'])) {
+            $query_field[] = 'file_type';
+            $query_val[] = $array['file_type'];
+        }
+
         if (!isset($array['file_directory']) && isset($array['time_stamp'])) {
             $query_field[] = 'file_directory';
             $file_directory = create_dated_folder(null, $array['time_stamp']);
@@ -178,9 +180,11 @@ class Upload
         $query_field[] = 'video_version';
         $query_val[] = Update::getInstance()->getCurrentCoreVersion();
 
-        //thumbs_version
-        $query_field[] = 'thumbs_version';
-        $query_val[] = Update::getInstance()->getCurrentCoreVersion();
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
+            //thumbs_version
+            $query_field[] = 'thumbs_version';
+            $query_val[] = Update::getInstance()->getCurrentCoreVersion();
+        }
 
         //Upload Ip
         $query_field[] = 'uploader_ip';
@@ -192,11 +196,6 @@ class Upload
 
         $query_field[] = 'date_added';
         $query_val[] = dateNow();
-
-        foreach ($empty_fields as $field) {
-            $query_field[] = $field;
-            $query_val[] = '';
-        }
 
         $insert_id = file_name_exists($file_name);
         if (!$insert_id) {
@@ -217,18 +216,25 @@ class Upload
             $insert_id = Clipbucket_db::getInstance()->insert_id();
             Tags::saveTags($array['tags'] ?? '', 'video', $insert_id);
 
-            if( Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '331') ){
+            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '246') && !empty($array['tracks'])) {
+                $order = 0;
+                foreach ($array['tracks'] as $key => $track) {
+                    $sql = 'INSERT IGNORE INTO ' . tbl('video_audio_tracks') . '(`videoid`, `track_number`, `title`, `order`) VALUES (' . $insert_id . ', ' . $key . ', \'' . mysql_clean($track) . '\', ' . $order . ')';
+                    $order++;
+                    Clipbucket_db::getInstance()->execute($sql);
+                }
+            }
+            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.0', '331')) {
                 Category::getInstance()->saveLinks('video', $insert_id, $array['category']);
             }
 
             //logging Upload
-            $log_array = [
-                'success'       => 'yes',
+            insert_log('upload_video', [
+                'success'       => $insert_id ? 'yes' : 'no',
                 'action_obj_id' => $insert_id,
                 'userid'        => $userid,
                 'details'       => $array['title']
-            ];
-            insert_log('Uploaded a video', $log_array);
+            ]);
 
             Clipbucket_db::getInstance()->update(tbl('users'), ['total_videos'], ['|f|total_videos+1'], ' userid=\'' . $userid . '\'');
 
@@ -248,107 +254,6 @@ class Upload
         return true;
     }
 
-    /**
-     * Function used to get available name for video thumb
-     *
-     * @param $file_name
-     * @return string
-     * @throws Exception
-     */
-    function get_next_available_num($file_name): string
-    {
-        $res = Clipbucket_db::getInstance()->select(tbl('video_thumbs'), 'MAX(CAST(num AS UNSIGNED)) + 1 as num_max', ' videoid = (SELECT videoid FROM ' . tbl('video') . ' WHERE file_name LIKE \'' . mysql_clean($file_name) . '\')');
-        if (empty($res)) {
-            $code = 0;
-        } else {
-            $code = $res[0]['num_max'];
-        }
-        return str_pad((string)$code, 4, '0', STR_PAD_LEFT);
-    }
-
-    /**
-     * @throws Exception
-     */
-    function upload_thumb($video_file_name, $file_array, $key = 0, $files_dir = null, $type = 'c')
-    {
-        global $imgObj;
-        $file = $file_array;
-        if (!empty($file['name'][$key])) {
-            define('dir', $files_dir);
-
-            $file_num = $this->get_next_available_num($video_file_name);
-            $ext_original = getExt($file['name'][$key]);
-            $ext = 'jpg';
-            if ($imgObj->ValidateImage($file['tmp_name'][$key], $ext_original)) {
-                $thumbs_settings_28 = thumbs_res_settings_28();
-                $temp_file_path = DirPath::get('thumbs') . $files_dir . DIRECTORY_SEPARATOR . $video_file_name . '-' . $file_num . '-'.$type.'.' . $ext;
-
-                $imageDetails = getimagesize($file['tmp_name'][$key]);
-                if (is_uploaded_file($file['tmp_name'][$key])) {
-                    move_uploaded_file($file['tmp_name'][$key], $temp_file_path);
-                } else {
-                    rename($file['tmp_name'][$key], $temp_file_path);
-                }
-
-                foreach ($thumbs_settings_28 as $key => $thumbs_size) {
-                    $height_setting = $thumbs_size[1];
-                    $width_setting = $thumbs_size[0];
-                    if ($key != 'original') {
-                        if ($type != 'c') {
-                            continue;
-                        }
-                        $dimensions = implode('x', $thumbs_size);
-                    } else {
-                        $dimensions = 'original';
-                        $width_setting = $imageDetails[0];
-                        $height_setting = $imageDetails[1];
-                    }
-                    $file_name_final =  $video_file_name . '-' . $dimensions . '-' . $file_num . '-'.$type.'.' . $ext;
-                    $outputFilePath = DirPath::get('thumbs') . $files_dir . DIRECTORY_SEPARATOR . $file_name_final;
-                    $imgObj->CreateThumb($temp_file_path, $outputFilePath, $width_setting, $ext_original, $height_setting, false);
-
-                    $rs = Clipbucket_db::getInstance()->select(tbl('video'), 'videoid, default_poster, default_backdrop', 'file_name LIKE \'' . $video_file_name . '\'');
-                    if (!empty($rs)) {
-                        $videoid = $rs[0]['videoid'];
-                    } else {
-                        e(lang('technical_error'));
-                        $videoid = 0;
-                    }
-                    Clipbucket_db::getInstance()->insert(tbl('video_thumbs'), ['videoid', 'resolution', 'num', 'extension', 'version', 'type'], [$videoid, $dimensions, $file_num, $ext, Update::getInstance()->getCurrentCoreVersion(), $this->types_thumb[$type]]);
-                    if ($type != 'c' && $videoid && $rs[0]['default_' . $this->types_thumb[$type]] == null) {
-                        Video::getInstance()->setDefaultPicture($videoid, $file_name_final, $this->types_thumb[$type]);
-                    }
-                }
-
-                unlink($temp_file_path);
-                e(lang($this->types_thumb[$type] . '_upload_successfully'),'m');
-            }
-        }
-    }
-
-    /**
-     * Function used to upload video thumbs
-     *
-     * @param      $file_name
-     * @param      $file_array
-     * @param null $files_dir
-     * @param string $type
-     * @throws Exception
-     * @internal param $FILE_NAME
-     * @internal param array $_FILES name
-     */
-    function upload_thumbs($file_name, $file_array, $files_dir = null, string $type = 'c')
-    {
-        if (count($file_array['name']) > 1) {
-            for ($i = 0; $i < count($file_array['name']); $i++) {
-                $this->upload_thumb($file_name, $file_array, $i, $files_dir, $type);
-            }
-            e(lang('upload_vid_thumbs_msg'), 'm');
-        } else {
-            $file = $file_array;
-            $this->upload_thumb($file_name, $file, $key = 0, $files_dir, $type);
-        }
-    }
 
     /**
      * FUNCTION USED TO LOAD UPLOAD FORM REQUIRED FIELDS
@@ -414,11 +319,12 @@ class Upload
                 'name'         => 'description',
                 'class'        => 'desc',
                 'value'        => $desc,
-                'size'         => '35',
                 'extra_params' => ' rows="4"',
                 'db_field'     => 'description',
                 'required'     => 'yes',
-                'anchor_after' => 'after_desc_compose_box'
+                'anchor_after' => 'after_desc_compose_box',
+                'min_length' => config('min_video_desc'),
+                'max_length' => config('max_video_desc')
             ],
             'tags_video'  => [
                 'title'             => lang('tag_title'),
@@ -531,6 +437,40 @@ class Upload
                 'required'          => 'no',
                 'validate_function' => 'genTags'
             ];
+        }
+
+        if (((FRONT_END && config('enable_external_rate_ratings_on_fo') == 'yes') || BACK_END)
+            && Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '138')
+        ) {
+            if (config('enable_external_rate_field') == 'yes') {
+                $uploadFormRequiredFieldsArray['external_rate'] = [
+                    'title'             => ucfirst(lang('external_rate')),
+                    'type'              => 'number',
+                    'name'              => 'external_rate',
+                    'id'                => 'external_rate',
+                    'value'             => $default['external_rate'],
+                    'required'          => 'no',
+                    'min'               => 0,
+                    'max'               => 10,
+                    'db_field'          => 'external_rate',
+                    'hint_icon'         => lang('external_video_rate'),
+                    'validate_function' => 'floatval'
+                ];
+            }
+            if (config('enable_external_ratings_field') == 'yes') {
+                $uploadFormRequiredFieldsArray['external_ratings'] = [
+                    'title'             => ucfirst(lang('external_ratings')),
+                    'type'              => 'number',
+                    'name'              => 'external_ratings',
+                    'id'                => 'external_ratings',
+                    'value'             => $default['external_ratings'],
+                    'required'          => 'no',
+                    'min'               => 0,
+                    'db_field'          => 'external_ratings',
+                    'hint_icon'         => lang('external_video_ratings'),
+                    'validate_function' => 'intval'
+                ];
+            }
         }
 
         $tracks = $default['tracks'];
@@ -685,6 +625,19 @@ class Upload
             'validate_function' => 'yes_or_no'
         ];
 
+        if (config('use_backdrop_as_default_thumb') == 'allowed') {
+            $fields['use_backdrop_as_default_thumb'] = [
+                'type'              => 'checkboxv2',
+                'name'              => 'use_backdrop_as_default_thumb',
+                'value'             => 'yes',
+                'label'             => lang('use_backdrop_as_default_thumb'),
+                'checked'           => $default['use_backdrop_as_default_thumb'] ?? 'no',
+                'db_field'          => 'use_backdrop_as_default_thumb',
+                'required'          => 'no',
+                'validate_function' => 'yes_or_no'
+            ];
+        }
+
         return $fields;
     }
 
@@ -756,59 +709,9 @@ class Upload
     }
 
     /**
-     * Function used to add files in conversion queue
-     *
-     * @param $file
-     * @param string $sub_directory
-     * @param string $cqueue_name
-     * @return bool|int
-     * @throws Exception
-     */
-    function add_conversion_queue($file, $sub_directory = '', $cqueue_name = '')
-    {
-        $ext = getExt($file);
-        $name = getName($file);
-        if (!$name) {
-            return false;
-        }
-
-        if (empty($cqueue_name)) {
-            $cqueue_name = $name;
-        }
-
-        $tmp_filepath = DirPath::get('temp') . $sub_directory . $file;
-        //Checking file exists or not
-        if (!file_exists($tmp_filepath)) {
-            return false;
-        }
-
-        switch ($ext) {
-            default:
-            case 'mp4':
-                //Get Temp Ext
-                $tmp_ext = ClipBucket::getInstance()->temp_exts;
-                $tmp_ext = $tmp_ext[rand(0, count($tmp_ext) - 1)];
-                //Creating New File Name
-                $dest_filepath = DirPath::get('temp') . $sub_directory . $name . '.' . $tmp_ext;
-
-                //Renaming File for security purpose
-                rename($tmp_filepath, $dest_filepath);
-                break;
-
-            case 'm3u8':
-                $tmp_ext = '';
-                break;
-        }
-
-        //Adding Details to database
-        Clipbucket_db::getInstance()->execute('INSERT INTO ' . tbl('conversion_queue') . " (cqueue_name,cqueue_ext,cqueue_tmp_ext,date_added)
-							VALUES ('" . mysql_clean($cqueue_name) . "','" . mysql_clean($ext) . "','" . mysql_clean($tmp_ext) . "','" . NOW() . "') ");
-        return Clipbucket_db::getInstance()->insert_id();
-    }
-
-    /**
      * Video Key Gen
      * * it is use to generate video key
+     * @throws Exception
      */
     function video_keygen(): string
     {
@@ -949,7 +852,6 @@ class Upload
      */
     function upload_user_file(string $type, $file, $uid)
     {
-        global $imgObj;
         if (empty($file['tmp_name'])) {
             e(lang('please_select_img_file'));
             return false;
@@ -961,71 +863,46 @@ class Upload
             return false;
         }
 
+        if ($file['size'] / 1024 / 1024 > Photo::getMaxAllowedSize()) {
+            e(lang('file_size_exceeds', Photo::getMaxAllowedSize()));
+            return false;
+        }
         switch ($type) {
             case 'avatar':
-                if ($file['size'] / 1024 > config('max_profile_pic_size')) {
-                    e(lang('file_size_exceeds', config('max_profile_pic_size')));
-                    return false;
-                }
-
                 if ($av_details[0] > config('max_profile_pic_width')) {
-                    e(lang('File width exeeds') . ' ' . config('max_profile_pic_width') . 'px');
+                    e(lang('file_width_exceeds', config('max_profile_pic_width')));
                     return false;
                 }
-
-                if (!file_exists($file['tmp_name'])) {
-                    e(lang('class_error_occured'));
-                    return false;
-                }
-
-                $ext = getext($file['name']);
-                $file_name = $uid . '.' . $ext;
-                $file_path = DirPath::get('avatars') . $file_name;
-                if (move_uploaded_file($file['tmp_name'], $file_path)) {
-                    if (!$imgObj->ValidateImage($file_path, $ext)) {
-                        e(lang('Invalid file type'));
-                        @unlink($file_path);
-                        return false;
-                    }
-                    $small_size = DirPath::get('avatars') . $uid . '-small.' . $ext;
-                    CBPhotos::getInstance()->CreateThumb($file_path, $file_path, $ext, AVATAR_SIZE, AVATAR_SIZE);
-                    CBPhotos::getInstance()->CreateThumb($file_path, $small_size, $ext, AVATAR_SMALL_SIZE, AVATAR_SMALL_SIZE);
-                    return $file_name;
-                }
-                e(lang('class_error_occured'));
-                return false;
-
             case 'background':
-                if ($file['size'] / 1024 > config('max_bg_size')) {
-                    e(lang('file_size_exceeds', config('max_bg_size')));
-                    return false;
-                }
-
                 if ($av_details[0] > config('max_bg_width')) {
-                    e(lang('File width exeeds') . ' ' . config('max_bg_width') . 'px');
+                    e(lang('file_width_exceeds', config('max_bg_width')));
                     return false;
                 }
-
-                if (!file_exists($file['tmp_name'])) {
-                    e(lang('class_error_occured'));
-                    return false;
-                }
-
-                $ext = getext($file['name']);
-                $file_name = $uid . '.' . $ext;
-                $file_path = DirPath::get('backgrounds') . $file_name;
-                if (move_uploaded_file($file['tmp_name'], $file_path)) {
-                    if (!$imgObj->ValidateImage($file_path, $ext)) {
-                        e(lang('Invalid file type'));
-                        @unlink($file_path);
-                        return false;
-                    }
-                    return $file_name;
-                }
-                e(lang('class_error_occured'));
-                return false;
-
         }
+        if (!file_exists($file['tmp_name'])) {
+            e(lang('class_error_occured'));
+            return false;
+        }
+
+        $ext = getExtMimeType($file['tmp_name']);
+        if (!Photo::ValidateImage($file['tmp_name'])) {
+            e(lang('Invalid file type'));
+            @unlink($file['tmp_name']);
+            return false;
+        }
+        $file_name = $uid . '.' . $ext;
+        $file_path = DirPath::get('avatars') . $file_name;
+        if (move_uploaded_file($file['tmp_name'], $file_path)) {
+            $small_size = DirPath::get('avatars') . $uid . '-small.' . $ext;
+            CBPhotos::getInstance()->createImage($file_path, $file_path, $ext, AVATAR_SIZE, AVATAR_SIZE);
+            CBPhotos::getInstance()->createImage($file_path, $small_size, $ext, AVATAR_SMALL_SIZE, AVATAR_SMALL_SIZE);
+            insert_log($type . '_upload', [
+                'action_obj_id' => $uid,
+                'success'       => 'yes'
+            ]);
+            return $file_name;
+        }
+        e(lang('class_error_occured'));
         return false;
     }
 
@@ -1131,4 +1008,42 @@ class Upload
 
         return $fields;
     }
-}	
+
+    /**
+     * @param $video
+     * @return string[]
+     * @throws Exception
+     */
+    public static function displayVideoThumbsForm($video, $is_from_upload = false): array
+    {
+        assign('v', $video);
+        assign('is_from_upload', $is_from_upload);
+        assign('cache_key', Video::getInstance()->getVideoCacheKey($video['last_modified'] ?? ''));
+        if ($video['status'] != 'Waiting') {
+            $vidthumbs= VideoThumbs::getAllThumbFiles($video['videoid'], '168','105',type: 'thumbnail', is_auto: true, return_with_num: true) ?: [ VideoThumbs::getDefaultMissingThumb(return_with_num: true)];
+            $vidthumbs_custom = VideoThumbs::getAllThumbFiles($video['videoid'], '168','105',type: 'thumbnail', is_auto: false, return_with_num: true);
+        } elseif (empty($is_from_upload)) {
+            $vidthumbs = [ VideoThumbs::getDefaultMissingThumb(return_with_num: true)];
+            $vidthumbs_custom =[];
+        } else {
+            $vidthumbs = [];
+            $vidthumbs_custom = VideoThumbs::getAllThumbFiles($video['videoid'], '168','105',type: 'thumbnail', is_auto: false, return_with_num: true);
+        }
+        assign('vidthumbs', $vidthumbs);
+        assign('vidthumbs_custom', $vidthumbs_custom);
+        if( config('enable_video_poster') == 'yes' ) {
+            assign('vidthumbs_poster', VideoThumbs::getAllThumbFiles($video['videoid'], 90,140,type: 'poster', return_with_num: true));
+        }
+
+        if( config('enable_video_backdrop') == 'yes' ) {
+            assign('vidthumbs_backdrop', VideoThumbs::getAllThumbFiles($video['videoid'], 168,105,type: 'backdrop', return_with_num: true));
+        }
+        $videoFields = Upload::getInstance()->load_video_fields($video);
+        assign('sharingOptions', $videoFields[1]);
+        return [
+            'thumbs' =>getTemplate('blocks/videos/thumb_form.html'),
+            'posters' =>getTemplate('blocks/videos/poster_form.html'),
+            'backdrops' =>getTemplate('blocks/videos/backdrop_form.html')
+        ];
+    }
+}

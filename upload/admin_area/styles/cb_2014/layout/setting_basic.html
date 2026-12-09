@@ -1,6 +1,4 @@
-<div class="heading">
-    <h2>{lang('basic_settings')}</h2>
-</div>
+{include file="$style_dir/blocks/settings_search.html" settings_title='basic_settings'}
 
 <form name="form1" method="post" id="main_form" enctype="multipart/form-data">
     <div class="row">
@@ -63,42 +61,42 @@
                         <div class="col-md-4">
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="site_title" title="Website title">Website title</label>
+                                    <label class="nowrap" for="site_title" title="{display_clean(lang('settings_title_site_title'))}">{display_clean(lang('settings_title_site_title'))}</label>
                                 </div>
                                 <div class="col-md-8">
-                                    <input class="form-control" name="site_title" id="site_title" value="{$row.site_title}" size="45"/>
+                                    <input class="form-control" name="site_title" id="site_title" value="{display_clean($row.site_title)}" size="45"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="site_slogan" title="Website slogan">Website slogan</label>
+                                    <label class="nowrap" for="site_slogan" title="{display_clean(lang('settings_title_site_slogan'))}">{display_clean(lang('settings_title_site_slogan'))}</label>
                                 </div>
                                 <div class="col-md-8">
-                                    <input class="form-control" name="site_slogan" id="site_slogan" value="{$row.site_slogan}" size="45"/>
+                                    <input class="form-control" name="site_slogan" id="site_slogan" value="{display_clean($row.site_slogan)}" size="45"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="keywords" title="Meta Keywords">Meta Keywords</label>
+                                    <label class="nowrap" for="keywords" title="{display_clean(lang('settings_title_keywords'))}">{display_clean(lang('settings_title_keywords'))}</label>
                                 </div>
                                 <div class="col-md-8">
-                                    <input class="form-control" name="keywords" id="keywords" value="{$row.keywords}" size="45"/>
+                                    <input class="form-control" name="keywords" id="keywords" value="{display_clean($row.keywords)}" size="45"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-12">
-                                    <label class="nowrap" for="description" title="Meta Description">Meta Description</label>
-                                    <textarea class="form-control" name="description" id="description" cols="45" rows="5">{$row.description}</textarea>
+                                    <label class="nowrap" for="description" title="{display_clean(lang('settings_title_description'))}">{display_clean(lang('settings_title_description'))}</label>
+                                    <textarea class="form-control" name="description" id="description" cols="45" rows="5">{display_clean($row.description)}</textarea>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-12">
                                     <label class="nowrap" for="censored_words" title="{lang code='option_censored_words'}"><span class="fa fa-question-circle tips" title="{lang code='separated_by_commas'}"></span> {lang code='option_censored_words'}</label>
-                                    <textarea class="form-control" name="censored_words" id="censored_words" cols="45" rows="5">{$row.censored_words}</textarea>
+                                    <textarea class="form-control" name="censored_words" id="censored_words" cols="45" rows="5">{display_clean($row.censored_words)}</textarea>
                                 </div>
                             </div>
                             <hr/>
@@ -106,17 +104,17 @@
                         <div class="col-md-4">
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="closed" title="Website closed">Website closed</label>
+                                    <label class="nowrap" for="closed" title="{display_clean(lang('settings_title_closed'))}">{display_clean(lang('settings_title_closed'))}</label>
                                 </div>
-                                <div class="col-md-2 row-size no_padding">
+                                <div class="col-md-2 row-size">
                                     <input value="1" id="closed" {if $row.closed=='1'}checked{/if} name="closed" type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
 
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="enable_update_checker" title="Enable update checker">Enable update checker</label>
+                                    <label class="nowrap" for="enable_update_checker" title="{display_clean(lang('settings_title_enable_update_checker'))}">{display_clean(lang('settings_title_enable_update_checker'))}</label>
                                 </div>
-                                <div class="col-md-2 row-size no_padding">
+                                <div class="col-md-2 row-size">
                                     <input value="1" id="enable_update_checker" {if $row.enable_update_checker=='1'}checked{/if} name="enable_update_checker" type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
@@ -124,9 +122,9 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="seo" title="Use SEO Urls">Use SEO Urls</label>
+                                    <label class="nowrap" for="seo" title="{display_clean(lang('settings_title_seo'))}">{display_clean(lang('settings_title_seo'))}</label>
                                 </div>
-                                <div class="col-md-2 row-size no_padding">
+                                <div class="col-md-2 row-size">
                                     <input value="yes" name="seo" id="seo" {if $row.seo=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
@@ -134,7 +132,7 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="date_format" title="Date Format">Date Format</label>
+                                    <label class="nowrap" for="date_format" title="{display_clean(lang('settings_title_date_format'))}">{display_clean(lang('settings_title_date_format'))}</label>
                                 </div>
                                 <div class="col-md-8">
                                     <input class="form-control" name="date_format" id="date_format" value="{$row.date_format}" size="45"/>
@@ -143,23 +141,23 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-12">
-                                    <label class="nowrap" for="closed_msg" title="Closed message">Closed message</label>
-                                    <textarea class="form-control" name="closed_msg" id="closed_msg" cols="45" rows="5">{$row.closed_msg}</textarea>
+                                    <label class="nowrap" for="closed_msg" title="{display_clean(lang('settings_title_closed_msg'))}">{display_clean(lang('settings_title_closed_msg'))}</label>
+                                    <textarea class="form-control" name="closed_msg" id="closed_msg" cols="45" rows="5">{display_clean($row.closed_msg)}</textarea>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="enable_rss_feeds" title="Enable RSS feeds">Enable RSS feeds</label>
+                                    <label class="nowrap" for="enable_rss_feeds" title="{display_clean(lang('settings_title_enable_rss_feeds'))}">{display_clean(lang('settings_title_enable_rss_feeds'))}</label>
                                 </div>
-                                <div class="col-md-2 row-size no_padding">
+                                <div class="col-md-2 row-size">
                                     <input value="yes" id="enable_rss_feeds" {if $row.enable_rss_feeds=='yes'}checked{/if} name="enable_rss_feeds" type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
                                     <label class="nowrap" for="enable_sitemap" title="{lang code='option_enable_sitemap'}">{lang code='option_enable_sitemap'}</label>
                                 </div>
-                                <div class="col-md-2 row-size no_padding">
+                                <div class="col-md-2 row-size">
                                     <input value="yes" id="enable_sitemap" {if $row.enable_sitemap=='yes'}checked{/if} name="enable_sitemap" type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
@@ -169,7 +167,7 @@
                                 <div class="col-md-8">
                                     <label class="nowrap" for="enable_anonymous_stats" title="{lang('anonymous_stats')}">{lang('anonymous_stats')} <span class="fa fa-question-circle tips" title="{lang code='anonymous_stats_hint'}"></span></label>
                                 </div>
-                                <div class="col-md-4 row-size no_padding">
+                                <div class="col-md-4 row-size">
                                     <input value="yes" id="enable_anonymous_stats" {if $row.enable_anonymous_stats=='yes'}checked{/if} name="enable_anonymous_stats" type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
@@ -179,16 +177,16 @@
                         <div class="col-md-4">
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="videosSection" title="Enable Videos">Enable Videos</label>
+                                    <label class="nowrap" for="videosSection" title="{display_clean(lang('settings_title_videos_section'))}">{display_clean(lang('settings_title_videos_section'))}</label>
                                 </div>
-                                <div class="col-md-2 row-size no_padding">
+                                <div class="col-md-2 row-size">
                                     <input value="yes" name="videosSection" id="videosSection" {if $row.videosSection=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="photosSection" title="Enable Photos">Enable Photos</label>
+                                    <label class="nowrap" for="photosSection" title="{display_clean(lang('settings_title_photos_section'))}">{display_clean(lang('settings_title_photos_section'))}</label>
                                 </div>
-                                <div class="col-md-2 row-size no_padding">
+                                <div class="col-md-2 row-size">
                                     <input value="yes" name="photosSection" id="photosSection" {if $row.photosSection=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
@@ -196,16 +194,16 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="collectionsSection" title="Enable Collections">Enable Collections</label>
+                                    <label class="nowrap" for="collectionsSection" title="{display_clean(lang('settings_title_collections_section'))}">{display_clean(lang('settings_title_collections_section'))}</label>
                                 </div>
-                                <div class="col-md-2 row-size no_padding">
+                                <div class="col-md-2 row-size">
                                     <input value="yes" name="collectionsSection" id="collectionsSection" {if $row.collectionsSection=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="channelsSection" title="Enable Channels">Enable Channels</label>
+                                    <label class="nowrap" for="channelsSection" title="{display_clean(lang('settings_title_channels_section'))}">{display_clean(lang('settings_title_channels_section'))}</label>
                                 </div>
-                                <div class="col-md-2 row-size no_padding">
+                                <div class="col-md-2 row-size">
                                     <input value="yes" name="channelsSection" id="channelsSection" {if $row.channelsSection=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
@@ -213,16 +211,16 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="enable_advertisement" title="Enable advertisement">Enable advertisement</label>
+                                    <label class="nowrap" for="enable_advertisement" title="{display_clean(lang('settings_title_enable_advertisement'))}">{display_clean(lang('settings_title_enable_advertisement'))}</label>
                                 </div>
-                                <div class="col-md-2 row-size no_padding">
+                                <div class="col-md-2 row-size">
                                     <input value="yes" name="enable_advertisement" id="enable_advertisement" {if $row.enable_advertisement=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="feedsSection" title="Enable feeds">Enable feeds</label>
+                                    <label class="nowrap" for="feedsSection" title="{display_clean(lang('settings_title_feeds_section'))}">{display_clean(lang('settings_title_feeds_section'))}</label>
                                 </div>
-                                <div class="col-md-2 row-size no_padding">
+                                <div class="col-md-2 row-size">
                                     <input value="yes" name="feedsSection" id="feedsSection" {if $row.feedsSection=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
@@ -230,16 +228,16 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="allow_registeration" title="Enable registrations">Enable registrations</label>
+                                    <label class="nowrap" for="allow_registeration" title="{display_clean(lang('settings_title_allow_registeration'))}">{display_clean(lang('settings_title_allow_registeration'))}</label>
                                 </div>
-                                <div class="col-md-2 row-size no_padding">
+                                <div class="col-md-2 row-size">
                                     <input value="1" id="allow_registeration" {if $row.allow_registeration=='1'}checked{/if} name="allow_registeration" type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="use_subs" title="Use Sub-Categories">Use Sub-Categories</label>
+                                    <label class="nowrap" for="use_subs" title="{display_clean(lang('settings_title_use_subs'))}">{display_clean(lang('settings_title_use_subs'))}</label>
                                 </div>
-                                <div class="col-md-2 row-size no_padding">
+                                <div class="col-md-2 row-size">
                                     <input value="1" name="use_subs" id="use_subs" {if $row.use_subs=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
@@ -256,7 +254,7 @@
                                 <div class="col-md-4">
                                     <label class="nowrap" for="enable_age_restriction" title="{lang code='option_enable_age_restriction'}">{lang code='option_enable_age_restriction'}</label>
                                 </div>
-                                <div class="col-md-2 row-size no_padding">
+                                <div class="col-md-2 row-size">
                                     <input value="yes" id="enable_age_restriction" {if $row.enable_age_restriction=='yes'}checked{/if} name="enable_age_restriction" type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
@@ -271,13 +269,15 @@
                         <div class="col-md-2">
                             <ul class="nav nav-pills nav-stacked interfaces" style="margin:0;">
                                 <li class="active"><a data-toggle="tab" href="interfaces_global">{lang code='global'}</a></li>
+                                <li><a data-toggle="tab" href="interfaces_main_menu">{lang('main_menu')|ucfirst}</a></li>
                                 <li><a data-toggle="tab" href="interfaces_home">{lang code='menu_home'}</a></li>
+                                <li><a data-toggle="tab" href="interfaces_videos">{lang('videos')|ucfirst}</a></li>
                                 <li><a data-toggle="tab" href="interfaces_video">{lang('video')|ucfirst}</a></li>
+                                <li><a data-toggle="tab" href="interfaces_photos">{lang('photos')|ucfirst}</a></li>
                                 <li><a data-toggle="tab" href="interfaces_photo">{lang('photo')|ucfirst}</a></li>
+                                <li><a data-toggle="tab" href="interfaces_collections">{lang('collections')|ucfirst}</a></li>
                                 <li><a data-toggle="tab" href="interfaces_collection">{lang('collection')|ucfirst}</a></li>
                                 <li><a data-toggle="tab" href="interfaces_channels">{lang('channels')|ucfirst}</a></li>
-                                <li><a data-toggle="tab" href="interfaces_videos">{lang('videos')|ucfirst}</a></li>
-                                <li><a data-toggle="tab" href="interfaces_collections">{lang('collections')|ucfirst}</a></li>
                             </ul>
                         </div>
                         <div class="col-md-10 tab-content">
@@ -286,10 +286,20 @@
                                     <div class="col-md-4">
                                         <div class="row">
                                             <div class="col-md-10">
-                                                <label class="nowrap" for="allow_language_change" title="Allow language change">Allow language change</label>
+                                                <label class="nowrap" for="allow_language_change" title="{display_clean(lang('settings_title_allow_language_change'))}">{display_clean(lang('settings_title_allow_language_change'))}</label>
                                             </div>
                                             <div class="col-md-2 row-size no_padding">
                                                 <input value="1" name="allow_language_change" id="allow_language_change" {if $row.allow_language_change=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                                <span class="lbl"></span>
+                                            </div>
+                                        </div>
+                                        <hr/>
+                                        <div class="row">
+                                            <div class="col-md-10">
+                                                <label class="nowrap" for="display_language_flag" title="{lang('option_display_language_flag')}">{lang('option_display_language_flag')}</label>
+                                            </div>
+                                            <div class="col-md-2 row-size no_padding">
+                                                <input value="yes" name="display_language_flag" id="display_language_flag" {if $row.display_language_flag=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                                 <span class="lbl"></span>
                                             </div>
                                         </div>
@@ -483,7 +493,7 @@
                                         <div class="row">
                                             <div class="col-md-12">
                                                 <label class="nowrap" for="custom_css" title="{lang code='option_custom_css'}">{lang code='option_custom_css'}</label>
-                                                <textarea class="form-control" name="custom_css" id="custom_css" style="resize:vertical;">{$custom_css}</textarea>
+                                                <textarea class="form-control" name="custom_css" id="custom_css" style="resize:vertical;">{display_clean($custom_css)}</textarea>
                                             </div>
                                         </div>
                                         <hr/>
@@ -560,7 +570,7 @@
                                                 <label class="nowrap" for="list_featured_videos" title="{lang code='option_list_featured_videos'}"> {lang code='option_list_featured_videos'}</label>
                                             </div>
                                             <div class="col-md-4">
-                                                <input class="form-control" name="list_featured_videos" id="list_featured_videos" value="{$row.list_featured_videos}" type="number" min="0"/>
+                                                <input class="form-control" name="list_featured_videos" id="list_featured_videos" value="{if trim((string)$row.list_featured_videos) !== ''}{(int)$row.list_featured_videos}{/if}" type="number" min="0"/>
                                             </div>
                                         </div>
                                         <hr/>
@@ -640,7 +650,7 @@
                                                 <label class="nowrap" for="list_recent_videos" title="{lang code='option_list_recent_videos'}"><span class="fa fa-question-circle tips" title="{lang code='tips_only_with_slider_option'}"></span> {lang code='option_list_recent_videos'}</label>
                                             </div>
                                             <div class="col-md-4">
-                                                <input class="form-control" name="list_recent_videos" id="list_recent_videos" value="{$row.list_recent_videos}" type="number" min="0"/>
+                                                <input class="form-control" name="list_recent_videos" id="list_recent_videos" value="{if trim((string)$row.list_recent_videos) !== ''}{(int)$row.list_recent_videos}{/if}" type="number" min="0"/>
                                             </div>
                                         </div>
                                         <hr/>
@@ -653,6 +663,16 @@
                                             </div>
                                             <div class="col-md-2 row-size no_padding">
                                                 <input value="yes" name="home_display_featured_collections" id="home_display_featured_collections" {if $row.home_display_featured_collections=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                                <span class="lbl"></span>
+                                            </div>
+                                        </div>
+                                        <hr/>
+                                        <div class="row">
+                                            <div class="col-md-10">
+                                                <label class="nowrap" for="enable_featured_collection_hierarchy" title="{lang code='option_enable_featured_collection_hierarchy'}">{lang code='option_enable_featured_collection_hierarchy'}</label>
+                                            </div>
+                                            <div class="col-md-2 row-size no_padding">
+                                                <input value="yes" name="enable_featured_collection_hierarchy" id="enable_featured_collection_hierarchy" {if $row.enable_featured_collection_hierarchy=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                                 <span class="lbl"></span>
                                             </div>
                                         </div>
@@ -701,7 +721,7 @@
                                                 <label class="nowrap" for="list_home_collection_videos" title="{lang code='option_list_home_collection_videos'}">{lang code='option_list_home_collection_videos'}</label>
                                             </div>
                                             <div class="col-md-4">
-                                                <input class="form-control" name="list_home_collection_videos" id="list_home_collection_videos" value="{$row.list_home_collection_videos}" type="number" min="0"/>
+                                                <input class="form-control" name="list_home_collection_videos" id="list_home_collection_videos" value="{if trim((string)$row.list_home_collection_videos) !== ''}{(int)$row.list_home_collection_videos}{/if}" type="number" min="0"/>
                                             </div>
                                         </div>
                                         <hr/>
@@ -709,15 +729,105 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="tab-pane interfaces" id="interfaces_video">
+                            <div class="tab-pane interfaces" id="interfaces_videos">
                                 <div class="row">
-                                    <div class="col-md-10">
+                                    <div class="col-md-4">
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <label class="nowrap" for="videos_video_style" title="{lang('option_video_bloc_style')}">{lang('option_video_bloc_style')}</label>
+                                            </div>
+                                            <div class="col-md-4 row-size">
+                                                <select class='form-control' name="videos_video_style" id="videos_video_style">
+                                                    <option value="classic"{if $row.videos_video_style=='classic'} selected{/if}>{lang('classic')}</option>
+                                                    <option value="modern"{if $row.videos_video_style=='modern'} selected{/if}>{lang('modern')}</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <hr/>
                                         <div class="row">
                                             <div class="col-md-10">
-                                                <label class="nowrap" for="enable_access_view_video_history" title="{lang code='enable_access_view_video_history'}">{lang code='enable_access_view_video_history'}</label>
+                                                <label class="nowrap" for="videos_enable_fullwidth" title="{lang code='option_enable_fullwidth'}">{lang code='option_enable_fullwidth'}</label>
                                             </div>
-                                            <div class="col-md-2 row-size no_padding">
-                                                <input value="yes" name="enable_access_view_video_history" id="enable_access_view_video_history" {if $row.enable_access_view_video_history=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                            <div class="col-md-2 no_padding">
+                                                <input value="yes" name="videos_enable_fullwidth" id="videos_enable_fullwidth"{if $row.videos_enable_fullwidth=='yes'} checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                                <span class="lbl"></span>
+                                            </div>
+                                        </div>
+                                        <hr/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="row">
+                                            <div class="col-md-10">
+                                                <label class="nowrap" for="random_video_order" title="{lang code='option_random_video_order'}">{lang code='option_random_video_order'}</label>
+                                            </div>
+                                            <div class="col-md-2 row-size">
+                                                <input value="yes" name="random_video_order" id="random_video_order" {if $row.random_video_order=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                                <span class="lbl"></span>
+                                            </div>
+                                        </div>
+                                        <hr/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tab-pane interfaces" id="interfaces_video">
+                                <div class="col-md-4">
+                                    <div class="row">
+                                        <div class="col-md-10">
+                                            <label class="nowrap" for="enable_access_view_video_history" title="{lang code='enable_access_view_video_history'}">{lang code='enable_access_view_video_history'}</label>
+                                        </div>
+                                        <div class="col-md-2 row-size no_padding">
+                                            <input value="yes" name="enable_access_view_video_history" id="enable_access_view_video_history" {if $row.enable_access_view_video_history=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                            <span class="lbl"></span>
+                                        </div>
+                                    </div>
+                                    <hr/>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="row">
+                                        <div class="col-md-10">
+                                            <label class="nowrap" for="enable_favorite_icon" title="{lang code='option_enable_favorite_icon'}"><span class="fa fa-question-circle tips" title="{lang code='option_enable_favorite_icon_hint'}"></span>{lang code='option_enable_favorite_icon'}</label>
+                                        </div>
+                                        <div class="col-md-2 row-size">
+                                            <input value="yes" name="enable_favorite_icon" id="enable_favorite_icon" {if $row.enable_favorite_icon=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                            <span class="lbl"></span>
+                                        </div>
+                                    </div>
+                                    <hr/>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="row">
+                                        <div class="col-md-10">
+                                            <label class="nowrap" for="video_enable_fullwidth" title="{lang code='option_enable_fullwidth'}">{lang code='option_enable_fullwidth'}</label>
+                                        </div>
+                                        <div class="col-md-2 no_padding">
+                                            <input value="yes" name="video_enable_fullwidth" id="video_enable_fullwidth" {if $row.video_enable_fullwidth=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                            <span class="lbl"></span>
+                                        </div>
+                                    </div>
+                                    <hr/>
+                                </div>
+                            </div>
+                            <div class="tab-pane interfaces" id="interfaces_photos">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="row">
+                                            <div class="col-md-10">
+                                                <label class="nowrap" for="photos_enable_fullwidth" title="{lang code='option_enable_fullwidth'}">{lang code='option_enable_fullwidth'}</label>
+                                            </div>
+                                            <div class="col-md-2 no_padding">
+                                                <input value="yes" name="photos_enable_fullwidth" id="photos_enable_fullwidth"{if $row.photos_enable_fullwidth=='yes'} checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                                <span class="lbl"></span>
+                                            </div>
+                                        </div>
+                                        <hr/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="row">
+                                            <div class="col-md-10">
+                                                <label class="nowrap" for="random_photo_order" title="{lang code='option_random_photo_order'}">{lang code='option_random_photo_order'}</label>
+                                            </div>
+                                            <div class="col-md-2 no_padding">
+                                                <input value="yes" name="random_photo_order" id="random_photo_order"{if $row.random_photo_order=='yes'} checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                                 <span class="lbl"></span>
                                             </div>
                                         </div>
@@ -733,16 +843,74 @@
                                                 <label class="nowrap" for="limit_photo_related" title="{lang('limit_photo_related')}">{lang('limit_photo_related')}</label>
                                             </div>
                                             <div class="col-md-4">
-                                                <input class="form-control" name="limit_photo_related" id="limit_photo_related" value="{$row.limit_photo_related}"/>
+                                                <input class="form-control" name="limit_photo_related" id="limit_photo_related" type="number" value="{if trim((string)$row.limit_photo_related) !== ''}{(int)$row.limit_photo_related}{/if}"/>
                                             </div>
                                         </div>
                                         <hr/>
                                         <div class="row">
                                             <div class="col-md-8">
-                                                <label class="nowrap" for="enable_edit_button" title="{lang code='enable_edit_button'}">{lang code='enable_edit_button'}</label>
+                                                <label class="nowrap" for="enable_edit_photo_button" title="{lang code='enable_edit_button'}">{lang code='enable_edit_button'}</label>
                                             </div>
                                             <div class="col-md-2 row-size">
                                                 <input value="yes" name="enable_edit_photo_button" id="enable_edit_photo_button" {if $row.enable_edit_photo_button=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                                <span class="lbl"></span>
+                                            </div>
+                                        </div>
+                                        <hr/>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <label class="nowrap" for="keep_ratio_photo" title="{lang('option_keep_ratio_photo')}">{lang('option_keep_ratio_photo')}</label>
+                                            </div>
+                                            <div class="col-md-4 row-size">
+                                                <input value="yes" name="keep_ratio_photo" id="keep_ratio_photo" {if $row.keep_ratio_photo=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                                <span class="lbl"></span>
+                                            </div>
+                                        </div>
+                                        <hr/>
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <label class="nowrap" for="ratio_photo" title="{lang code='option_ratio_photo'}">{lang code='option_ratio_photo'}</label>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <select class="form-control" name="ratio_photo" id="ratio_photo">
+                                                    {assign var=array_styles value=[
+                                                    '1.3333' => '4/3'
+                                                    ,'1.7777' => '16/9'
+                                                    ,'1.6' => '16/10'
+                                                    ]}
+                                                    {foreach from=$array_styles item=value key=code}
+                                                        <option {if $code==$row.ratio_photo}selected{/if} value="{$code}">
+                                                            {$value}
+                                                        </option>
+                                                    {/foreach}
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <hr/>
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <label class="nowrap" for="enable_favorite_icon_photo" title="{lang code='option_enable_favorite_icon'}"><span class="fa fa-question-circle tips" title="{lang code='option_enable_favorite_icon_hint_photo'}"></span>{lang code='option_enable_favorite_icon'}</label>
+                                            </div>
+                                            <div class="col-md-2 row-size">
+                                                <input value="yes" name="enable_favorite_icon_photo" id="enable_favorite_icon_photo" {if $row.enable_favorite_icon_photo=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                                <span class="lbl"></span>
+                                            </div>
+                                        </div>
+                                        <hr/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tab-pane interfaces" id="interfaces_collections">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="row">
+                                            <div class="col-md-10">
+                                                <label class="nowrap" for="collections_enable_fullwidth" title="{lang code='option_enable_fullwidth'}">{lang code='option_enable_fullwidth'}</label>
+                                            </div>
+                                            <div class="col-md-2 no_padding">
+                                                <input value="yes" name="collections_enable_fullwidth" id="collections_enable_fullwidth"{if $row.collections_enable_fullwidth=='yes'} checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                                 <span class="lbl"></span>
                                             </div>
                                         </div>
@@ -784,6 +952,18 @@
                                         </div>
                                         <hr/>
                                     </div>
+                                    <div class="col-md-4">
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <label class="nowrap" for="enable_favorite_icon_collection" title="{lang code='option_enable_favorite_icon'}"><span class="fa fa-question-circle tips" title="{lang code='option_enable_favorite_icon_hint'}"></span>{lang code='option_enable_favorite_icon'}</label>
+                                            </div>
+                                            <div class="col-md-2 row-size">
+                                                <input value="yes" name="enable_favorite_icon_collection" id="enable_favorite_icon_collection" {if $row.enable_favorite_icon_collection=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                                <span class="lbl"></span>
+                                            </div>
+                                        </div>
+                                        <hr/>
+                                    </div>
                                 </div>
                             </div>
                             <div class="tab-pane interfaces" id="interfaces_channels">
@@ -816,47 +996,116 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="tab-pane interfaces" id="interfaces_videos">
+                            <div class="tab-pane interfaces" id="interfaces_main_menu">
                                 <div class="row">
-                                    <div class="col-md-4">
+                                    <div class="col-md-6">
+                                        <div class="row">
+                                            <h4>{lang('enable_categ_as_submenu')} :</h4>
+                                        </div>
                                         <div class="row">
                                             <div class="col-md-8">
-                                                <label class="nowrap" for="videos_video_style" title="{lang('option_video_bloc_style')}">{lang('option_video_bloc_style')}</label>
+                                                <label class="nowrap" for="enable_video_categories_as_submenu" title="{lang('option_enable_video_categories_as_submenu')}">{lang('option_enable_video_categories_as_submenu')}</label>
                                             </div>
-                                            <div class="col-md-4 row-size">
-                                                <select class='form-control' name="videos_video_style" id="videos_video_style">
-                                                    <option value="classic"{if $row.videos_video_style=='classic'} selected{/if}>{lang('classic')}</option>
-                                                    <option value="modern"{if $row.videos_video_style=='modern'} selected{/if}>{lang('modern')}</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <hr/>
-                                        <div class="row">
-                                            <div class="col-md-10">
-                                                <label class="nowrap" for="videos_enable_fullwidth" title="{lang code='option_enable_fullwidth'}">{lang code='option_enable_fullwidth'}</label>
-                                            </div>
-                                            <div class="col-md-2 no_padding">
-                                                <input value="yes" name="videos_enable_fullwidth" id="videos_enable_fullwidth"{if $row.videos_enable_fullwidth=='yes'} checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                            <div class="col-md-2 row-size">
+                                                <input value="yes" name="enable_video_categories_as_submenu" id="enable_video_categories_as_submenu" {if $row.enable_video_categories_as_submenu=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5" {if config('videosSection')!='yes'}disabled="disabled"{/if}/>
                                                 <span class="lbl"></span>
+                                                <input type="hidden" name="enable_video_categories_as_submenu" id="enable_video_categories_as_submenu_hidden" value="{$row.enable_video_categories_as_submenu}" {if config('videosSection')=='yes'}disabled="disabled"{/if}/>
                                             </div>
                                         </div>
-                                        <hr/>
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <label class="nowrap" for="enable_photo_categories_as_submenu" title="{lang('option_enable_photo_categories_as_submenu')}">{lang('option_enable_photo_categories_as_submenu')}</label>
+                                            </div>
+                                            <div class="col-md-2 row-size">
+                                                <input value="yes" name="enable_photo_categories_as_submenu" id="enable_photo_categories_as_submenu" {if $row.enable_photo_categories_as_submenu=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5" {if config('photosSection')!='yes'}disabled="disabled"{/if}/>
+                                                <span class="lbl"></span>
+                                                <input type="hidden" name="enable_photo_categories_as_submenu" id="enable_photo_categories_as_submenu_hidden" value="{$row.enable_photo_categories_as_submenu}" {if config('photosSection')=='yes'}disabled="disabled"{/if}/>
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <label class="nowrap" for="enable_collection_categories_as_submenu" title="{lang('option_enable_collection_categories_as_submenu')}">{lang('option_enable_collection_categories_as_submenu')}</label>
+                                            </div>
+                                            <div class="col-md-2 row-size">
+                                                <input value="yes" name="enable_collection_categories_as_submenu" id="enable_collection_categories_as_submenu" {if $row.enable_collection_categories_as_submenu=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5" {if config('collectionsSection')!='yes'}disabled="disabled"{/if}/>
+                                                <span class="lbl"></span>
+                                                <input type="hidden" name="enable_collection_categories_as_submenu" id="enable_collection_categories_as_submenu_hidden" value="{$row.enable_collection_categories_as_submenu}" {if config('collectionsSection')=='yes'}disabled="disabled"{/if}/>
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <label class="nowrap" for="enable_channel_categories_as_submenu" title="{lang('option_enable_channel_categories_as_submenu')}">{lang('option_enable_channel_categories_as_submenu')}</label>
+                                            </div>
+                                            <div class="col-md-2 row-size">
+                                                <input value="yes" name="enable_channel_categories_as_submenu" id="enable_channel_categories_as_submenu" {if $row.enable_channel_categories_as_submenu=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5" {if config('channelsSection')!='yes'}disabled="disabled"{/if}/>
+                                                <span class="lbl"></span>
+                                                <input type="hidden" name="enable_channel_categories_as_submenu" id="enable_channel_categories_as_submenu_hidden" value="{$row.enable_channel_categories_as_submenu}" {if config('channelsSection')=='yes'}disabled="disabled"{/if}/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="row">
+                                            <div class="col-md-12">
+                                                <h4 class="nowrap" data-settings-label="main_menu_order" title="{lang('option_main_menu_order')}">{lang('option_main_menu_order')}</h4>
+                                                <input type="hidden" name="main_menu_order" value="{$row.main_menu_order}" class="main-menu-order"/>
+                                                <ul class="list-unstyled main-menus-sortable">
+                                                    {foreach from=$sections item=$menu}
+                                                        <li class="main-menu-sortable main-menu-sort-handle" data-section-id="{$menu}" {if config($menu|cat:'sSection') != 'yes'} style="display: none;"{/if}>
+                                                            <span class="glyphicon glyphicon-move" title="{lang('help_drag_and_drop')}"></span>
+                                                            {ucfirst(lang($menu|cat:'s'))}
+                                                        </li>
+                                                    {/foreach}
+                                                </ul>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                            <div class="tab-pane interfaces" id="interfaces_collections">
+                                <hr/>
                                 <div class="row">
-                                    <div class="col-md-4">
+                                    <div class="col-md-6">
                                         <div class="row">
-                                            <div class="col-md-10">
-                                                <label class="nowrap" for="collections_enable_fullwidth" title="{lang code='option_enable_fullwidth'}">{lang code='option_enable_fullwidth'}</label>
+                                            <h4>{lang('enable_all_categ_for')} :</h4>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <label class="nowrap" for="enable_all_categ_for_video" title="{lang('videos')}">{lang('videos')}</label>
                                             </div>
-                                            <div class="col-md-2 no_padding">
-                                                <input value="yes" name="collections_enable_fullwidth" id="collections_enable_fullwidth"{if $row.collections_enable_fullwidth=='yes'} checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                            <div class="col-md-2 row-size">
+                                                <input value="yes" name="enable_all_categ_for_video" id="enable_all_categ_for_video" {if $row.enable_all_categ_for_video=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5" {if config('videosSection')!='yes' || config('enable_video_categories_as_submenu') != 'yes'}disabled="disabled"{/if}/>
                                                 <span class="lbl"></span>
+                                                <input type="hidden" name="enable_all_categ_for_video" id="enable_all_categ_for_video_hidden" value="{$row.enable_all_categ_for_video}" {if config('videosSection')=='yes' && config('enable_photo_categories_as_submenu') !='yes'}disabled="disabled"{/if}/>
                                             </div>
                                         </div>
-                                        <hr/>
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <label class="nowrap" for="enable_all_categ_for_photo" title="{lang('photos')}">{lang('photos')}</label>
+                                            </div>
+                                            <div class="col-md-2 row-size">
+                                                <input value="yes" name="enable_all_categ_for_photo" id="enable_all_categ_for_photo" {if $row.enable_all_categ_for_photo=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5" {if config('photosSection')!='yes' || config('enable_photo_categories_as_submenu') !='yes'}disabled="disabled"{/if}/>
+                                                <span class="lbl"></span>
+                                                <input type="hidden" name="enable_all_categ_for_photo" id="enable_all_categ_for_photo" value="{$row.enable_all_categ_for_photo}" {if config('photosSection')=='yes' && config('enable_photo_categories_as_submenu') !='yes'}disabled="disabled"{/if}/>
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <label class="nowrap" for="enable_all_categ_for_collection" title="{lang('collections')}">{lang('collections')}</label>
+                                            </div>
+                                            <div class="col-md-2 row-size">
+                                                <input value="yes" name="enable_all_categ_for_collection" id="enable_all_categ_for_collection" {if $row.enable_all_categ_for_collection=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5" {if config('collectionsSection')!='yes' || config('enable_collection_categories_as_submenu') != 'yes'}disabled="disabled"{/if}/>
+                                                <span class="lbl"></span>
+                                                <input type="hidden" name="enable_all_categ_for_collection" id="enable_all_categ_for_collection" value="{$row.enable_all_categ_for_collection}" {if config('collectionsSection')=='yes' && config('enable_photo_categories_as_submenu') !='yes'}disabled="disabled"{/if}/>
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <label class="nowrap" for="enable_all_categ_for_channel" title="{lang('channels')}">{lang('channels')}</label>
+                                            </div>
+                                            <div class="col-md-2 row-size">
+                                                <input value="yes" name="enable_all_categ_for_channel" id="enable_all_categ_for_channel" {if $row.enable_all_categ_for_channel=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5" {if config('channelsSection')!='yes' || config('enable_channel_categories_as_submenu') != 'yes'}disabled="disabled"{/if}/>
+                                                <span class="lbl"></span>
+                                                <input type="hidden" name="enable_all_categ_for_channel" id="enable_all_categ_for_channel_hidden" value="{$row.enable_all_categ_for_channel}" {if config('channelsSection')=='yes' && config('enable_channel_categories_as_submenu') == 'yes'}disabled="disabled"{/if}/>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -868,16 +1117,16 @@
                         <div class="col-md-4">
                             <div class="row">
                                 <div class="col-md-6">
-                                    <label class="nowrap" for="min_username" title="Minimum Username Length">Minimum Username Length</label>
+                                    <label class="nowrap" for="min_username" title="{display_clean(lang('settings_title_min_username'))}">{display_clean(lang('settings_title_min_username'))}</label>
                                 </div>
                                 <div class="col-md-6">
-                                    <input class="form-control" name="min_username" id="min_username" value="{$row.min_username}"/>
+                                    <input class="form-control" name="min_username" id="min_username" type="number" value="{if trim((string)$row.min_username) !== ''}{(int)$row.min_username}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="default_country_iso2" title="Default Country">Default Country</label>
+                                    <label class="nowrap" for="default_country_iso2" title="{display_clean(lang('settings_title_default_country_iso2'))}">{display_clean(lang('settings_title_default_country_iso2'))}</label>
                                 </div>
                                 <div class="col-md-8">
                                     <select class="form-control" name="default_country_iso2" id="default_country_iso2">
@@ -892,23 +1141,23 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-6">
-                                    <label class="nowrap" for="min_age_reg" title="Minimum age for registration"><span class="fa fa-question-circle tips" title="Leave blank to disable this option"></span> Minimum age for registration</label>
+                                    <label class="nowrap" for="min_age_reg" title="{display_clean(lang('settings_title_min_age_reg'))}"><span class="fa fa-question-circle tips" title="Leave blank to disable this option"></span> {display_clean(lang('settings_title_min_age_reg'))}</label>
                                 </div>
                                 <div class="col-md-6">
-                                    <input class="form-control" name="min_age_reg" id="min_age_reg" value="{$row.min_age_reg}" size="6" maxlength="3"/>
+                                    <input class="form-control" name="min_age_reg" id="min_age_reg" type="number" value="{if trim((string)$row.min_age_reg) !== ''}{(int)$row.min_age_reg}{/if}" size="6" maxlength="3"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="gravatars" title="Enable Gravatars">Enable Gravatars</label>
+                                    <label class="nowrap" for="gravatars" title="{display_clean(lang('settings_title_gravatars'))}">{display_clean(lang('settings_title_gravatars'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="yes" name="gravatars" id="gravatars" {if $row.gravatars=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="picture_url" title="Allow picture URL">Allow picture URL</label>
+                                    <label class="nowrap" for="picture_url" title="{display_clean(lang('settings_title_picture_url'))}">{display_clean(lang('settings_title_picture_url'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="yes" name="picture_url" id="picture_url" {if $row.picture_url=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -918,14 +1167,14 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="picture_upload" title="Allow picture upload">Allow picture upload</label>
+                                    <label class="nowrap" for="picture_upload" title="{display_clean(lang('settings_title_picture_upload'))}">{display_clean(lang('settings_title_picture_upload'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="yes" name="picture_upload" id="picture_upload" {if $row.picture_upload=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="background_url" title="Allow Background URL">Allow Background URL</label>
+                                    <label class="nowrap" for="background_url" title="{display_clean(lang('settings_title_background_url'))}">{display_clean(lang('settings_title_background_url'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="yes" name="background_url" id="background_url" {if $row.background_url=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -936,7 +1185,7 @@
                             <div class="row">
                                 <div class="col-md-12">
                                     <label class="nowrap" for="disallowed_usernames" title="Disallowed usernames"><span class="fa fa-question-circle tips" title="{lang code='separated_by_commas'}"></span> Disallowed usernames</label>
-                                    <textarea class="form-control" name="disallowed_usernames" id="disallowed_usernames" cols="45" rows="5">{$row.disallowed_usernames}</textarea>
+                                    <textarea class="form-control" name="disallowed_usernames" id="disallowed_usernames" cols="45" rows="5">{display_clean($row.disallowed_usernames)}</textarea>
                                 </div>
                             </div>
                             <hr/>
@@ -979,46 +1228,56 @@
                                 </div>
                             </div>
                             <hr/>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label class="nowrap" for="pick_geo_country" title="{display_clean(lang('settings_title_pick_geo_country'))}"><span class="fa fa-question-circle tips" title="Replace default country"></span> {display_clean(lang('settings_title_pick_geo_country'))}</label>
+                                </div>
+                                <div class="col-md-4 row-size">
+                                    <input value="1" name="pick_geo_country" id="pick_geo_country" {if $row.pick_geo_country=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
+                            </div>
+                            <hr/>
 
                         </div>
 
                         <div class="col-md-4">
                             <div class="row">
                                 <div class="col-md-6">
-                                    <label class="nowrap" for="max_username" title="Maximum Username Length">Maximum Username Length</label>
+                                    <label class="nowrap" for="max_username" title="{display_clean(lang('settings_title_max_username'))}">{display_clean(lang('settings_title_max_username'))}</label>
                                 </div>
                                 <div class="col-md-6">
-                                    <input class="form-control" name="max_username" id="max_username" value="{$row.max_username}"/>
+                                    <input class="form-control" name="max_username" id="max_username" type="number" value="{if trim((string)$row.max_username) !== ''}{(int)$row.max_username}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="pick_geo_country" title="IP Geolocalisation"><span class="fa fa-question-circle tips" title="Replace default country"></span> IP Geolocalisation</label>
-                                </div>
-                                <div class="col-md-2 row-size">
-                                    <input value="1" name="pick_geo_country" id="pick_geo_country" {if $row.pick_geo_country=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
-                                    <span class="lbl"></span>
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="nowrap" for="email_verification" title="Email verification">Email verification</label>
+                                    <label class="nowrap" for="email_verification" title="{display_clean(lang('settings_title_email_verification'))}">{display_clean(lang('settings_title_email_verification'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="1" name="email_verification" id="email_verification" {if $row.email_verification=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
+                                <div class="col-md-4">
+                                    <label class="nowrap" for="enable_allow_alias_email" title="{lang code="option_enable_allow_alias_email"}"><span class="fa fa-question-circle tips" title="{lang code='option_enable_allow_alias_email_hint'}"></span>{lang code="option_enable_allow_alias_email"}</label>
+                                </div>
+                                <div class="col-md-2 row-size">
+                                    <input value="yes" name="enable_allow_alias_email" id="enable_allow_alias_email" {if $row.enable_allow_alias_email=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="background_upload" title="Allow background upload">Allow background upload</label>
+                                    <label class="nowrap" for="background_upload" title="{display_clean(lang('settings_title_background_upload'))}">{display_clean(lang('settings_title_background_upload'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="yes" name="background_upload" id="background_upload" {if $row.background_upload=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="background_color" title="Allow background color">Allow background color</label>
+                                    <label class="nowrap" for="background_color" title="{display_clean(lang('settings_title_background_color'))}">{display_clean(lang('settings_title_background_color'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="yes" name="background_color" id="background_color" {if $row.background_color=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -1030,36 +1289,36 @@
                             <div class="row">
                                 <div class="row">
                                     <div class="col-md-6">
-                                        <label class="nowrap" for="email_domain_restriction" title="Email domain restriction"><span class="fa fa-question-circle tips" title="List of authorized domains, separated by commas"></span> Email domain restriction</label>
+                                        <label class="nowrap" for="email_domain_restriction" title="{display_clean(lang('settings_title_email_domain_restriction'))}"><span class="fa fa-question-circle tips" title="List of authorized domains, separated by commas"></span> {display_clean(lang('settings_title_email_domain_restriction'))}</label>
                                     </div>
                                     <div class="col-md-6">
-                                        <input class="form-control" name="email_domain_restriction" id="email_domain_restriction" value="{$row.email_domain_restriction}"/>
+                                        <input class="form-control" name="email_domain_restriction" id="email_domain_restriction" value="{display_clean($row.email_domain_restriction)}"/>
                                     </div>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-6">
-                                    <label class="nowrap" for="max_profile_pic_width" title="Max profile pic width"><span class="fa fa-question-circle tips" title="In Pixels"></span> Max profile pic width</label>
+                                    <label class="nowrap" for="max_profile_pic_width" title="{display_clean(lang('settings_title_max_profile_pic_width'))}"><span class="fa fa-question-circle tips" title="In Pixels"></span> {display_clean(lang('settings_title_max_profile_pic_width'))}</label>
                                 </div>
                                 <div class="col-md-6">
-                                    <input class="form-control" name="max_profile_pic_width" id="max_profile_pic_width" value="{$row.max_profile_pic_width}"/>
+                                    <input class="form-control" name="max_profile_pic_width" id="max_profile_pic_width" type="number" value="{if trim((string)$row.max_profile_pic_width) !== ''}{(int)$row.max_profile_pic_width}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
 
                             <div class="row">
                                 <div class="col-md-6">
-                                    <label class="nowrap" for="max_bg_width" title="Max Background width"><span class="fa fa-question-circle tips" title="In Pixels"></span> Max Background width</label>
+                                    <label class="nowrap" for="max_bg_width" title="{display_clean(lang('settings_title_max_bg_width'))}"><span class="fa fa-question-circle tips" title="In Pixels"></span> {display_clean(lang('settings_title_max_bg_width'))}</label>
                                 </div>
                                 <div class="col-md-6">
-                                    <input class="form-control" name="max_bg_width" id="max_bg_width" value="{$row.max_bg_width}"/>
+                                    <input class="form-control" name="max_bg_width" id="max_bg_width" type="number" value="{if trim((string)$row.max_bg_width) !== ''}{(int)$row.max_bg_width}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="allow_unicode_usernames" title="Allow Special Characters in usernames">Allow Special Characters in usernames</label>
+                                    <label class="nowrap" for="allow_unicode_usernames" title="{display_clean(lang('settings_title_allow_unicode_usernames'))}">{display_clean(lang('settings_title_allow_unicode_usernames'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
                                     <input value="yes" name="allow_unicode_usernames" id="allow_unicode_usernames" {if $row.allow_unicode_usernames=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -1069,7 +1328,7 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="allow_username_spaces" title="Allow spaces in usernames">Allow spaces in usernames</label>
+                                    <label class="nowrap" for="allow_username_spaces" title="{display_clean(lang('settings_title_allow_username_spaces'))}">{display_clean(lang('settings_title_allow_username_spaces'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
                                     <input value="yes" name="allow_username_spaces" id="allow_username_spaces" {if $row.allow_username_spaces=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -1097,7 +1356,57 @@
                                 </div>
                             </div>
                             <hr/>
-
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <h4>{lang('option_on_delete_user')}</h4>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label class="nowrap" for="delete_video_on_delete_user" title="{lang('delete_user_s', lang('videos'))}">{lang('delete_user_s', lang('videos')|strtolower)}</label>
+                                </div>
+                                <div class="col-md-4 row-size">
+                                    <input value="yes" name="delete_video_on_delete_user" id="delete_video_on_delete_user" {if $row.delete_video_on_delete_user=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label class="nowrap" for="delete_photo_on_delete_user" title="{lang('delete_user_s', lang('photos'))}">{lang('delete_user_s', lang('photos')|strtolower)}</label>
+                                </div>
+                                <div class="col-md-4 row-size">
+                                    <input value="yes" name="delete_photo_on_delete_user" id="delete_photo_on_delete_user" {if $row.delete_photo_on_delete_user=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label class="nowrap" for="delete_playlist_on_delete_user" title="{lang('delete_user_s', lang('playlists'))}">{lang('delete_user_s', lang('playlists')|strtolower)}</label>
+                                </div>
+                                <div class="col-md-4 row-size">
+                                    <input value="yes" name="delete_playlist_on_delete_user" id="delete_playlist_on_delete_user" {if $row.delete_playlist_on_delete_user=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label class="nowrap" for="delete_comments_on_delete_user" title="{lang('delete_user_s', lang('comments'))}">{lang('delete_user_s', lang('comments')|strtolower)}</label>
+                                </div>
+                                <div class="col-md-4 row-size">
+                                    <input value="yes" name="delete_comments_on_delete_user" id="delete_comments_on_delete_user" {if $row.delete_comments_on_delete_user=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label class="nowrap" for="delete_collection_on_delete_user" title="{lang('delete_user_s', lang('collections'))}">{lang('delete_user_s', lang('collections')|strtolower)}</label>
+                                </div>
+                                <div class="col-md-4 row-size">
+                                    <input value="yes" name="delete_collection_on_delete_user" id="delete_collection_on_delete_user" {if $row.delete_collection_on_delete_user=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
+                            </div>
+                            <hr/>
                         </div>
 
                         <div class="col-md-4">
@@ -1320,14 +1629,14 @@
                         <div class="col-md-4">
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="video_embed" title="Embedding">Embedding</label>
+                                    <label class="nowrap" for="video_embed" title="{display_clean(lang('settings_title_video_embed'))}">{display_clean(lang('settings_title_video_embed'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="1" name="video_embed" id="video_embed" {if $row.video_embed=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="video_download" title="Download">Download</label>
+                                    <label class="nowrap" for="video_download" title="{display_clean(lang('settings_title_video_download'))}">{display_clean(lang('settings_title_video_download'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="1" name="video_download" id="video_download" {if $row.video_download=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -1337,7 +1646,7 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-6">
-                                    <label class="nowrap" for="seo_vido_url" title="Seo video url pattern">Seo video url pattern</label>
+                                    <label class="nowrap" for="seo_vido_url" title="{display_clean(lang('settings_title_seo_vido_url'))}">{display_clean(lang('settings_title_seo_vido_url'))}</label>
                                 </div>
                                 <div class="col-md-6 row-size">
                                     <select class="form-control" name="seo_vido_url" id="seo_vido_url">
@@ -1375,7 +1684,7 @@
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="video_round_views" title="Round views">Round views</label>
+                                    <label class="nowrap" for="video_round_views" title="{display_clean(lang('settings_title_video_round_views'))}">{display_clean(lang('settings_title_video_round_views'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="yes" name="video_round_views" id="video_round_views" {if $row.video_round_views=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -1385,16 +1694,16 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="vid_cat_width" title="Category Width">Category Width</label>
+                                    <label class="nowrap" for="vid_cat_width" title="{display_clean(lang('settings_title_vid_cat_width'))}">{display_clean(lang('settings_title_vid_cat_width'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
-                                    <input class="form-control" name="vid_cat_width" id="vid_cat_width" value="{$row.vid_cat_width}"/>
+                                    <input class="form-control" name="vid_cat_width" id="vid_cat_width" type="number" value="{if trim((string)$row.vid_cat_width) !== ''}{(int)$row.vid_cat_width}{/if}"/>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="vid_cat_height" title="Category height">Category height</label>
+                                    <label class="nowrap" for="vid_cat_height" title="{display_clean(lang('settings_title_vid_cat_height'))}">{display_clean(lang('settings_title_vid_cat_height'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
-                                    <input class="form-control" name="vid_cat_height" id="vid_cat_height" value="{$row.vid_cat_height}"/>
+                                    <input class="form-control" name="vid_cat_height" id="vid_cat_height" type="number" value="{if trim((string)$row.vid_cat_height) !== ''}{(int)$row.vid_cat_height}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
@@ -1475,8 +1784,7 @@
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="activation" title="Video Activation"><span class="fa fa-question-circle tips" title="If left unchecked, all videos will be published directly. If checked, admin will have to approve videos before they appear on website"></span> Video
-                                        Activation</label>
+                                    <label class="nowrap" for="activation" title="{display_clean(lang('settings_title_activation'))}"><span class="fa fa-question-circle tips" title="If left unchecked, all videos will be published directly. If checked, admin will have to approve videos before they appear on website"></span> {display_clean(lang('settings_title_activation'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="1" name="activation" id="activation" {if $row.activation=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -1489,7 +1797,7 @@
                         <div class="col-md-4">
                             <div class="row">
                                 <div class="col-md-10">
-                                    <label class="nowrap" for="bits_color_warning" title="Enable video disclaimer if video if not compatible with all browsers (If bits color > 8)">Enable video disclaimer if video if not compatible with all browsers (If bits color > 8)</label>
+                                    <label class="nowrap" for="bits_color_warning" title="{display_clean(lang('settings_title_bits_color_warning'))}">{display_clean(lang('settings_title_bits_color_warning'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="1" name="bits_color_warning" id="bits_color_warning" {if $row.bits_color_warning=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -1509,7 +1817,7 @@
                                     <label class="nowrap" for="video_categories" title="{lang('max_video_categories')}"><span class="fa fa-question-circle tips" title="{lang code='max_video_categories_hint'}"></span> {lang('max_video_categories')}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
-                                    <input class="form-control" name="video_categories" id="video_categories" value="{$row.video_categories}"/>
+                                    <input class="form-control" name="video_categories" id="video_categories" type="number" value="{if trim((string)$row.video_categories) !== ''}{(int)$row.video_categories}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
@@ -1583,42 +1891,42 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" title="Video title size">Video title size</label>
+                                    <label class="nowrap" title="{display_clean(lang('settings_title_video_title_size'))}">{display_clean(lang('settings_title_video_title_size'))}</label>
                                 </div>
                                 <div class="col-md-2">
-                                    <label class="nowrap" for="min_video_title" title="Min">Min</label>
+                                    <label class="nowrap" for="min_video_title" title="{display_clean(lang('settings_title_min_video_title'))}">{display_clean(lang('settings_title_min_video_title'))}</label>
                                 </div>
                                 <div class="col-md-2">
-                                    <input class="form-control" name="min_video_title" id="min_video_title" value="{$row.min_video_title}"/>
+                                    <input class="form-control" name="min_video_title" id="min_video_title" type="number" value="{if trim((string)$row.min_video_title) !== ''}{(int)$row.min_video_title}{/if}"/>
                                 </div>
                                 <div class="col-md-2">
-                                    <label class="nowrap" for="max_video_title" title="Max">Max</label>
+                                    <label class="nowrap" for="max_video_title" title="{display_clean(lang('settings_title_max_video_title'))}">{display_clean(lang('settings_title_max_video_title'))}</label>
                                 </div>
                                 <div class="col-md-2">
-                                    <input class="form-control" name="max_video_title" id="max_video_title" value="{$row.max_video_title}"/>
+                                    <input class="form-control" name="max_video_title" id="max_video_title" type="number" value="{if trim((string)$row.max_video_title) !== ''}{(int)$row.max_video_title}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" title="Video description size">Video description size</label>
+                                    <label class="nowrap" title="{display_clean(lang('settings_title_video_description_size'))}">{display_clean(lang('settings_title_video_description_size'))}</label>
                                 </div>
                                 <div class="col-md-2">
-                                    <label class="nowrap" for="min_video_desc" title="Min">Min</label>
+                                    <label class="nowrap" for="min_video_desc" title="{display_clean(lang('settings_title_min_video_desc'))}">{display_clean(lang('settings_title_min_video_desc'))}</label>
                                 </div>
                                 <div class="col-md-2">
-                                    <input class="form-control" name="min_video_desc" id="min_video_desc" value="{$row.min_video_desc}"/>
+                                    <input class="form-control" name="min_video_desc" id="min_video_desc" type="number" value="{if trim((string)$row.min_video_desc) !== ''}{(int)$row.min_video_desc}{/if}"/>
                                 </div>
                                 <div class="col-md-2">
-                                    <label class="nowrap" for="max_video_desc" title="Max">Max</label>
+                                    <label class="nowrap" for="max_video_desc" title="{display_clean(lang('settings_title_max_video_desc'))}">{display_clean(lang('settings_title_max_video_desc'))}</label>
                                 </div>
                                 <div class="col-md-2">
-                                    <input class="form-control" name="max_video_desc" id="max_video_desc" value="{$row.max_video_desc}"/>
+                                    <input class="form-control" name="max_video_desc" id="max_video_desc" type="number" value="{if trim((string)$row.max_video_desc) !== ''}{(int)$row.max_video_desc}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
-                                <div class="col-md-4">
+                                <div class="col-md-8">
                                     <label class="nowrap" for="enable_video_embed_players" title="{lang code='option_enable_video_embed_players'}">{lang code='option_enable_video_embed_players'}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
@@ -1627,7 +1935,46 @@
                                 </div>
                             </div>
                             <hr/>
-
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label class="nowrap" for="use_backdrop_as_default_thumb" title="{lang code='option_use_backdrop_as_default_thumb'}">{lang code='option_use_backdrop_as_default_thumb'}</label>
+                                </div>
+                                <div class="col-md-4 row-size">
+                                    <select class="form-control" name="use_backdrop_as_default_thumb" id="use_backdrop_as_default_thumb" {if config('enable_video_backdrop')!='yes'}disabled="disabled"{/if}>
+                                        <option value="allowed" {if $row.use_backdrop_as_default_thumb == 'allowed'} selected {/if}>{lang('allowed')}</option>
+                                        <option value="disallowed" {if $row.use_backdrop_as_default_thumb == 'disallowed'} selected {/if}>{lang('disallowed')}</option>
+                                        <option value="forced" {if $row.use_backdrop_as_default_thumb == 'forced'} selected {/if}>{lang('forced')}</option>
+                                    </select>
+                                    <input type="hidden" name="use_backdrop_as_default_thumb" id="use_backdrop_as_default_thumb_hidden" value="{$row.use_backdrop_as_default_thumb}" {if config('enable_video_backdrop')=='yes'}disabled="disabled"{/if}/>
+                                </div>
+                            </div>
+                            <hr/>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label class="nowrap" for="enable_external_rate_field" title="{lang code='option_enable_external_rate_field'}">{lang code='option_enable_external_rate_field'}</label>
+                                </div>
+                                <div class="col-md-2 row-size">
+                                    <input value="yes" name="enable_external_rate_field" id="enable_external_rate_field" {if $row.enable_external_rate_field=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="nowrap" for="enable_external_ratings_field" title="{lang code='option_enable_external_ratings_field'}">{lang code='option_enable_external_ratings_field'}</label>
+                                </div>
+                                <div class="col-md-2 row-size">
+                                    <input value="yes" name="enable_external_ratings_field" id="enable_external_ratings_field" {if $row.enable_external_ratings_field=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
+                            </div>
+                            <hr/>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label class="nowrap" for="enable_external_rate_ratings_on_fo" title="{lang code='option_enable_external_rate_ratings_on_fo'}">{lang code='option_enable_external_rate_ratings_on_fo'}</label>
+                                </div>
+                                <div class="col-md-4 row-size">
+                                    <input value="yes" name="enable_external_rate_ratings_on_fo" id="enable_external_rate_ratings_on_fo" {if $row.enable_external_rate_ratings_on_fo=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
+                            </div>
                         </div>
                         <div class="col-md-4">
                             <div class="row">
@@ -1656,7 +2003,7 @@
                                 </div>
                                 <div class="col-md-6">
                                     <div class="input-group">
-                                        <input class="form-control" name="tmdb_token" id="tmdb_token" value="{$row.tmdb_token}" size="45" {if $row.enable_tmdb!='yes'}disabled="disabled" title="{lang('option_require_x_enabled',lang('enable_tmdb'))}"{/if}/>
+                                        <input class="form-control" name="tmdb_token" id="tmdb_token" value="{display_clean($row.tmdb_token)}" size="45" {if $row.enable_tmdb!='yes'}disabled="disabled" title="{lang('option_require_x_enabled',lang('enable_tmdb'))}"{/if}/>
                                         <span class="input-group-addon glyphicon glyphicon-refresh {if $row.enable_tmdb != 'yes'}disabled{/if}" id="tmdb_token_test"
                                               title="{if $row.enable_tmdb == 'yes'}{lang code='tmdb_token_check'}{else}{lang('option_require_x_enabled',lang('enable_tmdb'))}{/if}"></span>
                                         <input value="{$row.tmdb_token}" name="tmdb_token" id="tmdb_token_hidden" type="hidden" {if $row.enable_tmdb=='yes'}disabled="disabled"{/if}/>
@@ -1794,9 +2141,9 @@
                                     <label class="nowrap" for="tmdb_mature_content_age" title="{lang code='tmdb_mature_content_age'}">{lang code='tmdb_mature_content_age'}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
-                                    <input value="{$row.tmdb_mature_content_age}" name="tmdb_mature_content_age" id="tmdb_mature_content_age" {if $row.enable_tmdb_mature_content!='yes'}disabled{/if} class="form-control"/>
+                                    <input value="{if trim((string)$row.tmdb_mature_content_age) !== ''}{(int)$row.tmdb_mature_content_age}{/if}" type="number" name="tmdb_mature_content_age" id="tmdb_mature_content_age" {if $row.enable_tmdb_mature_content!='yes'}disabled{/if} class="form-control"/>
                                     <span class="lbl"></span>
-                                    <input value="{$row.tmdb_mature_content_age}" name="tmdb_mature_content_age" id="tmdb_mature_content_age_hidden" type="hidden" {if $row.enable_tmdb_mature_content=='yes'}disabled="disabled"{/if}/>
+                                    <input value="{if trim((string)$row.tmdb_mature_content_age) !== ''}{(int)$row.tmdb_mature_content_age}{/if}" name="tmdb_mature_content_age" id="tmdb_mature_content_age_hidden" type="hidden" {if $row.enable_tmdb_mature_content=='yes'}disabled="disabled"{/if}/>
                                 </div>
                             </div>
                             <hr/>
@@ -1807,6 +2154,27 @@
                                 <div class="col-md-2">
                                     <input value="yes" name="can_upload_subtitles" id="can_upload_subtitles" {if $row.can_upload_subtitles=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
+                                </div>
+                            </div>
+                            <hr/>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label class="nowrap" for="enable_external_rate_from_tmdb" title="{lang code='option_enable_external_rate_from_tmdb'}">{lang code='option_enable_external_rate_from_tmdb'}</label>
+                                </div>
+                                <div class="col-md-2 row-size">
+                                    <input value="yes" name="enable_external_rate_from_tmdb" id="enable_external_rate_from_tmdb" {if $row.enable_external_rate_from_tmdb=='yes'}checked{/if} type="checkbox"
+                                           class="ace ace-switch ace-switch-5" {if $row.enable_external_rate_field!='yes'}disabled title="{lang('option_require_x_enabled',lang('option_enable_external_rate_field'))}"{/if}/>
+                                    <span class="lbl"></span>
+                                    <input value="{$row.enable_external_rate_from_tmdb}" name="enable_external_rate_from_tmdb" id="enable_external_rate_from_tmdb_hidden" type="hidden" {if $row.enable_external_rate_field=='yes'}disabled{/if}/>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="nowrap" for="enable_external_ratings_from_tmdb" title="{lang code='option_enable_external_ratings_from_tmdb'}">{lang code='option_enable_external_ratings_from_tmdb'}</label>
+                                </div>
+                                <div class="col-md-2 row-size">
+                                    <input value="yes" name="enable_external_ratings_from_tmdb" id="enable_external_ratings_from_tmdb" {if $row.enable_external_ratings_from_tmdb=='yes'}checked{/if} type="checkbox"
+                                           class="ace ace-switch ace-switch-5" {if $row.enable_external_ratings_field!='yes'}disabled title="{lang('option_require_x_enabled',lang('option_enable_external_ratings_field'))}"{/if}/>
+                                    <span class="lbl"></span>
+                                    <input value="{$row.enable_external_ratings_from_tmdb}" name="enable_external_ratings_from_tmdb" id="enable_external_ratings_from_tmdb_hidden" type="hidden" {if $row.enable_external_ratings_field=='yes'}disabled{/if}/>
                                 </div>
                             </div>
                             <hr/>
@@ -1821,7 +2189,7 @@
                                     <label class="nowrap" for="max_photo_categories" title="{lang('option_max_photo_categories')}"><span class="fa fa-question-circle tips" title="{lang code='option_max_photo_categories_hint'}"></span> {lang('option_max_photo_categories')}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="max_photo_categories" id="max_photo_categories" value="{$row.max_photo_categories}"/>
+                                    <input class="form-control" name="max_photo_categories" id="max_photo_categories" type="number" value="{if trim((string)$row.max_photo_categories) !== ''}{(int)$row.max_photo_categories}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
@@ -1836,8 +2204,7 @@
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="photo_activation" title="Photo Activation"><span class="fa fa-question-circle tips" title="If left unchecked, all photos will be published directly. If checked, admin will have to approve videos before they appear on website"></span>
-                                        Photo Activation</label>
+                                    <label class="nowrap" for="photo_activation" title="{display_clean(lang('settings_title_photo_activation'))}"><span class="fa fa-question-circle tips" title="If left unchecked, all photos will be published directly. If checked, admin will have to approve videos before they appear on website"></span> {display_clean(lang('settings_title_photo_activation'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="1" name="photo_activation" id="photo_activation" {if $row.photo_activation=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -1866,28 +2233,54 @@
                                     <label class="nowrap" for="max_collection_categories" title="{lang('option_max_collection_categories')}"><span class="fa fa-question-circle tips" title="{lang code='option_max_collection_categories_hint'}"></span> {lang('option_max_collection_categories')}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="max_collection_categories" id="max_collection_categories" value="{$row.max_collection_categories}"/>
+                                    <input class="form-control" name="max_collection_categories" type="number" id="max_collection_categories" value="{if trim((string)$row.max_collection_categories) !== ''}{(int)$row.max_collection_categories}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                         </div>
                         <div class="col-md-4">
-                            <div class="col-md-8">
-                                <label class="nowrap" for="enable_collection_categories" title="{lang('enable_categories')}">{lang('enable_categories')}</label>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label class="nowrap" for="enable_collection_categories" title="{lang('enable_categories')}">{lang('enable_categories')}</label>
+                                </div>
+                                <div class="col-md-2 row-size">
+                                    <input value="yes" name="enable_collection_categories" id="enable_collection_categories" {if $row.enable_collection_categories=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
                             </div>
-                            <div class="col-md-2 row-size">
-                                <input value="yes" name="enable_collection_categories" id="enable_collection_categories" {if $row.enable_collection_categories=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
-                                <span class="lbl"></span>
+                            <hr/>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label for="enable_collection_poster">{lang('option_enable_collection_poster')}</label>
+                                </div>
+                                <div class="col-md-2 row-size">
+                                    <input value="yes" name="enable_collection_poster" id="enable_collection_poster" {if $row.enable_collection_poster=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
                             </div>
+                            <hr/>
                         </div>
                         <div class="col-md-4">
-                            <div class="col-md-8">
-                                <label class="nowrap" for="enable_sub_collection" title="Enable Sub-Collections">Enable Sub-Collections</label>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label class="nowrap" for="enable_sub_collection" title="{display_clean(lang('settings_title_enable_sub_collection'))}">{display_clean(lang('settings_title_enable_sub_collection'))}</label>
+                                </div>
+                                <div class="col-md-2 row-size">
+                                    <input value="yes" name="enable_sub_collection" id="enable_sub_collection" {if $row.enable_sub_collection=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
                             </div>
-                            <div class="col-md-2 row-size no_padding">
-                                <input value="yes" name="enable_sub_collection" id="enable_sub_collection" {if $row.enable_sub_collection=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
-                                <span class="lbl"></span>
+                            <hr/>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label for="enable_collection_backdrop">{lang('option_enable_collection_backdrop')}</label>
+                                </div>
+                                <div class="col-md-2 row-size">
+                                    <input value="yes" name="enable_collection_backdrop" id="enable_collection_backdrop" {if $row.enable_collection_backdrop=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
                             </div>
+                            <hr/>
                         </div>
                     </div>
                 </div>
@@ -1939,7 +2332,7 @@
                         <div class="col-md-4">
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="comments_captcha" title="Comments captcha">Comments captcha</label>
+                                    <label class="nowrap" for="comments_captcha" title="{display_clean(lang('settings_title_comments_captcha'))}">{display_clean(lang('settings_title_comments_captcha'))}</label>
                                 </div>
                                 <div class="col-md-8 row-size">
                                     <select class="form-control" name="comments_captcha" id="comments_captcha">
@@ -1952,16 +2345,16 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-6">
-                                    <label class="nowrap" for="max_comment_chr" title="Maximum Comment Characters">Maximum Comment Characters</label>
+                                    <label class="nowrap" for="max_comment_chr" title="{display_clean(lang('settings_title_max_comment_chr'))}">{display_clean(lang('settings_title_max_comment_chr'))}</label>
                                 </div>
                                 <div class="col-md-6 row-size">
-                                    <input class="form-control" name="max_comment_chr" id="max_comment_chr" value="{$row.max_comment_chr}"/>
+                                    <input class="form-control" name="max_comment_chr" id="max_comment_chr" type="number" value="{if trim((string)$row.max_comment_chr) !== ''}{(int)$row.max_comment_chr}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-10">
-                                    <label class="nowrap" for="anonym_comments" title="Allow guests to comment">Allow guests to comment</label>
+                                    <label class="nowrap" for="anonym_comments" title="{display_clean(lang('settings_title_anonym_comments'))}">{display_clean(lang('settings_title_anonym_comments'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="yes" name="anonym_comments" id="anonym_comments" {if $row.anonym_comments=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -2002,14 +2395,14 @@
                         <div class="col-md-4">
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="video_rating" title="Video rating">Video rating</label>
+                                    <label class="nowrap" for="video_rating" title="{display_clean(lang('settings_title_video_rating'))}">{display_clean(lang('settings_title_video_rating'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
-                                    <input value="1" name="video_rating" id="video_rating" {if $row.video_rating=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <input value="yes" name="video_rating" id="video_rating" {if $row.video_rating=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="photo_rating" title="Video rating">Photo rating</label>
+                                    <label class="nowrap" for="photo_rating" title="{display_clean(lang('settings_title_photo_rating'))}">{display_clean(lang('settings_title_photo_rating'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="yes" name="photo_rating" id="photo_rating" {if $row.photo_rating=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -2019,14 +2412,14 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="own_video_rating" title="Rate own video">Rate own video</label>
+                                    <label class="nowrap" for="own_video_rating" title="{display_clean(lang('settings_title_own_video_rating'))}">{display_clean(lang('settings_title_own_video_rating'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
-                                    <input value="1" name="own_video_rating" id="own_video_rating" {if $row.own_video_rating=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <input value="yes" name="own_video_rating" id="own_video_rating" {if $row.own_video_rating=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="own_photo_rating" title="Rate own photo">Rate own photo</label>
+                                    <label class="nowrap" for="own_photo_rating" title="{display_clean(lang('settings_title_own_photo_rating'))}">{display_clean(lang('settings_title_own_photo_rating'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="yes" name="own_photo_rating" id="own_photo_rating" {if $row.own_photo_rating=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -2039,17 +2432,17 @@
                         <div class="col-md-4">
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="collection_rating" title="Collection rating">Collection rating</label>
+                                    <label class="nowrap" for="collection_rating" title="{display_clean(lang('settings_title_collection_rating'))}">{display_clean(lang('settings_title_collection_rating'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
-                                    <input value="1" name="collection_rating" id="collection_rating" {if $row.collection_rating=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <input value="yes" name="collection_rating" id="collection_rating" {if $row.collection_rating=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="channel_rating" title="Channel rating">Channel rating</label>
+                                    <label class="nowrap" for="channel_rating" title="{display_clean(lang('settings_title_channel_rating'))}">{display_clean(lang('settings_title_channel_rating'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
-                                    <input value="1" name="channel_rating" id="channel_rating" {if $row.channel_rating=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <input value="yes" name="channel_rating" id="channel_rating" {if $row.channel_rating=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
 
@@ -2057,17 +2450,17 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="own_collection_rating" title="Rate own collection">Rate own collection</label>
+                                    <label class="nowrap" for="own_collection_rating" title="{display_clean(lang('settings_title_own_collection_rating'))}">{display_clean(lang('settings_title_own_collection_rating'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
-                                    <input value="1" name="own_collection_rating" id="own_collection_rating" {if $row.own_collection_rating=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <input value="yes" name="own_collection_rating" id="own_collection_rating" {if $row.own_collection_rating=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="own_channel_rating" title="Rate own channel">Rate own channel</label>
+                                    <label class="nowrap" for="own_channel_rating" title="{display_clean(lang('settings_title_own_channel_rating'))}">{display_clean(lang('settings_title_own_channel_rating'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
-                                    <input value="1" name="own_channel_rating" id="own_channel_rating" {if $row.own_channel_rating=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <input value="yes" name="own_channel_rating" id="own_channel_rating" {if $row.own_channel_rating=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
 
@@ -2078,13 +2471,22 @@
                         <div class="col-md-4">
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label class="nowrap" for="comment_rating" title="Comments rating">Comments rating</label>
+                                    <label class="nowrap" for="comment_rating" title="{display_clean(lang('settings_title_comment_rating'))}">{display_clean(lang('settings_title_comment_rating'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
-                                    <input value="1" name="comment_rating" id="comment_rating" {if $row.comment_rating=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <input value="yes" name="comment_rating" id="comment_rating" {if $row.comment_rating=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
                                     <span class="lbl"></span>
                                 </div>
-
+                            </div>
+                            <hr/>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <label class="nowrap" for="own_comment_rating" title="{lang('option_enable_own_comment_rating')}">{lang('option_enable_own_comment_rating')}</label>
+                                </div>
+                                <div class="col-md-2 row-size">
+                                    <input value="yes" name="own_comment_rating" id="own_comment_rating" {if $row.own_comment_rating=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
                             </div>
                             <hr/>
 
@@ -2102,10 +2504,10 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="videos_list_per_page" title="Per page">Per page</label>
+                                    <label class="nowrap" for="videos_list_per_page" title="{display_clean(lang('settings_title_videos_list_per_page'))}">{display_clean(lang('settings_title_videos_list_per_page'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="videos_list_per_page" id="videos_list_per_page" value="{$row.videos_list_per_page}"/>
+                                    <input class="form-control" name="videos_list_per_page" id="videos_list_per_page" type="number" value="{if trim((string)$row.videos_list_per_page) !== ''}{(int)$row.videos_list_per_page}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
@@ -2114,43 +2516,43 @@
                                     <label class="nowrap" for="videos_items_ufav_page" title="Favorites">Favorites</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="videos_items_ufav_page" id="videos_items_ufav_page" value="{$row.videos_items_ufav_page}"/>
+                                    <input class="form-control" name="videos_items_ufav_page" id="videos_items_ufav_page" type="number" value="{if trim((string)$row.videos_items_ufav_page) !== ''}{(int)$row.videos_items_ufav_page}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="videos_items_hme_page" title="Home Tabs">Home Tabs</label>
+                                    <label class="nowrap" for="videos_items_hme_page" title="{display_clean(lang('settings_title_videos_items_hme_page'))}">{display_clean(lang('settings_title_videos_items_hme_page'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="videos_items_hme_page" id="videos_items_hme_page" value="{$row.videos_items_hme_page}"/>
+                                    <input class="form-control" name="videos_items_hme_page" id="videos_items_hme_page" type="number" value="{if trim((string)$row.videos_items_hme_page) !== ''}{(int)$row.videos_items_hme_page}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="videos_item_channel_page" title="Channel page">Channel page</label>
+                                    <label class="nowrap" for="videos_item_channel_page" title="{display_clean(lang('settings_title_videos_item_channel_page'))}">{display_clean(lang('settings_title_videos_item_channel_page'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="videos_item_channel_page" id="videos_item_channel_page" value="{$row.videos_item_channel_page}"/>
+                                    <input class="form-control" name="videos_item_channel_page" id="videos_item_channel_page" type="number" value="{if trim((string)$row.videos_item_channel_page) !== ''}{(int)$row.videos_item_channel_page}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="videos_items_search_page" title="Search Result">Search Result</label>
+                                    <label class="nowrap" for="videos_items_search_page" title="{display_clean(lang('settings_title_videos_items_search_page'))}">{display_clean(lang('settings_title_videos_items_search_page'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="videos_items_search_page" id="videos_items_search_page" value="{$row.videos_items_search_page}"/>
+                                    <input class="form-control" name="videos_items_search_page" id="videos_items_search_page" type="number" value="{if trim((string)$row.videos_items_search_page) !== ''}{(int)$row.videos_items_search_page}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="videos_items_uvid_page" title="User Videos">User Videos</label>
+                                    <label class="nowrap" for="videos_items_uvid_page" title="{display_clean(lang('settings_title_videos_items_uvid_page'))}">{display_clean(lang('settings_title_videos_items_uvid_page'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="videos_items_uvid_page" id="videos_items_uvid_page" value="{$row.videos_items_uvid_page}"/>
+                                    <input class="form-control" name="videos_items_uvid_page" id="videos_items_uvid_page" type="number" value="{if trim((string)$row.videos_items_uvid_page) !== ''}{(int)$row.videos_items_uvid_page}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
@@ -2159,7 +2561,7 @@
                                     <label class="nowrap" for="tmdb_search" title="User Videos">{lang code='tmdb_search'}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="tmdb_search" id="tmdb_search" value="{$row.tmdb_search}"/>
+                                    <input class="form-control" name="tmdb_search" id="tmdb_search" type="number" value="{if trim((string)$row.tmdb_search) !== ''}{(int)$row.tmdb_search}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
@@ -2168,7 +2570,7 @@
                                     <label class="nowrap" for="video_list_view_video_history" title="User Videos">{lang code='video_list_view_video_history'}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="video_list_view_video_history" id="video_list_view_video_history" value="{$row.video_list_view_video_history}"/>
+                                    <input class="form-control" name="video_list_view_video_history" id="video_list_view_video_history" type="number" value="{if trim((string)$row.video_list_view_video_history) !== ''}{(int)$row.video_list_view_video_history}{/if}"/>
                                 </div>
                             </div>
 
@@ -2182,10 +2584,10 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="photo_main_list" title="Main Limit"><span class="fa fa-question-circle tips" title="We use this limit in most of place where photo is displayed like, My Account, Manage Photos, Manage Favotires Photos etc"></span> Main Limit</label>
+                                    <label class="nowrap" for="photo_main_list" title="{display_clean(lang('settings_title_photo_main_list'))}"><span class="fa fa-question-circle tips" title="We use this limit in most of place where photo is displayed like, My Account, Manage Photos, Manage Favotires Photos etc"></span> {display_clean(lang('settings_title_photo_main_list'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="photo_main_list" id="photo_main_list" value="{$row.photo_main_list}"/>
+                                    <input class="form-control" name="photo_main_list" id="photo_main_list" type="number" value="{if trim((string)$row.photo_main_list) !== ''}{(int)$row.photo_main_list}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
@@ -2194,25 +2596,25 @@
                                     <label class="nowrap" for="photo_home_tabs" title="Home Tabs"><span class="fa fa-question-circle tips" title="Number of photos to display on Homepage"></span> Home Tabs</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="photo_home_tabs" id="photo_home_tabs" value="{$row.photo_home_tabs}"/>
+                                    <input class="form-control" name="photo_home_tabs" id="photo_home_tabs" type="number" value="{if trim((string)$row.photo_home_tabs) !== ''}{(int)$row.photo_home_tabs}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="photo_search_result" title="Search Result"><span class="fa fa-question-circle tips" title="Number of photos to display on Search page"></span> Search Result</label>
+                                    <label class="nowrap" for="photo_search_result" title="{display_clean(lang('settings_title_photo_search_result'))}"><span class="fa fa-question-circle tips" title="Number of photos to display on Search page"></span> {display_clean(lang('settings_title_photo_search_result'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="photo_search_result" id="photo_search_result" value="{$row.photo_search_result}"/>
+                                    <input class="form-control" name="photo_search_result" id="photo_search_result" type="number" value="{if trim((string)$row.photo_search_result) !== ''}{(int)$row.photo_search_result}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="photo_channel_page" title="Channel Page"><span class="fa fa-question-circle tips" title="Number of photos to display on User's page"></span> Channel Page</label>
+                                    <label class="nowrap" for="photo_channel_page" title="{display_clean(lang('settings_title_photo_channel_page'))}"><span class="fa fa-question-circle tips" title="Number of photos to display on User's page"></span> {display_clean(lang('settings_title_photo_channel_page'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="photo_channel_page" id="photo_channel_page" value="{$row.photo_channel_page}"/>
+                                    <input class="form-control" name="photo_channel_page" id="photo_channel_page" type="number" value="{if trim((string)$row.photo_channel_page) !== ''}{(int)$row.photo_channel_page}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
@@ -2221,16 +2623,16 @@
                                     <label class="nowrap" for="photo_user_photos" title="User Photos"><span class="fa fa-question-circle tips" title="Number of photos to display on User's photos page"></span> User Photos</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="photo_user_photos" id="photo_user_photos" value="{$row.photo_user_photos}"/>
+                                    <input class="form-control" name="photo_user_photos" id="photo_user_photos" type="number" value="{if trim((string)$row.photo_user_photos) !== ''}{(int)$row.photo_user_photos}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="photo_user_favorites" title="User favorites"><span class="fa fa-question-circle tips" title="Number of photos to display on User's favorites page"></span> User favorites</label>
+                                    <label class="nowrap" for="photo_user_favorites" title="{display_clean(lang('settings_title_photo_user_favorites'))}"><span class="fa fa-question-circle tips" title="Number of photos to display on User's favorites page"></span> {display_clean(lang('settings_title_photo_user_favorites'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="photo_user_favorites" id="photo_user_favorites" value="{$row.photo_user_favorites}"/>
+                                    <input class="form-control" name="photo_user_favorites" id="photo_user_favorites" type="number" value="{if trim((string)$row.photo_user_favorites) !== ''}{(int)$row.photo_user_favorites}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
@@ -2239,7 +2641,7 @@
                                     <label class="nowrap" for="photo_other_limit" title="Other Limit"><span class="fa fa-question-circle tips" title="Use anywhere you want"></span> Other Limit</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="photo_other_limit" id="photo_other_limit" value="{$row.photo_other_limit}"/>
+                                    <input class="form-control" name="photo_other_limit" id="photo_other_limit" type="number" value="{if trim((string)$row.photo_other_limit) !== ''}{(int)$row.photo_other_limit}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
@@ -2254,55 +2656,55 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="collection_per_page" title="Collections Page"><span class="fa fa-question-circle tips" title="Number of collections to display on Collections page"></span> Collection Page</label>
+                                    <label class="nowrap" for="collection_per_page" title="{display_clean(lang('settings_title_collection_per_page'))}"><span class="fa fa-question-circle tips" title="Number of collections to display on Collections page"></span> {display_clean(lang('settings_title_collection_per_page'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="collection_per_page" id="collection_per_page" value="{$row.collection_per_page}"/>
+                                    <input class="form-control" name="collection_per_page" id="collection_per_page" type="number" value="{if trim((string)$row.collection_per_page) !== ''}{(int)$row.collection_per_page}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="collection_items_page" title="Items Page"><span class="fa fa-question-circle tips" title="Number of items to display in a Collection"></span> Items Page</label>
+                                    <label class="nowrap" for="collection_items_page" title="{display_clean(lang('settings_title_collection_items_page'))}"><span class="fa fa-question-circle tips" title="Number of items to display in a Collection"></span> {display_clean(lang('settings_title_collection_items_page'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="collection_items_page" id="collection_items_page" value="{$row.collection_items_page}"/>
+                                    <input class="form-control" name="collection_items_page" id="collection_items_page" type="number" value="{if trim((string)$row.collection_items_page) !== ''}{(int)$row.collection_items_page}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="collection_search_result" title="Search Result"><span class="fa fa-question-circle tips" title="Number of collections to display in search results"></span> Search Result</label>
+                                    <label class="nowrap" for="collection_search_result" title="{display_clean(lang('settings_title_collection_search_result'))}"><span class="fa fa-question-circle tips" title="Number of collections to display in search results"></span> {display_clean(lang('settings_title_collection_search_result'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="collection_search_result" id="collection_search_result" value="{$row.collection_search_result}"/>
+                                    <input class="form-control" name="collection_search_result" id="collection_search_result" type="number" value="{if trim((string)$row.collection_search_result) !== ''}{(int)$row.collection_search_result}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="collection_home_top_collections" title="Homepage Top Collections"><span class="fa fa-question-circle tips" title="Number of collections to display on homepage top collections"></span> Homepage Top Collections</label>
+                                    <label class="nowrap" for="collection_home_top_collections" title="{display_clean(lang('settings_title_collection_home_top_collections'))}"><span class="fa fa-question-circle tips" title="Number of collections to display on homepage top collections"></span> {display_clean(lang('settings_title_collection_home_top_collections'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="collection_home_top_collections" id="collection_home_top_collections" value="{$row.collection_home_top_collections}"/>
+                                    <input class="form-control" name="collection_home_top_collections" id="collection_home_top_collections" type="number" value="{if trim((string)$row.collection_home_top_collections) !== ''}{(int)$row.collection_home_top_collections}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="collection_collection_top_collections" title="Collections page Top Collections"><span class="fa fa-question-circle tips" title="Number of collections to display on collection page top collections"></span> Collections page Top Collections</label>
+                                    <label class="nowrap" for="collection_collection_top_collections" title="{display_clean(lang('settings_title_collection_collection_top_collections'))}"><span class="fa fa-question-circle tips" title="Number of collections to display on collection page top collections"></span> {display_clean(lang('settings_title_collection_collection_top_collections'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="collection_collection_top_collections" id="collection_collection_top_collections" value="{$row.collection_collection_top_collections}"/>
+                                    <input class="form-control" name="collection_collection_top_collections" id="collection_collection_top_collections" type="number" value="{if trim((string)$row.collection_collection_top_collections) !== ''}{(int)$row.collection_collection_top_collections}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="collection_photos_top_collections" title="Photos page Top Collections"><span class="fa fa-question-circle tips" title="Number of collections to display on photos page top collections"></span> Photos page Top Collections</label>
+                                    <label class="nowrap" for="collection_photos_top_collections" title="{display_clean(lang('settings_title_collection_photos_top_collections'))}"><span class="fa fa-question-circle tips" title="Number of collections to display on photos page top collections"></span> {display_clean(lang('settings_title_collection_photos_top_collections'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="collection_photos_top_collections" id="collection_photos_top_collections" value="{$row.collection_photos_top_collections}"/>
+                                    <input class="form-control" name="collection_photos_top_collections" id="collection_photos_top_collections" type="number" value="{if trim((string)$row.collection_photos_top_collections) !== ''}{(int)$row.collection_photos_top_collections}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
@@ -2317,10 +2719,10 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="channels_list_per_page" title="Per page">Per page</label>
+                                    <label class="nowrap" for="channels_list_per_page" title="{display_clean(lang('settings_title_channels_list_per_page'))}">{display_clean(lang('settings_title_channels_list_per_page'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="channels_list_per_page" id="channels_list_per_page" value="{$row.channels_list_per_page}"/>
+                                    <input class="form-control" name="channels_list_per_page" id="channels_list_per_page" type="number" value="{if trim((string)$row.channels_list_per_page) !== ''}{(int)$row.channels_list_per_page}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
@@ -2329,25 +2731,25 @@
                                     <label class="nowrap" for="users_items_subscriptions" title="Subscriptions in channel view">Subscriptions in channel view</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="users_items_subscriptions" id="users_items_subscriptions" value="{$row.users_items_subscriptions}"/>
+                                    <input class="form-control" name="users_items_subscriptions" id="users_items_subscriptions" type="number" value="{if trim((string)$row.users_items_subscriptions) !== ''}{(int)$row.users_items_subscriptions}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="users_items_search_page" title="Search Page">Search Page</label>
+                                    <label class="nowrap" for="users_items_search_page" title="{display_clean(lang('settings_title_users_items_search_page'))}">{display_clean(lang('settings_title_users_items_search_page'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="users_items_search_page" id="users_items_search_page" value="{$row.users_items_search_page}"/>
+                                    <input class="form-control" name="users_items_search_page" id="users_items_search_page" type="number" value="{if trim((string)$row.users_items_search_page) !== ''}{(int)$row.users_items_search_page}{/if}"/>
                                 </div>
                             </div>
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="users_items_contacts_channel" title="Users contacts in channel view">Users contacts in channel view</label>
+                                    <label class="nowrap" for="channel_popular_users" title="{display_clean(lang('settings_title_channel_popular_users'))}">{display_clean(lang('settings_title_channel_popular_users'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size">
-                                    <input class="form-control" name="users_items_contacts_channel" id="users_items_contacts_channel" value="{$row.users_items_contacts_channel}"/>
+                                    <input class="form-control" name="channel_popular_users" id="channel_popular_users" type="number" value="{(int)$row.channel_popular_users}"/>
                                 </div>
                             </div>
                             <hr/>
@@ -2365,10 +2767,10 @@
                             </div>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="comments_per_page" title="Comments per page">Comments per page</label>
+                                    <label class="nowrap" for="comments_per_page" title="{display_clean(lang('settings_title_comments_per_page'))}">{display_clean(lang('settings_title_comments_per_page'))}</label>
                                 </div>
                                 <div class="col-md-4 row-size no_padding">
-                                    <input class="form-control" name="comments_per_page" id="comments_per_page" value="{$row.comments_per_page}" size="5"/>
+                                    <input class="form-control" name="comments_per_page" id="comments_per_page" type="number" value="{if trim((string)$row.comments_per_page) !== ''}{(int)$row.comments_per_page}{/if}" size="5"/>
                                 </div>
                             </div>
                         </div>
@@ -2379,10 +2781,7 @@
                         <div class="col-md-6">
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label for="embed_player_width">
-                                        <span class="fa fa-question-circle tips" title="Embeddable player default width in pixels"></span>
-                                        Embed Player default Width
-                                    </label>
+                                    <label for="embed_player_width"><span class="fa fa-question-circle tips" title="Embeddable player default width in pixels"></span> {display_clean(lang('settings_title_embed_player_width'))}</label>
                                 </div>
                                 <div class="col-md-4">
                                     <input class="form-control" name="embed_player_width" type="text" id="embed_player_width" value="{$row.embed_player_width}"/>
@@ -2391,10 +2790,7 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label for="embed_player_height">
-                                        <span class="fa fa-question-circle tips" title="Embeddable player default height in pixels"></span>
-                                        Embed Player default Height
-                                    </label>
+                                    <label for="embed_player_height"><span class="fa fa-question-circle tips" title="Embeddable player default height in pixels"></span> {display_clean(lang('settings_title_embed_player_height'))}</label>
                                 </div>
                                 <div class="col-md-4">
                                     <input class="form-control" name="embed_player_height" type="text" id="embed_player_height" value="{$row.embed_player_height}"/>
@@ -2403,10 +2799,7 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label for="autoplay_embed">
-                                        <span class="fa fa-question-circle tips" title="Autoplay embeded video by default"></span>
-                                        Autoplay Embed
-                                    </label>
+                                    <label for="autoplay_embed"><span class="fa fa-question-circle tips" title="Autoplay embeded video by default"></span> {display_clean(lang('settings_title_autoplay_embed'))}</label>
                                 </div>
                                 <div class="col-md-4">
                                     <input value="yes" name="autoplay_embed" id="autoplay_embed" {if $row.autoplay_embed=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -2418,10 +2811,7 @@
                         <div class="col-md-6">
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label for="control_bar_logo">
-                                        <span class="fa fa-question-circle tips" title="Add a logo in the controls bar"></span>
-                                        Enable Controls bar logo
-                                    </label>
+                                    <label for="control_bar_logo"><span class="fa fa-question-circle tips" title="Add a logo in the controls bar"></span> {display_clean(lang('settings_title_control_bar_logo'))}</label>
                                 </div>
                                 <div class="col-md-4">
                                     <input value="yes" name="control_bar_logo" id="control_bar_logo" {if $row.control_bar_logo=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -2431,10 +2821,7 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label for="control_bar_logo_url">
-                                        <span class="fa fa-question-circle tips" title="Maximum 40x30pxl"></span>
-                                        Controls bar logo
-                                    </label>
+                                    <label for="upload_player-logo"><span class="fa fa-question-circle tips" title="Maximum 40x30pxl"></span> {display_clean(lang('settings_title_upload_player-logo'))}</label>
                                 </div>
                                 <div class="col-md-8">
                                     <input type="file" accept='image/*' name="upload_player-logo" id="upload_player-logo" style="display:inline-block;" {if $row.control_bar_logo!='yes'}disabled{/if}/>
@@ -2446,13 +2833,11 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label for="player_logo_url">
-                                        <span class="fa fa-question-circle tips" title="Will be opened in a new tab"></span>
-                                        Controls bar logo URL
-                                    </label>
+                                    <label for="player_logo_url"><span class="fa fa-question-circle tips" title="Will be opened in a new tab"></span> {display_clean(lang('settings_title_player_logo_url'))}</label>
                                 </div>
                                 <div class="col-md-8">
                                     <input class="form-control" name="player_logo_url" type="text" id="player_logo_url" value="{$row.player_logo_url}" {if $row.control_bar_logo!='yes' }disabled{/if}/>
+                                    <input value="{$row.player_logo_url}" name="player_logo_url" id="player_logo_url_hidden" type="hidden" {if $row.control_bar_logo=='yes'}disabled{/if}/>
                                 </div>
                             </div>
                             <hr/>
@@ -2462,10 +2847,7 @@
                         <div class="col-md-6">
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label for="autoplay_video">
-                                        <span class="fa fa-question-circle tips" title="if yes, all videos will be played automatically"></span>
-                                        Autoplay
-                                    </label>
+                                    <label for="autoplay_video"><span class="fa fa-question-circle tips" title="if yes, all videos will be played automatically"></span> {display_clean(lang('settings_title_autoplay_video'))}</label>
                                 </div>
                                 <div class="col-md-2">
                                     <input value="yes" name="autoplay_video" id="autoplay_video" {if $row.autoplay_video=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -2475,10 +2857,7 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label for="chromecast">
-                                        <span class="fa fa-question-circle tips" title="Allow users to stream videos on Chromecast"></span>
-                                        Enable Chromecast support
-                                    </label>
+                                    <label for="chromecast"><span class="fa fa-question-circle tips" title="Allow users to stream videos on Chromecast"></span> {display_clean(lang('settings_title_chromecast'))}</label>
                                 </div>
                                 <div class="col-md-2">
                                     <input value="yes" name="chromecast" id="chromecast" {if $row.chromecast=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -2488,10 +2867,7 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label for="player_subtitles">
-                                        <span class="fa fa-question-circle tips" title="Allow users to select subtitles"></span>
-                                        Enable subtitles
-                                    </label>
+                                    <label for="player_subtitles"><span class="fa fa-question-circle tips" title="Allow users to select subtitles"></span> {display_clean(lang('settings_title_player_subtitles'))}</label>
                                 </div>
                                 <div class="col-md-2">
                                     <input value="1" name="player_subtitles" id="player_subtitles" {if $row.player_subtitles=='1'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -2501,7 +2877,7 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="player_default_resolution" title="Default video resolution">Default video resolution</label>
+                                    <label class="nowrap" for="player_default_resolution" title="{display_clean(lang('settings_title_player_default_resolution'))}">{display_clean(lang('settings_title_player_default_resolution'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <select class="form-control" name="player_default_resolution" id="player_default_resolution">
@@ -2517,14 +2893,34 @@
                                 </div>
                             </div>
                             <hr/>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label for="audio_api_notification">
+                                        <span class="fa fa-question-circle tips" title="{lang('config_audio_api_notification_hint')}"></span>
+                                        {lang('config_audio_api_notification')}
+                                    </label>
+                                </div>
+                                <div class="col-md-2">
+                                    <input value="yes" name="audio_api_notification" id="audio_api_notification" {if $row.audio_api_notification=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
+                            </div>
+                            <hr/>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label for="enable_theater_mode" title="{lang('option_enable_theater_mode')}">{lang('option_enable_theater_mode')}</label>
+                                </div>
+                                <div class="col-md-2">
+                                    <input value="yes" name="enable_theater_mode" id="enable_theater_mode" {if $row.enable_theater_mode == 'yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                </div>
+                            </div>
+                            <hr/>
                         </div>
                         <div class="col-md-6">
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label for="contextual_menu_disabled">
-                                        <span class="fa fa-question-circle tips" title="Disable right click on video"></span>
-                                        Disable contextual menu
-                                    </label>
+                                    <label for="contextual_menu_disabled"><span class="fa fa-question-circle tips" title="Disable right click on video"></span> {display_clean(lang('settings_title_contextual_menu_disabled'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="yes" name="contextual_menu_disabled" id="contextual_menu_disabled" {if $row.contextual_menu_disabled=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -2534,10 +2930,7 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label for="player_thumbnails">
-                                        <span class="fa fa-question-circle tips" title="Enable player thumbnails"></span>
-                                        Thumbnails
-                                    </label>
+                                    <label for="player_thumbnails"><span class="fa fa-question-circle tips" title="Enable player thumbnails"></span> {display_clean(lang('settings_title_player_thumbnails'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <input value="yes" name="player_thumbnails" id="player_thumbnails" {if $row.player_thumbnails=='yes'}checked{/if} type="checkbox" class="ace ace-switch ace-switch-5"/>
@@ -2559,7 +2952,7 @@
                             <hr/>
                             <div class="row">
                                 <div class="col-md-8">
-                                    <label class="nowrap" for="player_default_resolution_hls" title="Default HLS video resolution">Default HLS video resolution</label>
+                                    <label class="nowrap" for="player_default_resolution_hls" title="{display_clean(lang('settings_title_player_default_resolution_hls'))}">{display_clean(lang('settings_title_player_default_resolution_hls'))}</label>
                                 </div>
                                 <div class="col-md-2 row-size">
                                     <select class="form-control" name="player_default_resolution_hls" id="player_default_resolution_hls">
@@ -2574,6 +2967,17 @@
                                             {/foreach}
                                         {/foreach}
                                     </select>
+                                </div>
+                            </div>
+                            <hr/>
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label for="remember_theater_mode" title="{lang('option_remember_theater_mode')}">{lang('option_remember_theater_mode')}</label>
+                                </div>
+                                <div class="col-md-2">
+                                    <input value="yes" name="remember_theater_mode" id="remember_theater_mode" {if $row.remember_theater_mode == 'yes'}checked{/if} {if config('enable_theater_mode')!='yes'}disabled="disabled"{/if}type="checkbox" class="ace ace-switch ace-switch-5"/>
+                                    <span class="lbl"></span>
+                                    <input type="hidden" name="remember_theater_mode" id="remember_theater_mode_hidden" value="{$row.remember_theater_mode}" {if config('enable_theater_mode')=='yes'}disabled="disabled"{/if}/>
                                 </div>
                             </div>
                             <hr/>

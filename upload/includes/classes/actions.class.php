@@ -75,64 +75,6 @@ class cbactions
     }
 
     /**
-     * Function used to add content to favorites
-     * @throws Exception
-     */
-    function add_to_fav($id): void
-    {
-        $id = mysql_clean($id);
-        //First checking weather object exists or not
-        if ($this->exists($id)) {
-            if (user_id()) {
-                if (!$this->fav_check($id)) {
-                    Clipbucket_db::getInstance()->insert(tbl($this->fav_tbl), ['type', 'id', 'userid', 'date_added'], [$this->type, $id, user_id(), NOW()]);
-                    addFeed(['action' => 'add_favorite', 'object_id' => $id, 'object' => 'video']);
-
-                    //Logging Favorite
-                    $log_array = [
-                        'success'        => 'yes',
-                        'details'        => 'added ' . $this->name . ' to favorites',
-                        'action_obj_id'  => $id,
-                        'action_done_id' => Clipbucket_db::getInstance()->insert_id()
-                    ];
-                    insert_log($this->name . '_favorite', $log_array);
-
-                    e('<div class="alert alert-success">' . lang('add_fav_message', lang($this->name)) . '</div>', 'm');
-                } else {
-                    e(lang('already_fav_message', lang($this->name)));
-                }
-            } else {
-                e(lang('you_not_logged_in'));
-            }
-        } else {
-            e(lang('obj_not_exists', $this->name));
-        }
-    }
-
-    /**
-     * Function used to check weather object already added to favorites or not
-     *
-     * @param      $id
-     * @param null $uid
-     *
-     * @return bool
-     * @throws Exception
-     */
-    function fav_check($id, $uid = null): bool
-    {
-        $id = mysql_clean($id);
-
-        if (!$uid) {
-            $uid = user_id();
-        }
-        $results = Clipbucket_db::getInstance()->select(tbl($this->fav_tbl), 'favorite_id', ' id=\'' . mysql_clean($id) . '\' AND userid=\'' . mysql_clean($uid) . '\' AND type=\'' . $this->type . '\'');
-        if (count($results) > 0) {
-            return true;
-        }
-        return false;
-    }
-
-    /**
      * Function used to check weather object exists or not
      *
      * @param $id
@@ -156,130 +98,68 @@ class cbactions
      */
     function share_content($id)
     {
-        $ok = true;
-        $tpl = $this->share_template_name;
-        $var = $this->val_array;
-        $id = mysql_clean($id);
-        //First checking weather object exists or not
-        if ($this->exists($id)) {
-            if (user_id()) {
-                $post_users = mysql_clean(post('users'));
-                $users = explode(',', $post_users);
-                if (is_array($users) && !empty($post_users)) {
-                    foreach ($users as $username) {
-                        $user = User::getInstance()->getOne(['username_strict' => $username]);
-                        if (!userquery::getInstance()->user_exists($user['username']) && !Email::isValid($user['email'])) {
-                            e(lang('user_no_exist_wid_username', $username));
-                            $ok = false;
-                            break;
-                        }
-                        if (userquery::getInstance()->is_user_banned(User::getInstance()->get('username'), $user['username'])) {
-                            e(lang('this_user_blocked_you', $user['username']));
-                            $ok = false;
-                            break;
-                        }
-                        if ($user['ban_status'] == 'yes') {
-                            e(lang('user_is_banned',$user['username']));
-                            $ok = false;
-                            break;
-                        }
-                        if ($user['username'] == User::getInstance()->get('username')) {
-                            e(lang('you_cant_share_to_yourself'));
-                            $ok = false;
-                            break;
+        if ((empty(trim(config('base_url'))) || !filter_var(config('base_url'), FILTER_VALIDATE_URL))) {
+            e(lang('cant_perform_action_until_app_fully_updated'));
+        } else {
+            $ok = true;
+            $tpl = $this->share_template_name;
+            $var = $this->val_array;
+            $id = mysql_clean($id);
+            //First checking weather object exists or not
+            if ($this->exists($id)) {
+                if (user_id()) {
+                    $post_users = mysql_clean(post('users'));
+                    $users = explode(',', $post_users);
+                    if (is_array($users) && !empty($post_users)) {
+                        foreach ($users as $username) {
+                            $user = User::getInstance()->getOne(['username_strict' => $username]);
+                            if (!userquery::getInstance()->user_exists($user['username']) && !Email::isValid($user['email'])) {
+                                e(lang('user_no_exist_wid_username', $username));
+                                $ok = false;
+                                break;
+                            }
+                            if (userquery::getInstance()->is_user_banned(User::getInstance()->get('username'), $user['username'])) {
+                                e(lang('this_user_blocked_you', $user['username']));
+                                $ok = false;
+                                break;
+                            }
+                            if ($user['ban_status'] == 'yes') {
+                                e(lang('user_is_banned', $user['username']));
+                                $ok = false;
+                                break;
+                            }
+                            if ($user['username'] == User::getInstance()->get('username')) {
+                                e(lang('you_cant_share_to_yourself'));
+                                $ok = false;
+                                break;
+                            }
+
+                            $emails_array[] = $user['email'];
                         }
 
-                        $emails_array[] = $user['email'];
-                    }
+                        if ($ok) {
+                            $more_var = [
+                                'sender_username' => user_name(),
+                                'sender_message'  => display_clean(post('message')),
+                            ];
+                            $var = array_merge($more_var, $var);
 
-                    if ($ok) {
-                        $more_var = [
-                            'sender_username' => user_name(),
-                            'sender_message'  => display_clean(post('message')),
-                        ];
-                        $var = array_merge($more_var, $var);
+                            //Now Finally Sending Email
+                            $from = userquery::getInstance()->get_user_field_only(user_name(), 'email');
 
-                        //Now Finally Sending Email
-                        $from = userquery::getInstance()->get_user_field_only(user_name(), 'email');
-                        EmailTemplate::sendMail($tpl, $emails_array, $var, $from, user_name());
-                        e(lang('thnx_sharing_msg', $this->name), 'm');
+                            if (EmailTemplate::sendMail($tpl, $emails_array, $var, $from, user_name())) {
+                                e(lang('thnx_sharing_msg', $this->name), 'm');
+                            }
+                        }
+                    } else {
+                        e(lang('share_video_no_user_err', $this->name));
                     }
                 } else {
-                    e(lang('share_video_no_user_err', $this->name));
+                    e(lang('you_not_logged_in'));
                 }
             } else {
-                e(lang('you_not_logged_in'));
+                e(lang('obj_not_exists', $this->name));
             }
-        } else {
-            e(lang('obj_not_exists', $this->name));
-        }
-    }
-
-    /**
-     * Get Used Favorites
-     *
-     * @param $params
-     *
-     * @return array|bool
-     * @throws Exception
-     */
-    function get_favorites($params)
-    {
-        $uid = $params['userid'];
-        $limit = $params['limit'];
-        $cond = $params['cond'];
-        $order = $params['order'];
-
-        if (!$uid) {
-            $uid = user_id();
-        }
-
-        if ($cond) {
-            $cond = ' AND ' . $cond;
-        }
-
-        if ($params['count_only']) {
-            return Clipbucket_db::getInstance()->count(tbl($this->fav_tbl . ',' . $this->type_tbl), '*', ' ' . tbl($this->fav_tbl) . '.type=\'' . $this->type . '\' 
-                AND ' . tbl($this->fav_tbl) . '.userid=\'' . $uid . '\' 
-                AND ' . tbl($this->type_tbl) . '.' . $this->type_id_field . ' = ' . tbl($this->fav_tbl) . '.id' . $cond);
-        }
-
-        $results = Clipbucket_db::getInstance()->select(tbl($this->fav_tbl . ',' . $this->type_tbl), '*', ' ' . tbl($this->fav_tbl) . '.type=\'' . $this->type . '\' 
-            AND ' . tbl($this->fav_tbl) . '.userid=\'' . $uid . '\' 
-            AND ' . tbl($this->type_tbl) . '.' . $this->type_id_field . ' = ' . tbl($this->fav_tbl) . '.id' . $cond, $limit, $order);
-
-        if (count($results) > 0) {
-            return $results;
-        }
-        return false;
-    }
-
-    /**
-     * Function used to count total favorites only
-     * @throws Exception
-     */
-    function total_favorites()
-    {
-        return Clipbucket_db::getInstance()->count(tbl($this->fav_tbl), 'favorite_id', ' type=\'' . $this->type . '\'');
-    }
-
-    /**
-     * Function used remove video from favorites
-     *
-     * @param      $fav_id
-     * @param null $uid
-     * @throws Exception
-     */
-    function remove_favorite($fav_id, $uid = null): void
-    {
-        if (!$uid) {
-            $uid = user_id();
-        }
-        if ($this->fav_check($fav_id, $uid)) {
-            Clipbucket_db::getInstance()->delete(tbl($this->fav_tbl), ['userid', 'type', 'id'], [$uid, $this->type, $fav_id]);
-            e(lang('fav_remove_msg', ucfirst(lang($this->name))), 'm');
-        } else {
-            e(lang('unknown_favorite', lang($this->name)));
         }
     }
 
@@ -388,6 +268,10 @@ class cbactions
         Clipbucket_db::getInstance()->insert(tbl($this->playlist_tbl), $fields, $values);
 
         $pid = Clipbucket_db::getInstance()->insert_id();
+        insert_log('created_new_playlist', [
+            'action_obj_id' => $pid,
+            'success'       => $pid ? 'yes' : 'no',
+        ]);
         e(lang('new_playlist_created'), 'm');
 
         return $pid;
@@ -420,14 +304,17 @@ class cbactions
      */
     function add_playlist_item($pid, $id)
     {
-        $playlist = Playlist::getInstance()->getOne($pid);
-
+        if (!User::getInstance()->getCurrentUserID()) {
+            e(lang('you_not_logged_in'));
+            return false;
+        }
+        if (!empty($pid) && !empty($id)) {
+            $playlist = Playlist::getInstance()->getOne(['playlist_id'=>$pid, 'can_edit'=>true]);
+        }
         if (!$this->exists($id)) {
             e(lang('obj_not_exists', $this->name));
-        } elseif (!$playlist) {
+        } elseif (empty($playlist)) {
             e(lang('playlist_not_exist'));
-        } elseif (!user_id()) {
-            e(lang('you_not_logged_in'));
         } elseif ($this->playlist_item_with_obj($id, $pid)) {
             e(lang('this_already_exist_in_pl', $this->name));
         } else {
@@ -455,7 +342,7 @@ class cbactions
                     'total_items' => '|f|total_items+1'
                 ];
 
-                Clipbucket_db::getInstance()->update(tbl('playlists'), array_keys($fields), array_values($fields), ' playlist_id = \'' . mysql_clean($pid) . '\'');
+                Clipbucket_db::getInstance()->update(tbl('playlists'), array_keys($fields), array_values($fields), ' playlist_id = ' . (int)$pid);
 
                 e('<div class="alert alert-success">' . lang('video_added_to_playlist') . '</div>', 'm');
                 return $video;
@@ -490,7 +377,7 @@ class cbactions
             $fields = [
                 'last_update' => NOW(),
                 'runtime'     => $item['runtime'] - $video['duration'],
-                'total_items' => $item['total_items'] - 1
+                'total_items' => '|f|total_items-1'
             ];
 
             if ($fields['runtime'] <= 0) {
@@ -505,7 +392,7 @@ class cbactions
                 $fields['first_item'] = '|no_mc|' . json_encode([]);
             }
 
-            Clipbucket_db::getInstance()->update(tbl('playlists'), array_keys($fields), array_values($fields), ' playlist_id = \'' . mysql_clean($item['playlist_id']) . '\'');
+            Clipbucket_db::getInstance()->update(tbl('playlists'), array_keys($fields), array_values($fields), ' playlist_id = ' . (int)$item['playlist_id']);
 
             e(lang('playlist_item_delete'), 'm');
 
@@ -554,7 +441,7 @@ class cbactions
             $query .= ' LEFT JOIN ' . cb_sql_table('playlists') . ' ON playlist_items.playlist_id = playlists.playlist_id';
         }
 
-        $query .= ' WHERE playlist_items.playlist_item_id = \'' . mysql_clean($id) . '\' LIMIT 1';
+        $query .= ' WHERE playlist_items.playlist_item_id = ' . (int)$id . ' LIMIT 1';
 
         $query_id = cb_query_id($query);
 
@@ -610,14 +497,15 @@ class cbactions
         if (is_null($array)) {
             $array = $_POST;
         }
-
-        $pdetails = Playlist::getInstance()->getOne($array['playlist_id']);
+        if (!User::getInstance()->getCurrentUserID()) {
+            e(lang('you_not_logged_in'));
+            return;
+        }
+        $pdetails = Playlist::getInstance()->getOne(['playlist_id'=>$array['playlist_id'], 'can_edit'=>true]);
 
         if (!$pdetails) {
             e(lang('playlist_not_exist'));
-        } elseif (!user_id()) {
-            e(lang('you_not_logged_in'));
-        } elseif ($this->playlist_exists($array['playlist_name'], user_id(), $this->type, $array['playlist_id'])) {
+        } elseif ($this->playlist_exists($array['playlist_name'], User::getInstance()->getCurrentUserID(), $this->type, $array['playlist_id'])) {
             e(lang('play_list_with_this_name_arlready_exists', display_clean($array['playlist_name'])));
         } else {
             $upload_fields = $this->load_playlist_fields($array);
@@ -668,7 +556,7 @@ class cbactions
 
                 $query_values['last_update'] = NOW();
 
-                Clipbucket_db::getInstance()->update(tbl('playlists'), array_keys($query_values), array_values($query_values), ' playlist_id = \'' . mysql_clean($pdetails['playlist_id']) . '\'');
+                Clipbucket_db::getInstance()->update(tbl('playlists'), array_keys($query_values), array_values($query_values), ' playlist_id = ' . (int)$pdetails['playlist_id']);
 
                 Tags::saveTags($array['playlists_tags'], 'playlist', $pdetails['playlist_id']);
 
@@ -683,7 +571,7 @@ class cbactions
      */
     function delete_playlist($id): void
     {
-        $playlist = Playlist::getInstance()->getOne($id);
+        $playlist = Playlist::getInstance()->getOneById($id);
         if (!$playlist) {
             e(lang('playlist_not_exist'));
         } elseif ($playlist['userid'] != user_id() && !User::getInstance()->hasAdminAccess()) {
@@ -714,6 +602,9 @@ class cbactions
         if( !User::getInstance()->hasAdminAccess() ){
             $left_join_video = ' LEFT JOIN '.cb_sql_table('video').' ON playlist_items.object_id = video.videoid';
             $where_video = 'AND ' . Video::getInstance()->getGenericConstraints(['show_unlisted' => true]);
+            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.2', '72')) {
+                $left_join_video .= ' LEFT JOIN ' . cb_sql_table('video_users') . ' ON video_users.videoid = video.videoid';
+            }
         }
 
         return Clipbucket_db::getInstance()->count(cb_sql_table($this->playlist_items_tbl) . $left_join_video, 'playlist_items.object_id', 'playlist_id=\'' . mysql_clean($id) . '\'' . $where_video);

@@ -2,8 +2,11 @@ var page = baseurl+'actions/ajax.php';
 var loading_img = "<img style='vertical-align:middle' src='"+imageurl+"/ajax-loader.gif'>";
 var loading = loading_img+" Loading...";
 
-function Confirm_Delete(delUrl) {
-    if (confirm("Are you sure you want to delete")) {
+function Confirm_Delete(delUrl, lang) {
+    if (typeof lang === 'undefined') {
+        lang = lang_confirm_delete;
+    }
+    if (confirm(lang)) {
         document.location = delUrl;
     }
 }
@@ -108,32 +111,6 @@ function get_video(type,div)
     );
 }
 
-/**
- * functio used to get photos through ajax
- */
-function getAjaxPhoto(type,div)
-{
-    $(div).css('display','block');
-    var preservedHTML = $(div).html();
-    $.ajax({
-        url : page,
-        type : 'POST',
-        dataType : 'json',
-        data : ({ mode : 'loadAjaxPhotos', 'photosType' : type }),
-        beforeSend : function () {
-            $(div).html(loading);
-        },
-        success : function (data) {
-            if(data['failed']) {
-                $(div).html(preservedHTML);
-            }
-
-            if(data['completed']) {
-                $(div).html(data['photoBlocks']);
-            }
-        }
-    })
-}
 
 
 function rating_over(msg,disable)
@@ -372,8 +349,7 @@ function swap_auto_play()
 
 function collection_actions(form,mode,objID,result_con,type,cid)
 {
-    $(result_con).css('display','block');
-    $(result_con).html(loading);
+    showSpinner();
     switch(mode) {
         case 'add_new_item':
             const value = $('#'+form+' #collection').val();
@@ -381,28 +357,28 @@ function collection_actions(form,mode,objID,result_con,type,cid)
                  $(result_con).html('No Data returned');
                  return false;
             }
-            $.post(baseurl+'actions/add_to_collection.php', {
-                mode: mode,
-                cid: value,
-                obj_id: objID,
-                type: type
-            },
-            function(data) {
-                if(!data){
-                    alert('No Data returned');
-                } else {
-                    if(data.msg){
-                        $(result_con).html(data.msg);
-                        $(result_con).find('.container').css({
-                            'maxWidth' : '100%'
-                        });
+            $.post(baseurl + 'actions/add_to_collection.php', {
+                    mode: mode,
+                    cid: value,
+                    obj_id: objID,
+                    type: type
+                }, function (data) {
+                    if (!data) {
+                        alert('No Data returned');
+                    } else {
+                        if (data.msg) {
+                            _cb.throwHeadDivMsg(data.msg, '2000');
+                            $(result_con).find('.container').css({
+                                'maxWidth': '100%'
+                            });
+                        }
                     }
-                }
-            },'json');
+                    hideSpinner();
+
+                }, 'json');
             break;
 
         case 'remove_collection_item':
-            $('#'+form).hide();
             $.post(page, {
                 mode: mode,
                 obj_id: objID,
@@ -418,14 +394,14 @@ function collection_actions(form,mode,objID,result_con,type,cid)
                     if(data.err) {
                         alert(data.err);
                         $(result_con+'_'+objID).hide();
-                        $('#'+form+objID).show();
                     }
-
                     if(data.msg) {
-                        $(result_con).html(data.msg);
-                        $('#'+form+'_'+objID).slideUp(350);
+                        $(result_con+'_'+objID).parent().parent().slideUp(350);
+                        _cb.throwHeadDivMsg(data.msg, '2000');
                     }
                 }
+                hideSpinner();
+
             },'json');
             break;
     }
@@ -436,29 +412,6 @@ function openURL(url) {
     document.location = url;
 }
 
-function get_item(obj,ci_id,cid,type,direction)
-{
-    var btn_text = $(obj).html();
-    $(obj).html(loading);
-
-    $.post(page, {
-        mode : 'get_item',
-        ci_id: ci_id,
-        cid : cid,
-        type: type,
-        direction: direction
-    },
-    function(data) {
-        if(!data) {
-            alert('No '+type+' returned');
-            $(obj).text(btn_text);
-        } else {
-            var jsArray = new Array(type,data['cid'],data['key']);
-            construct_url(jsArray);
-            $('#collectionItemView').html(data['content']);
-        }
-    },'json')
-}
 
 function construct_url(jsArr)
 {
@@ -510,7 +463,7 @@ function pagination(object,cid,type,pageNumber)
             type: 'post',
             dataType: 'json',
             data: {
-                mode: 'moreItems',
+                mode: 'more_items',
                 page:pageNumber,
                 cid: cid,
                 type: type
@@ -563,21 +516,6 @@ function ajax_add_collection(obj)
             }
         }
     });
-}
-
-
-
-function getDetails(obj)
-{
-    var forms = getInputs(obj), ParamArray = new Array(forms.length);
-
-    $.each(forms,function(index,form) {
-        query = $('#'+form.id+' *').serialize();
-        query += '&mode=ajaxPhotos';
-        ParamArray[index] = query;
-    })
-
-    return ParamArray;
 }
 
 function getName(File)
@@ -646,71 +584,7 @@ function toggleCategory(object,perPage)
     }
 }
 
-function loadObject(currentDOM,type,objID,container)
-{
-    var object = new Array(4);
-    object['this'] = currentDOM, object['type'] = type,
-        object['objID'] = objID, object['container'] = container;
-
-    var obj = $(object['this']);
-
-    obj.parent().css('position','relative');
-
-    $.ajax({
-        url : page,
-        type : 'POST',
-        dataType : 'json',
-        data  : ({
-            mode : 'channelFeatured',
-            contentType : object['type'],
-            objID : object['objID']
-        }),
-        beforeSend : function() {
-            obj.find('img').animate({ opacity : .5 });
-            $('#'+object['container']).animate({ opacity : .5 });
-        },
-        success : function(data) {
-            if(data['error']) {
-                obj.find('img').animate({ opacity : 1 });
-                $("#"+object['container']).animate({ opacity : 1 });
-                alert(data['error']);
-            } else {
-                obj.parent().children('.selected').removeClass('selected');
-                obj.addClass('selected');
-                obj.find('img').animate({ opacity : 1 });
-                $('#'+object['container']).html(data['data']);
-                $('#'+object['container']).animate({ opacity : 1 });
-            }
-        }
-    });
-}
-
 var comments_voting = 'no';
-function getComments(type,type_id,last_update,pageNum,total,object_type,admin)
-{
-    $('#comments').html("<div style='padding:5px 0px;'>"+loading+"</div>");
-    $.ajax({
-        type: 'POST',
-        url: page,
-        data:  {
-            mode:'getComments',
-            page:pageNum,
-            type:type,
-            type_id:type_id,
-            object_type : object_type,
-            last_update : last_update,
-            total_comments : total,
-            comments_voting : comments_voting,
-            admin : admin
-        },
-        success: function(data) {
-            $('#comments').hide();
-            $('#comments').html(data);
-            $('#comments').fadeIn('slow');
-        },
-        dataType: 'text'
-    });
-}
 
 function getAllComments(type,type_id,last_update,pageNum,total,object_type,admin){
     $('#userCommentsList').html("<div style='padding:5px 0px;'>"+loading+"</div>");
@@ -756,27 +630,6 @@ function checkUncheckAll(theElement) {
             theForm[z].checked = theElement.checked;
         }
     }
-}
-
-/**
- * Function used to rate object
- */
-function rate(id,rating,type)
-{
-    var page = baseurl+'actions/ajax.php';
-    $.post(page, {
-        mode : 'rating',
-        id:id,
-        rating:rating,
-        type:type
-    },
-    function(data) {
-        if(!data){
-            alert('No data');
-        } else {
-            $("#rating_container").html(data);
-        }
-    },'text');
 }
 
 function setPageHash(Page)
@@ -828,6 +681,8 @@ function unset_cookie(name){
 function age_disclaimer(accept) {
     if ( accept) {
         $('#disclaimer').hide();
+        const event = new CustomEvent("hide_age_disclaimer");
+        document.dispatchEvent(event);
         $('#container').removeClass('blur');
         set_cookie_secure('age_restrict','checked');
     } else {
@@ -878,6 +733,8 @@ function progressVideoCheck(ids_to_check_progress, displayType, intervalName) {
                                 AddingListenerModernThumbVideo();
                                 AddingListenerModernThumbVideoPopinView();
                             }
+                            let images = document.querySelectorAll("img[data-thumbs]")
+                            listenerPreviewThumbs(images);
                         }
                     });
 
@@ -919,7 +776,7 @@ function addErrClass(obj, msg, override = false, scroll = true, tclass = false) 
 function getModalUploadSubtitle(video_id) {
     showSpinner();
     $.ajax({
-        url: admin_url + "actions/subtitle_popin_upload.php",
+        url: baseurl + "actions/subtitle_popin_upload.php",
         type: "POST",
         data: {videoid: video_id },
         dataType: 'json',
@@ -929,6 +786,34 @@ function getModalUploadSubtitle(video_id) {
             modal.html(result['template']);
             modal.modal();
             $('.manage-page').prepend(result['msg']);
+        }
+    });
+}
+// Source - https://stackoverflow.com/a/1026087
+// Posted by Steve Harrison, modified by community. See post 'Timeline' for change history
+// Retrieved 2026-05-28, License - CC BY-SA 4.0
+
+function capitalizeFirstLetter(val) {
+    return String(val).charAt(0).toUpperCase() + String(val).slice(1);
+}
+
+function initListenerMenu() {
+    $('.dropdown-toggle-hover').parent('li').off('mouseenter.cbMenu mouseleave.cbMenu').on({
+        'mouseenter.cbMenu': function () {
+            $(this).children('ul.dropdown-menu').stop(true, true).show();
+        },
+        'mouseleave.cbMenu': function () {
+            $(this).children('ul.dropdown-menu').stop(true, true).hide();
+            $(this).find('ul.sub-menu').hide();
+        }
+    });
+    $('#header .main-links .dropdown-menu li').has('ul.sub-menu').off('mouseenter.cbSubMenu mouseleave.cbSubMenu').on({
+        'mouseenter.cbSubMenu': function () {
+            $(this).siblings().find('ul.sub-menu').hide();
+            $(this).children('ul.sub-menu').stop(true, true).show();
+        },
+        'mouseleave.cbSubMenu': function () {
+            $(this).children('ul.sub-menu').stop(true, true).hide();
         }
     });
 }

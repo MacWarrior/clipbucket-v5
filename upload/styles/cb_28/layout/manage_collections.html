@@ -7,12 +7,19 @@
             <div class="mainContent col-md-9 col-sm-9 col-xs-12 " id="updateCollection">
 
                 <form method="post" class="upload_form" name="form1" enctype="multipart/form-data">
+                    <input type="hidden" id="input_delete_selected" name="delete_selected" value="0">
                     {if $mode == "manage" || $mode == ""}
-                        <h2>{lang('manage_x', strtolower(lang('collections')))}</h2>
-                        <div>
-                            <input type="submit" name="delete_selected" id="delete_selected" value="{lang code='delete'}" class="btn btn-primary  " />
-                            <a class="btn-primary btn" href="{cblink(['name' => 'manage_collections', 'extra_params' => 'mode=add_new'])}">{lang('add_new_collection')}</a>
+                        <h2 style="display: inline-block;">{lang('manage_x', strtolower(lang('collections')))}</h2>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown">
+                                Actions <span class="caret caret_margin"></span>
+                            </button>
+                            <ul class="dropdown-menu pull-right" role="menu">
+                                <li><a href="#" id="delete_selected">{lang code='delete'} </a></li>
+                                <li><a href="{cblink(['name' => 'manage_collections', 'extra_params' => 'mode=add_new'])}">{lang('add_new_collection')}</a></li>
+                            </ul>
                         </div>
+                        <div class="clearfix"></div>
                         <br>
                         <div class="marginTop">
                             <table class="table table-bordered table-striped" style="margin-bottom:0;">
@@ -29,24 +36,27 @@
 
                                 {section loop=$usr_collects name=clist}
                                     {include file="$style_dir/blocks/manage/account_collections.html" collection=$usr_collects[clist]}
-                                {sectionelse}
+                                    {sectionelse}
                                     <div>
                                         {lang code="no_collection_found"}
                                     </div>
                                 {/section}
                             </table>
                         </div>
-
                         {include file="$style_dir/blocks/pagination.html"}
                     {/if}
 
                     {if $mode == "edit_collection" || $mode == "add_new"}
-                        <div class="page-hidding"><h1>{if $mode == "edit_collection"}{lang code='update_collection'}{else}{lang code='add_new_collection'}{/if}</h1>
-                            <div class="pull-right" style="margin-top:-30px;"><a class="btn btn-primary" href="{$baseurl}manage_collections.php">{lang code="back_to_collection"}</a></div>
+                        <div class="page-hidding">
+                            <h1>{if $mode == "edit_collection"}{lang code='update_collection'}{else}{lang code='add_new_collection'}{/if}</h1>
+                            <div class="clearfix"></div>
+                            {if $c.collection_id}  <div class="pull-left" ><a class="btn btn-primary" href="?mode=manage_items&amp;cid={$c.collection_id}&amp;type={$c.type}"> {lang("manage_items")} </a></div>{/if}
+                            <div class="pull-right" ><a class="btn btn-primary" href="{if !empty($back_url)}{$back_url}{else}manage_collections.php{/if}">{lang code="back_to_collection"}</a></div>
                         </div>
+                        <div class="clearfix"></div>
                         {if User::getInstance()->hasPermission('allow_create_collection')}
                             <input type="hidden" value="{$c.collection_id}" name="collection_id" id="collection_id">
-                            <div class="upload_info">
+                            <div class="upload_info" style="margin-top: 10px;">
                                 <div class="account_form">
                                     {foreach from=$fields item=field}
                                         <div class="form-group">
@@ -64,20 +74,44 @@
                                         </div>
                                     {/foreach}
                                     {foreach from=$other_fields item=field}
-                                        <div class="form-group col-md-6 col-sm-6 col-xs-12 {if in_array($field.id, ['broadcast','allow_comments']) || ($field.id == 'public_upload' && config('enable_comments_collection') != 'yes')}no_padding_left{elseif $field.id == 'sort_type' || $field.id == 'public_upload'}no_padding_right{/if}">
-                                            <label for="{$field.id}" class="show">{$field.title}</label>
-                                            {if $field.hint_1}
-                                                <div class="hint">{$field.hint_1}</div>{/if}
-                                            {$field.label_class='radio-inline'}
-                                            {$field.notShowSeprator=true}
-                                            {$formObj->createField($field)}
-                                            {if $field.hint_2}
-                                                <small>{$field.hint_2}</small>
-                                            {/if}
-                                        </div>
+                                        {if $field.id == 'use_backdrop_as_default_thumb'}
+                                            {continue}
+                                        {/if}
+                                        {if $field.id != 'hierarchy_featured' && $field.id != 'sub_item_featured' && $field.id != 'sub_collection_featured'}
+                                            <div class="form-group col-md-6 col-sm-6 col-xs-12 {if in_array($field.id, ['broadcast','allow_comments']) || ($field.id == 'public_upload' && config('enable_comments_collection') != 'yes')}no_padding_left{elseif $field.id == 'sort_type' || $field.id == 'public_upload'}no_padding_right{/if}">
+                                                <label for="{$field.id}" class="show">{$field.title} {if $field.hint_icon}<span class="fa fa-question-circle tips cursor_help" title="{$field.hint_icon}"></span> {/if}</label>
+                                                {if $field.hint_1}
+                                                    <div class="hint">{$field.hint_1}</div>{/if}
+                                                {$field.label_class='radio-inline'}
+                                                {$field.notShowSeprator=true}
+                                                {$formObj->createField($field)}
+                                                {if $field.hint_2}
+                                                    <small>{$field.hint_2}</small>
+                                                {/if}
+                                            </div>
+                                        {/if}
                                     {/foreach}
+                                    <div class="collection-options">
+                                        {foreach from=$other_fields item=field}
+                                            {if $field.id == 'hierarchy_featured' || $field.id == 'sub_item_featured' || $field.id == 'sub_collection_featured'}
+                                                <div class="switch-inline">
+                                                    <label for="{$field.id}" class="show">{$field.title}</label>
+                                                    {if $field.hint_icon}<span class="fa fa-question-circle tips cursor_help" title="{$field.hint_icon}"></span>{/if}
+                                                    {$formObj->createField($field)}
+                                                </div>
+                                            {/if}
+                                        {/foreach}
+                                    </div>
                                 </div>
                                 <div class="clearfix"></div>
+                                {if $mode != 'add_new'}
+                                    {if config('enable_collection_poster') == 'yes'}
+                                        {include file="$style_dir/blocks/collection_image_form.html" image_type='poster' images=$collection_posters image_width=100 image_height=150 thumb_width=90}
+                                    {/if}
+                                    {if config('enable_collection_backdrop') == 'yes'}
+                                        {include file="$style_dir/blocks/collection_image_form.html" image_type='backdrop' images=$collection_backdrops image_width=160 image_height=100 thumb_width=168}
+                                    {/if}
+                                {/if}
                                 {if $mode != 'add_new' && count($items) > 0}
                                     <div class="formSection clear">
                                         <h4>{lang code='thumbs'} <i class="glyphicon glyphicon-chevron-down pull-right"></i></h4>
@@ -87,12 +121,27 @@
                                                 {foreach from=$items item=item}
                                                     <div class="col-md-3">
                                                         <div class="form-group text-center">
-                                                            <label for="thumb_{$item['id']}"><img class="edit-img-thumbnail" src="{Collection::getInstance()->getItemThumb($item, $c.type)}" width="100" height="100"/>
+                                                            <label for="thumb_{$item['id']}"><img class="edit-img-thumbnail {if config('keep_ratio_photo')=='yes'} crop_image {/if}" src="{Collection::getInstance()->getItemThumb($item, $c.type)}" width="100" height="100"/>
                                                                 <input class="show" style="margin:5px auto;" type="radio" value="{$item['id']}" id="thumb_{$item['id']}" name="default_thumb" {if $item['id']==$c.thumb_objectid}checked{/if}/>{lang code='default'}
                                                             </label>
                                                         </div>
                                                     </div>
                                                 {/foreach}
+                                                {if !empty($custom_thumb)}
+                                                    <div class="col-md-3">
+                                                        <div class="form-group text-center">
+                                                            <label for="thumb_custom"><img class="edit-img-thumbnail {if config('keep_ratio_photo')=='yes'} crop_image {/if}" src="{{$custom_thumb}}" width="100" height="100"/>
+                                                                <input class="show" style="margin:5px auto;" type="radio" value="-1" id="thumb_custom" name="default_thumb" {if (int)$c.thumb_objectid == -1}checked{/if}/>{lang code='default'}
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                {/if}
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-md-10">
+                                                    <label>{lang('upload_custom_thumbnail')}</label>
+                                                    <input type="file" name="collection_thumb" id="collection_thumb"/>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
@@ -108,33 +157,39 @@
                         {/if}
                     {/if}
 
-                    {if $mode == "manage_items" || $mode == "collection_items"}
-                        <h2>{lang code='manage_items'} - {display_clean($c.collection_name)}</h2>
-                        <div>
-                            <input type="submit" class="btn btn-danger" name="delete_selected" id="delete_selected" value="{lang code='remove'}" class="small_button" />
+                    {if $mode == "manage_items" || $mode == "collection_items"  || $mode == "items"}
+                        <h2>{lang code='manage_items'} - <a href="{$baseurl}manage_collections.php?mode=edit_collection&cid={$c.collection_id}">{display_clean($c.collection_name)}</a></h2>
+                        <div class="clearfix"></div>
+                        <div class="pull-left">
+                            {if $c.type == 'videos'}
+                                <button type="button" class="btn btn-primary" data-toggle="modal" data-target="#collection-items-modal">{lang('add_to_collection')}</button>
+                            {/if}
+                            <input type="submit" class="btn btn-danger small_button" name="delete_selected" id="delete_selected" {if empty($objs['items'])} disabled="disabled" {/if}value="{lang code='remove'}" />
                         </div>
+                        <div class="pull-right">
+                            <a class="btn btn-primary" href="{$baseurl}manage_collections.php">{lang code="back_to_collection"}</a>
+                        </div>
+                        <div class="clearfix"></div>
+                        <br/>
                         <div>
-                            <table class="table table-striped table-bordered" style="margin-bottom:0;">
-                                <tr>
-                                    <th style="width:3%">
-                                        <input type="checkbox" name="checkall" onclick="checkUncheckAll(this);"/>
-                                    </th>
-                                    <th style="width:50%">{lang code='title'}</th>
-                                    <th style="width:15%" align="center">{lang code='date_added'}</th>
-                                    <th style="width:7%" class="last_td" align="center">{lang code='remove'}</th>
-                                </tr>
+                            {if empty($objs['items'])}
+                                <div align="center" style="font:bold 11px Tahoma; margin-top:5px;">{lang code="no_items_found_in_collect"}</div>
+                            {else}
+                                <table class="table table-striped table-bordered" style="margin-bottom:0;">
+                                    <tr>
+                                        <th style="width:3%"><input type="checkbox" name="checkall" onclick="checkUncheckAll(this);"/></th>
+                                        <th style="width:50%">{lang code='title'}</th>
+                                        <th style="width:15%" align="center">{lang code='date_added'}</th>
+                                        <th style="width:7%" class="last_td" align="center">{lang code='remove'}</th>
+                                    </tr>
 
-                                {if empty($objs['items'])}
-                                    <div align="center" style="font:bold 11px Tahoma; margin-top:5px;">{lang code="no_items_found_in_collect"}</div>
-                                {else}
                                     {foreach $objs['items'] as $item}
                                         {include file="$style_dir/blocks/manage/account_collections.html" display_type="items" collection=$item}
                                     {/foreach}
-
-                                {/if}
-                            </table>
+                                </table>
+                                {include file="$style_dir/blocks/pagination.html"}
+                            {/if}
                         </div>
-                        {include file="$style_dir/blocks/pagination.html"}
                     {/if}
 
                     {if $mode == "favorite"}
@@ -170,8 +225,11 @@
         </div>
     </div>
 </div>
-<div style="height:20px;"> </div>
+<div style="height:20px;"></div>
+{if $mode == "manage_items" || $mode == "collection_items" || $mode == "items"}
+    {include file="$style_dir/blocks/collection_items_search.html" collection_items_id=$c.collection_id}
+{/if}
 <script>
-    var available_tags = JSON.parse('{$available_tags|json_encode|replace:"'": "\'"}');
+    var available_tags = JSON.parse('{$available_tags|json_encode|escape:'javascript'}');
 </script>
 

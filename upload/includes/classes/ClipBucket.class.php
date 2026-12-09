@@ -1,6 +1,7 @@
 <?php
 class ClipBucket
 {
+    private $allowed_photo_types;
     private static self $instance;
     public static function getInstance(): self
     {
@@ -67,6 +68,8 @@ class ClipBucket
 
     //This array contains the public pages name for private access to website 
     var $public_pages = ["signup", "view_page"];
+
+    public const DEFAULT_TEMPLATE = 'cb_28';
 
     /**
      * @throws Exception
@@ -325,10 +328,12 @@ class ClipBucket
             , 'url' => DirPath::getUrl('admin_area') . 'setting_advanced.php'
         ];
 
-        $menu_configuration['sub'][] = [
-            'title' => lang('template_editor')
-            , 'url' => DirPath::getUrl('admin_area') . 'template_editor.php'
-        ];
+        if (System::isInDev()) {
+            $menu_configuration['sub'][] = [
+                'title' => lang('template_editor'),
+                'url'   => DirPath::getUrl('admin_area') . 'template_editor.php'
+            ];
+        }
 
         $menu_configuration['sub'][] = [
             'title' => lang('manage_x', strtolower(lang('pages')))
@@ -403,17 +408,12 @@ class ClipBucket
                 , 'sub'   => []
             ];
 
-            if (config('enable_comments_video') == 'yes' || config('enable_comments_photo') == 'yes' || config('enable_comments_channel') == 'yes' || config('enable_comments_collection') == 'yes') {
+            if (Comments::isChannelCommentEnabled() || Comments::isCollectionCommentEnabled() || Comments::isPhotoCommentEnabled() || Comments::isVideoCommentEnabled()) {
                 $menu_general['sub'][] = [
                     'title' => lang('manage_x', strtolower(lang('comments')))
                     , 'url' => DirPath::getUrl('admin_area') . 'comments.php'
                 ];
             }
-
-            $menu_general['sub'][] = [
-                'title' => lang('manage_x', strtolower(lang('tags')))
-                , 'url' => DirPath::getUrl('admin_area') . 'manage_tags.php'
-            ];
 
             if (
                 (config('videosSection')=='yes' && User::getInstance()->hasPermission('video_moderation'))
@@ -422,12 +422,17 @@ class ClipBucket
                 || (config('channelsSection')=='yes' && User::getInstance()->hasPermission('member_moderation'))
             ) {
                 $menu_general['sub'][] = [
+                    'title' => lang('manage_x', strtolower(lang('tags')))
+                    , 'url' => DirPath::getUrl('admin_area') . 'manage_tags.php'
+                ];
+                $menu_general['sub'][] = [
                     'title' => lang('notifications')
                     , 'url' => DirPath::getUrl('admin_area') . 'notifications.php'
                 ];
             }
-
-            $this->addMenuAdmin($menu_general, 10);
+            if (!empty($menu_general['sub'])) {
+                $this->addMenuAdmin($menu_general, 10);
+            }
         }
 
         if (User::getInstance()->hasPermission('member_moderation')) {
@@ -447,10 +452,6 @@ class ClipBucket
                         'title' => 'Active Only'
                         , 'url' => DirPath::getUrl('admin_area') . 'members.php?search=yes&status=Ok'
                     ]
-                    , [
-                        'title' => lang('user_flagged')
-                        , 'url' => DirPath::getUrl('admin_area') . 'flagged_item.php?type=user'
-                    ]
                 ]
             ];
 
@@ -458,6 +459,12 @@ class ClipBucket
                 $menu_users['sub'][] = [
                     'title' => lang('manage_x', strtolower(lang('categories')))
                     , 'url' => DirPath::getUrl('admin_area') . 'category.php?type=user'
+                ];
+            }
+            if( config('channelsSection') == 'yes' ){
+                $menu_users['sub'][] =  [
+                    'title' => lang('user_flagged')
+                    , 'url' => DirPath::getUrl('admin_area') . 'flagged_item.php?type=user'
                 ];
             }
 
@@ -489,16 +496,12 @@ class ClipBucket
                 , 'class' => 'glyphicon glyphicon-wrench'
                 , 'sub'   => [
                     [
-                        'title' => 'View online users'
+                        'title' => lang('view_online_users')
                         , 'url' => DirPath::getUrl('admin_area') . 'online_users.php'
                     ]
                     , [
-                        'title' => 'Action Logs'
+                        'title' => lang('action_logs')
                         , 'url' => DirPath::getUrl('admin_area') . 'action_logs.php?type=login'
-                    ]
-                    , [
-                        'title' => 'Conversion Queue Manager'
-                        , 'url' => DirPath::getUrl('admin_area') . 'cb_conversion_queue.php'
                     ]
                     , [
                         'title' => 'ReIndexer'
@@ -535,7 +538,7 @@ class ClipBucket
             }
 
             $menu_tool['sub'][] = [
-                'title' => 'Reports &amp; Stats'
+                'title' => lang('report_and_stats')
                 , 'url' => DirPath::getUrl('admin_area') . 'reports.php'
             ];
 
@@ -608,7 +611,7 @@ class ClipBucket
             $template = $this->template;
         } else {
             // Fallback to default template
-            $template = 'cb_28';
+            $template = self::DEFAULT_TEMPLATE;
         }
         require_once DirPath::get('styles') . $template . DIRECTORY_SEPARATOR . 'header.php';
 
@@ -626,6 +629,7 @@ class ClipBucket
 
         return $this->template = $template;
     }
+
     function get_extensions($type = 'video'): string
     {
         switch ($type) {
@@ -633,8 +637,9 @@ class ClipBucket
             case 'video':
                 $exts = config('allowed_video_types');
                 break;
+
             case 'photo':
-                $exts = config('allowed_photo_types');
+                $exts = Photo::getAllowedPhotoExtension('string');
                 break;
         }
 
@@ -644,30 +649,94 @@ class ClipBucket
     /**
      * Function used to load head menu
      *
-     * @return array|void
+     * @return void
      * @throws Exception
      */
-    function head_menu()
+    function head_menu(): void
     {
-        $this->head_menu[] = ['name' => lang('menu_home'), 'icon' => '<i class="fa fa-home"></i>', 'link' => DirPath::getUrl('root'), 'this' => 'home', 'section' => 'home', 'extra_attr' => ''];
+        $order_menu = explode(',', config('main_menu_order'));
+        $this->head_menu[0] = [
+            'name'       => lang('menu_home'),
+            'icon'       => '<i class="fa fa-home"></i>',
+            'link'       => DirPath::getUrl('root'),
+            'this'       => 'home',
+            'section'    => 'home',
+            'extra_attr' => ''
+        ];
 
-        if( config('videosSection') == 'yes' ){
-            $this->head_menu[] = ['name' => lang('videos'), 'icon' => '<i class="fa fa-video-camera"></i>', 'link' => cblink(['name' => 'videos']), 'this' => 'videos', 'section' => 'home', 'permission'=>'view_videos'];
+
+        if (config('photosSection') == 'yes') {
+            $categories_photo = [];
+            if (config('enable_photo_categories_as_submenu') == 'yes') {
+                $categories_photo = getCategoryList(['type' => 'photo', 'with_all'=>true]);
+            }
+            $this->head_menu[array_search('photo', $order_menu)+1] = [
+                'name'       => lang('photos'),
+                'icon'       => '<i class="fa fa-camera"></i>',
+                'link'       => cblink(['name' => 'photos']),
+                'this'       => 'photos',
+                'permission' => 'view_photos',
+                'sub_menus'  => $categories_photo
+            ];
+        }
+        if (config('channelsSection') == 'yes') {
+            $categories_user = [];
+            if (config('enable_channel_categories_as_submenu') == 'yes') {
+                $categories_user = getCategoryList(['type' => 'user', 'with_all'=>true]);
+            }
+            $this->head_menu[array_search('channel', $order_menu)+1] = [
+                'name'       => lang('channels'),
+                'icon'       => '<i class="fa fa-desktop"></i>',
+                'link'       => cblink(['name' => 'channels']),
+                'this'       => 'channels',
+                'section'    => 'channels',
+                'permission' => 'view_channels',
+                'sub_menus'  => $categories_user
+            ];
+        }
+        if (config('collectionsSection') == 'yes' && (config('videosSection') == 'yes' || config('photosSection') == 'yes')) {
+            $categories_collection = [];
+            if (config('enable_collection_categories_as_submenu') == 'yes') {
+                $categories_collection = getCategoryList(['type' => 'collection', 'with_all'=>true]);
+            }
+            $this->head_menu[array_search('collection', $order_menu)+1] = [
+                'name'       => lang('collections'),
+                'icon'       => '<i class="fa fa-bars"></i>',
+                'link'       => cblink(['name' => 'collections']),
+                'this'       => 'collections',
+                'section'    => 'collections',
+                'permission' => 'view_collections',
+                'sub_menus'  => $categories_collection
+            ];
+        }
+        if (config('videosSection') == 'yes') {
+            $categories_video = [];
+            if (config('enable_video_categories_as_submenu') == 'yes') {
+                $categories_video = getCategoryList(['type' => 'video', 'with_all'=>true]);
+            }
+            $video_position =array_search('video', $order_menu)+1;
+            $this->head_menu[$video_position] = [
+                'name'       => lang('videos'),
+                'icon'       => '<i class="fa fa-video-camera"></i>',
+                'link'       => cblink(['name' => 'videos']),
+                'this'       => 'videos',
+                'section'    => 'home',
+                'permission' => 'view_videos',
+                'sub_menus'  => $categories_video
+            ];
             if (config('enable_public_video_page') == 'yes' && User::getInstance()->hasPermission('allow_public_video_page')) {
-                $this->head_menu[] = ['name' => lang('public_videos'), 'icon' => '<i class="fa fa-video-camera"></i>', 'link' => cblink(['name' => 'videos_public']), 'this' => 'videos_public', 'section' => 'videos_public', 'permission'=>'allow_public_video_page'];
+                array_splice($this->head_menu, $video_position+1, 0, [
+                    'name'       => lang('public_videos'),
+                    'icon'       => '<i class="fa fa-video-camera"></i>',
+                    'link'       => cblink(['name' => 'videos_public']),
+                    'this'       => 'videos_public',
+                    'section'    => 'videos_public',
+                    'permission' => 'allow_public_video_page',
+                    'sub_menus'  => $categories_video
+                ]);
             }
         }
-        if( config('photosSection') == 'yes' ) {
-            $this->head_menu[] = ['name' => lang('photos'), 'icon' => '<i class="fa fa-camera"></i>', 'link' => cblink(['name' => 'photos']), 'this' => 'photos', 'permission'=>'view_photos'];
-        }
-        if( config('channelsSection') == 'yes' ) {
-            $this->head_menu[] = ['name' => lang('channels'), 'icon' => '<i class="fa fa-desktop"></i>', 'link' => cblink(['name' => 'channels']), 'this' => 'channels', 'section' => 'channels', 'permission'=>'view_channels'];
-        }
-        if( config('collectionsSection') == 'yes' && (config('videosSection') == 'yes' || config('photosSection') == 'yes') ) {
-            $this->head_menu[] = ['name' => lang('collections'), 'icon' => '<i class="fa fa-bars"></i>', 'link' => cblink(['name' => 'collections']), 'this' => 'collections', 'section' => 'collections', 'permission'=>'view_collections'];
-        }
-
-        return $this->head_menu;
+        ksort($this->head_menu);
     }
 
     /**
@@ -677,32 +746,11 @@ class ClipBucket
     {
         $this->head_menu();
 
-        $params = [];
-        $params['class'] = '';
-
         $headMenu = $this->head_menu;
 
         $custom = (isset($this->custom_menu)) ? $this->custom_menu : false;
         if (is_array($custom)) {
             $headMenu = array_merge($headMenu, $custom);
-        }
-
-        /* Excluding tabs from menu */
-        if (isset($params['exclude'])) {
-            if (is_array($params['exclude'])) {
-                $exclude = $params['exclude'];
-            } else {
-                $exclude = explode(',', $params['exclude']);
-            }
-
-            foreach ($headMenu as $key => $hm) {
-                foreach ($exclude as $ex) {
-                    $ex = trim($ex);
-                    if (strtolower(trim($hm['name'])) == strtolower($ex)) {
-                        unset($headMenu[$key]);
-                    }
-                }
-            }
         }
 
         $main_menu = [];
@@ -714,35 +762,7 @@ class ClipBucket
 
             $main_menu[] = $menu;
         }
-        if (!isset($params['echo'])) {
-            return $main_menu;
-        }
-        $output = '';
-        foreach ($main_menu as $menu) {
-            $selected = getArrayValue($menu, 'active');
-            $output .= '<li ';
-            $output .= "id = 'cb" . $menu['name'] . "Tab'";
-
-            $output .= " class = '";
-            if ($params['class']) {
-                $output .= $params['class'];
-            }
-            if ($selected) {
-                $output .= ' selected';
-            }
-            $output .= "'";
-
-            if (isset($params['extra_params'])) {
-                $output .= ($params['extra_params']);
-            }
-            $output .= '>';
-            $output .= "<a href='" . $menu['link'] . "'>";
-            $output .= $menu['name'] . "</a>";
-            $output .= '</li>';
-        }
-
-        echo $output;
-        return true;
+        return $main_menu;
     }
 
     /**
@@ -759,7 +779,12 @@ class ClipBucket
 
         if ($pages) {
             foreach ($pages as $p) {
-                $this->foot_menu[] = ['name' => display_clean(lang('page_name_' . $p['page_name'])), 'link' => cbpage::getInstance()->page_link($p), 'this' => 'home'];
+                if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '184')) {
+                    $name = cbpage::getInstance()->getPageTranslation($p['page_id'], get_other_language_if_empty: true)['page_title']?? lang('page_name_' . $p['page_name']);
+                } else {
+                    $name = lang('page_name_' . $p['page_name']);
+                }
+                $this->foot_menu[] = ['name' => display_clean($name), 'link' => cbpage::getInstance()->page_link($p), 'this' => 'home'];
             }
         }
 
@@ -817,27 +842,6 @@ class ClipBucket
             }
             $_REQUEST = $clean_request;
         }
-    }
-
-    public function getMaxUploadSize($suffix = ''): string
-    {
-        $list_upload_limits = [];
-
-        $post_max_size = ini_get('post_max_size');
-        $list_upload_limits[] = (float)$post_max_size * pow(1024, stripos('KMGT', strtoupper(substr($post_max_size, -1)))) / 1024;
-
-        $upload_max_filesize = ini_get('upload_max_filesize');
-        $list_upload_limits[] = (float)$upload_max_filesize * pow(1024, stripos('KMGT', strtoupper(substr($upload_max_filesize, -1)))) / 1024;
-
-        if( config('enable_chunk_upload') == 'yes' ){
-            $list_upload_limits[] = (float)config('chunk_upload_size');
-        }
-
-        if( Network::is_cloudflare() ){
-            $list_upload_limits[] = (float)config('cloudflare_upload_limit');
-        }
-
-        return (min($list_upload_limits)-0.01).$suffix;
     }
 
     public function get_custom_video_file_funcs()

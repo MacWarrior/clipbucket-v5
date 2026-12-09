@@ -45,6 +45,14 @@ class Category
         return self::$category;
     }
 
+    /**
+     * @return void
+     */
+    public static function clearInstance()
+    {
+        self::$category = new self();
+    }
+
     private function getAllFields(): array
     {
         return array_map(function($field) {
@@ -166,7 +174,10 @@ class Category
      */
     private function getAllCategoryTypes(): array
     {
-        return Clipbucket_db::getInstance()->_select('SELECT id_category_type, name FROM ' . cb_sql_table('categories_type'));
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '8')) {
+            return Clipbucket_db::getInstance()->_select('SELECT id_category_type, name FROM ' . cb_sql_table('categories_type'));
+        }
+        return Clipbucket_db::getInstance()->_select('SELECT id_object_type AS id_category_type, name FROM ' . cb_sql_table('object_type'));
     }
 
     private function getTypeTableName(string $categ_type): string
@@ -239,7 +250,7 @@ class Category
 
         $sql = 'UPDATE ' . cb_sql_table($this->tablename)
             . ' SET ' . implode(', ', $sets)
-            . ' WHERE ' . $this->primary_key . ' = ' . mysql_clean($param_primary_key);
+            . ' WHERE ' . $this->primary_key . ' = ' . (int)$param_primary_key;
 
         Clipbucket_db::getInstance()->execute($sql);
         return true;
@@ -274,7 +285,7 @@ class Category
             e(lang('cat_exist_error'));
             return;
         }
-        if ($cat_details['is_default'] == 'yes') { //Checking if category is default or not
+        if ($cat_details['is_default'] == (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.2', '194') ? 1 : 'yes')) { //Checking if category is default or not
             e(lang('cat_default_err'));
             return;
         }
@@ -282,7 +293,7 @@ class Category
         $type = $this->typeNamesByIds[$cat_details['id_category_type']];
         //si has child
         $childs = $this->getAll([
-            'condition' => 'parent_id = \'' . mysql_clean($category_id) . '\''
+            'condition' => 'parent_id = ' . (int)$category_id
         ]);
         if (!empty($childs)) {
             //deplacer
@@ -298,7 +309,7 @@ class Category
         }
 
         //si has item
-        $sql = 'SELECT '.$this->getTypeTableID($type).' FROM ' . tbl($this->getTypeTableName($type)) . ' WHERE id_category = ' . $category_id;
+        $sql = 'SELECT '.$this->getTypeTableID($type).' FROM ' . tbl($this->getTypeTableName($type)) . ' WHERE id_category = ' . (int)$category_id;
         $has_item = Clipbucket_db::getInstance()->_select($sql);
         if (!empty($has_item)) {
             e(lang('cannot_delete_not_empty_category'));
@@ -310,7 +321,7 @@ class Category
         if (!empty($cat_details['category_thumb'])) {
             unlink(DirPath::get('category_thumbs') . $type . DIRECTORY_SEPARATOR . $cat_details['category_thumb']);
         }
-        Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl($this->tablename) . ' WHERE '. $this->primary_key .' = ' . mysql_clean($category_id));
+        Clipbucket_db::getInstance()->execute('DELETE FROM ' . tbl($this->tablename) . ' WHERE '. $this->primary_key .' = ' . (int)$category_id);
         e(lang('class_cat_del_msg'), 'm');
     }
 
@@ -339,7 +350,7 @@ class Category
         }
         return $this->getAll([
             'category_type'    => $categ_type_id,
-            'category_default' => 'yes',
+            'category_default' => Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.2','194') ?'1': 'yes',
             'first_only'       => true
         ]);
     }
@@ -409,10 +420,17 @@ class Category
             return false;
         }
         if (!empty($this->getById($category_id))) {
-            $sql = 'UPDATE ' . cb_sql_table($this->tablename) . ' SET is_default = \'no\' WHERE id_category_type = ' . mysql_clean($categ_type_id);
-            Clipbucket_db::getInstance()->execute($sql);
-            $sql = 'UPDATE ' . cb_sql_table($this->tablename) . ' SET is_default = \'yes\' WHERE category_id = ' . mysql_clean($category_id);
-            Clipbucket_db::getInstance()->execute($sql);
+            if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.2', '194')) {
+                $sql = 'UPDATE ' . cb_sql_table($this->tablename) . ' SET is_default = NULL WHERE id_category_type = ' . (int)$categ_type_id;
+                Clipbucket_db::getInstance()->execute($sql);
+                $sql = 'UPDATE ' . cb_sql_table($this->tablename) . ' SET is_default = TRUE WHERE category_id = ' . (int)$category_id;
+                Clipbucket_db::getInstance()->execute($sql);
+            } else {
+                $sql = 'UPDATE ' . cb_sql_table($this->tablename) . ' SET is_default = \'no\' WHERE id_category_type = ' . (int)$categ_type_id;
+                Clipbucket_db::getInstance()->execute($sql);
+                $sql = 'UPDATE ' . cb_sql_table($this->tablename) . ' SET is_default = \'yes\' WHERE category_id = ' . (int)$category_id;
+                Clipbucket_db::getInstance()->execute($sql);
+            }
             e(lang('cat_set_default_ok'), 'm');
         } else {
             e(lang('cat_exist_error'));
@@ -471,7 +489,6 @@ class Category
      */
     public function add_category_thumb($cid, $file): bool
     {
-        global $imgObj;
         $category = $this->getById($cid);
         if (empty($category)) {
             return false;
@@ -479,13 +496,10 @@ class Category
         //Checking for category thumbs directory
         $dir = $this->typeNamesByIds[$category['id_category_type']];
 
-        //Checking File Extension
-        $ext = getext($file['name']);
-
-        $types = strtolower(config('allowed_photo_types'));
-        $supported_extensions = explode(',', $types);
-        if (!in_array($ext, $supported_extensions)) {
-             e(lang('error_allow_photo_types', implode(', ', $supported_extensions)));
+        $ext = getExtMimeType($file['tmp_name']);
+        if (!Photo::ValidateImage($file['tmp_name'])) {
+            @unlink($file['tmp_name']);
+            e(lang('error_allow_photo_types', Photo::getAllowedPhotoExtension('string')));
             return false;
         }
 
@@ -504,19 +518,17 @@ class Category
         if (file_exists($path)) {
             unlink($path);
         }
-        move_uploaded_file($file['tmp_name'], $path);
 
-        //Now checking if file is really an image
-        if (!@$imgObj->ValidateImage($path, $ext)) {
-            e(lang('pic_upload_vali_err'));
-            unlink($path);
-        } else {
-            $imgObj->CreateThumb($path, $path, $this->cat_thumb_width, $ext, $this->cat_thumb_height);
-            Category::getInstance()->update([
-                'category_id'    => $cid,
-                'category_thumb' => $cid . '.' . $ext
-            ]);
+        if (!move_uploaded_file($file['tmp_name'], $path)) {
+            e(lang('class_error_occured'));
+            return false;
         }
+
+        VideoThumbs::CreateThumb($path, $path, $this->cat_thumb_width, $ext, $this->cat_thumb_height);
+        Category::getInstance()->update([
+            'category_id'    => $cid,
+            'category_thumb' => $cid . '.' . $ext
+        ]);
         return true;
     }
 
@@ -542,14 +554,14 @@ class Category
     /**
      * @param $type
      * @param $parent_id
-     * @return int|mixed
+     * @return int
      * @throws Exception
      */
     public function getNextOrderForParent($type, $parent_id): int
     {
         $categ_type_id = $this->getIdsCategoriesType($type);
         $sql = 'SELECT MAX(category_order) + 1 AS next_order_place FROM ' . tbl($this->tablename) . ' 
-        WHERE id_category_type = ' . mysql_clean($categ_type_id) . ' AND parent_id ' . ((empty($parent_id) || $parent_id == 'null') ? ' IS NULL ' : ' = ' . mysql_clean($parent_id));
+        WHERE id_category_type = ' . (int)$categ_type_id . ' AND parent_id ' . ((empty($parent_id) || $parent_id == 'null') ? ' IS NULL ' : ' = ' . (int)$parent_id);
         $results = Clipbucket_db::getInstance()->_select($sql);
         if (!empty($results[0]['next_order_place'])) {
             return $results[0]['next_order_place'];
@@ -575,19 +587,6 @@ abstract class CBCategory
     var $cat_thumb_height = '125';
     var $cat_thumb_width = '125';
     var $default_thumb = 'no_thumb.jpg';
-
-    /**
-     * Function used to check weather category exists or not
-     *
-     * @param $cid
-     *
-     * @return bool|array
-     * @throws Exception
-     */
-    function category_exists($cid)
-    {
-        return !empty(Category::getInstance()->getById($cid));
-    }
 
     /**
      * @throws \PHPMailer\PHPMailer\Exception
@@ -663,6 +662,9 @@ abstract class CBCategory
         }
     }
 
+    /**
+     * @throws Exception
+     */
     function displayOptions($catArray, $params, $spacer = ''): string
     {
         $html = '';
@@ -772,7 +774,7 @@ abstract class CBCategory
      */
     function is_parent($cid): bool
     {
-        $result = Clipbucket_db::getInstance()->count(tbl($this->cat_tbl), 'category_id', ' parent_id = ' . mysql_clean($cid));
+        $result = Clipbucket_db::getInstance()->count(tbl($this->cat_tbl), 'category_id', ' parent_id = ' . (int)$cid);
 
         if ($result > 0) {
             return true;
