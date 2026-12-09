@@ -93,4 +93,53 @@ class VideoAudioTrack
         }
         return true;
     }
+
+    /**
+     * @throws Exception
+     */
+    public static function isAvailable(): bool
+    {
+        return Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '246');
+    }
+
+    /**
+     * @throws Exception
+     */
+    public static function regenerateAudioTracks(int $videoid): bool
+    {
+        if ($videoid <= 0 || !self::isAvailable()) {
+            return false;
+        }
+
+        $video = Video::getInstance()->getOne(['videoid' => $videoid]);
+        if (empty($video) || $video['file_type'] != 'mp4' || $video['status'] != 'Successful' || empty($video['file_name'])) {
+            return false;
+        }
+
+        $directory = DirPath::get('videos');
+        if ($video['video_version'] == 'COMMERCIAL') {
+            $directory .= $video['file_directory'] . DIRECTORY_SEPARATOR . $video['file_name'] . DIRECTORY_SEPARATOR;
+        } elseif ($video['video_version'] >= '2.7' && !empty($video['file_directory'])) {
+            $directory .= $video['file_directory'] . DIRECTORY_SEPARATOR;
+        }
+
+        $file = $directory . $video['file_name'];
+        $resolutions = json_decode($video['video_files'] ?? '', true);
+        $files = [];
+        foreach (is_array($resolutions) ? $resolutions : [] as $resolution) {
+            $files[] = $file . (empty($resolution) ? '' : '-' . $resolution) . '.mp4';
+        }
+        $files[] = $file . '.mp4';
+        if (empty($resolutions)) {
+            $files = array_merge($files, glob($file . '-*.mp4') ?: []);
+        }
+
+        foreach ($files as $filepath) {
+            if (is_file($filepath) && is_readable($filepath) && self::insertFromFile($videoid, $filepath)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

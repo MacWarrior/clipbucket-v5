@@ -411,7 +411,7 @@ class FFMpeg
         if( !empty($this->video_files) && file_exists($this->output_file) && filesize($this->output_file) > 0 ){
             $conversion_status = 'completed';
             $video_status = 'Successful';
-            if ($this->conversion_type == 'mp4' && config('keep_audio_tracks') && Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '246')) {
+            if ($this->conversion_type == 'mp4' && config('keep_audio_tracks') && VideoAudioTrack::isAvailable()) {
                 $audio_file = $this->output_dir . $this->file_name . '-' . $this->video_files[0] . '.mp4';
                 VideoAudioTrack::insertFromFile($videoid, $audio_file);
             }
@@ -442,7 +442,7 @@ class FFMpeg
     {
         $this->log->newSection('Subtitle extraction');
 
-        $subtitles = FFMpeg::get_track_infos($this->input_file, 'subtitle');
+        $subtitles = FFMpeg::get_track_infos($this->input_file, 'subtitle') ?? [];
 
         if (count($subtitles) > 0) {
             $video = CBvideo::getInstance()->get_video($this->file_name, true);
@@ -828,7 +828,7 @@ class FFMpeg
                 }
                 // Keeping subtitles
                 if (config('keep_subtitles')) {
-                    $subtitles = self::get_track_infos($this->input_file, 'subtitle');
+                    $subtitles = self::get_track_infos($this->input_file, 'subtitle') ?? [];
                     foreach ($subtitles as $track_id => $data) {
                         if( empty($data['codec_name']) || in_array($data['codec_name'], ['hdmv_pgs_subtitle', 'dvd_subtitle']) ){
                             continue;
