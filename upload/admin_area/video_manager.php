@@ -80,6 +80,15 @@ if (isset($_POST['make_unfeatured_selected']) && is_array($_POST['check_video'])
     }
     e('Selected videos have been removed from featured list', 'm');
 }
+if (isset($_POST['regenerate_audio_tracks']) && is_array($_POST['check_video']) && !empty($_POST['check_video'])) {
+    for ($id = 0; $id < count($_POST['check_video']); $id++) {
+        VideoAudioTrack::regenerateAudioTracks((int)$_POST['check_video'][$id]);
+    }
+    if (empty(errorhandler::getInstance()->get_error())) {
+        errorhandler::getInstance()->flush();
+    }
+    e(lang('selected_video_have_their_audio_track_regenerate',count($_POST['check_video'])), 'm');
+}
 
 //Activate / Deactivate
 if (!empty($_GET['activate'])) {

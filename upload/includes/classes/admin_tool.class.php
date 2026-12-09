@@ -2144,5 +2144,25 @@ class AdminTool
                 break;
         }
     }
+
+    /**
+     * @return void
+     * @throws Exception
+     */
+    public function regenerateAudioTracksForAllVideosMP4(): void
+    {
+        if (empty($this->tasks_total)) {
+            $limit = 100;
+            $offset = 0;
+            do {
+                $videos = Clipbucket_db::getInstance()->select(tbl('video'), 'videoid', 'status LIKE \'Successful\' AND file_type LIKE \'mp4\' limit '. $offset . ', ' . $limit);
+                $offset += $limit;
+                foreach ($videos as $video) {
+                    $this->insertTaskData([$video['videoid']]);
+                }
+            } while (!empty($videos));
+        }
+        $this->executeTool('VideoAudioTrack::regenerateAudioTracks');
+    }
 }
 

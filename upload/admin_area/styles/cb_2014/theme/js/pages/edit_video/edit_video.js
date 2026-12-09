@@ -208,7 +208,6 @@ function cancelEditAudioTrack(number) {
 }
 
 function saveAudioTrack(number) {
-
     showSpinner();
     $.ajax({
         url: admin_url + 'actions/audio_track_edit.php',
@@ -366,3 +365,17 @@ $( document ).ready(function() {
         }
     }).disableSelection();
 });
+
+function regenerateAudioTracks(videoid) {
+    showSpinner();
+    $.ajax({
+        url: admin_url + 'actions/audio_track_regenerate.php',
+        type: "POST",
+        data: {videoid: videoid},
+        dataType: 'json',
+        success: function (result) {
+            $('#audio_track_list').html(result['template']);
+            $('.page-content').prepend(result['msg']);
+        }
+    }).always(() => hideSpinner());
+}
