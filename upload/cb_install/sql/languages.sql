@@ -2499,4 +2499,7 @@ VALUES ('theater_mode'),
         ('settings_description_audio_api_notification'),
         ('settings_description_enable_theater_mode'),
         ('settings_description_remember_theater_mode'),
-       ('preview');
+       ('preview'),
+       ('regenerate_audio_tracks'),
+       ('selected_video_have_their_audio_track_regenerate'),
+       ('regenerate_audio_tracks_failed');
