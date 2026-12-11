@@ -682,17 +682,7 @@ class VideoThumbs
             $type = 'backdrop';
         }
 
-        $thumb_video_directory_path = DirPath::get('thumbs') ;
-        switch ($return_type) {
-            default:
-            case 'url':
-                $thumb_video_directory = DirPath::getUrl('thumbs') ;
-                break;
-
-            case 'filepath':
-                $thumb_video_directory = $thumb_video_directory_path;
-                break;
-        }
+        $thumb_video_directory_path = DirPath::get('thumbs');
 
         $params = [];
         if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
@@ -805,18 +795,24 @@ class VideoThumbs
             $resolution = $thumb['resolution'] ?? ($thumb['is_original_size'] ? 'original' : false);
             $thumb_path = self::getThumbPath($type, $video['file_directory'], $video['file_name'], $thumb['is_auto'], $thumb['num'], $resolution, $thumb['width'], $thumb['height'], $thumb['extension'], $thumb['version']);
             $thumb_suffix = $thumb['version'] > '5.5.2' ? 'video' . DIRECTORY_SEPARATOR : '';
-            $filepath = $thumb_video_directory . $thumb_suffix . $thumb_path;
+            $filepath = $thumb_video_directory_path . $thumb_suffix . $thumb_path;
             if (!file_exists($thumb_video_directory_path . $thumb_suffix . $thumb_path)) {
                 if ($thumb['version'] <= '5.5.0') {
                     $old_thumb_path = self::getThumbPath($type, $video['file_directory'], $video['file_name'], $thumb['is_auto'], $thumb['num'], $resolution, $thumb['width'], $thumb['height'], $thumb['extension'], 0);
                     if (!file_exists($thumb_video_directory_path . $thumb_suffix . $old_thumb_path)) {
                         $filepath = self::getDefaultMissingThumb($return_type);
                     } else {
-                        $filepath = $thumb_video_directory . $thumb_suffix . $old_thumb_path;
+                        $filepath = $thumb_video_directory_path . $thumb_suffix . $old_thumb_path;
                     }
                 } else {
                     $filepath = self::getDefaultMissingThumb($return_type);
                 }
+            }
+            if ($return_type !== 'filepath' && str_starts_with($filepath, $thumb_video_directory_path)) {
+                $filepath = DownloadHelper::getUrl('video_image', $videoid, [
+                    'kind' => $type,
+                    'file' => DownloadHelper::getRelativeThumbPath($filepath)
+                ]);
             }
             $thumbs_files[] = $return_with_num ? [
                 'thumb'     => $filepath,

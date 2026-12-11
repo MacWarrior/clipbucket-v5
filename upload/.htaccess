@@ -14,6 +14,10 @@ RewriteRule ^(.*/)?(includes|changelog)/.*$ $1/403 [NC,R=302,L]
 RewriteRule ^(.*/)?files/temp/.*$ $1/403 [NC,R=302,L]
 RewriteRule ^(.*/)?files/.*\.php(?:/|$) $1/403 [NC,R=302,L]
 
+# User media is served by download_media.php.
+RewriteRule ^(?:.*/)?files/(?:thumbs/processing\.jpg|photos/no-photo_[mt]\.png|videos/(?:example|no_video)\.mp4)$ - [L]
+RewriteRule ^(?:.*/)?files/(?:photos|subtitles|thumbs|avatars|backgrounds|posters|logs|videos)(?:/|$) - [NC,F,L]
+
 # Direct acces to files
 RewriteCond %{REQUEST_URI} ^(.*/)?/files/ [NC]
 RewriteCond %{REQUEST_FILENAME} !-f

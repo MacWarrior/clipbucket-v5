@@ -20,8 +20,10 @@ Assign('style_dir', LAYOUT);
 
 require_once 'plugins.php';
 
+$public_avatar = THIS_PAGE === 'download_media' && ($_GET['type'] ?? '') === 'avatar';
+
 //Checking Website is closed or not
-if (config('closed') && THIS_PAGE != 'ajax' && !$in_bg_cron && THIS_PAGE != 'cb_install' && THIS_PAGE != 'signup') {
+if (!$public_avatar && config('closed') && THIS_PAGE != 'ajax' && !$in_bg_cron && THIS_PAGE != 'cb_install' && THIS_PAGE != 'signup') {
     e(config('closed_msg'), 'w');
     if (!User::getInstance()->hasAdminAccess()) {
         template('global_header.html');
@@ -38,7 +40,7 @@ uploaderDetails();
 //setting quicklist
 cb_call_functions('clipbucket_init_completed');
 
-if (!$in_bg_cron && !in_array(THIS_PAGE, ClipBucket::getInstance()->public_pages)) {
+if (!$public_avatar && !$in_bg_cron && !in_array(THIS_PAGE, ClipBucket::getInstance()->public_pages)) {
     if (ClipBucket::getInstance()->configs['access_to_logged_in'] == 'yes') {
         User::getInstance()->isUserConnectedOrRedirect();
     }

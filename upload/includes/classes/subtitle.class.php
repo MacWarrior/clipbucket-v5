@@ -24,13 +24,33 @@ class Subtitle
         $subtitles = [];
         foreach ($results as $line) {
             $subtitles[] = [
-                'url'    => DirPath::getUrl('subtitles') . $vdetails['file_directory'] . '/' . $vdetails['file_name'] . '-' . $line['number'] . '.' . self::$extension,
+                'url'    => DownloadHelper::getUrl('subtitle', $vdetails['videoid'], ['number' => $line['number']]),
                 'title'  => $line['title'],
                 'number' => $line['number']
             ];
         }
 
         return $subtitles;
+    }
+
+    /**
+     * @throws Exception
+     */
+    public static function getFilePath(array $video, mixed $number): string
+    {
+        if (!is_string($number) || !ctype_digit($number)) {
+            return '';
+        }
+        $rows = Clipbucket_db::getInstance()->select(
+            tbl(self::$table_name),
+            'number',
+            'videoid = ' . (int)$video['videoid'] . " AND number = '" . mysql_clean($number) . "'"
+        );
+        if (empty($rows) || (string)$rows[0]['number'] !== $number) {
+            return '';
+        }
+        return DirPath::get('subtitles') . $video['file_directory'] . DIRECTORY_SEPARATOR
+            . $video['file_name'] . '-' . $number . '.' . self::$extension;
     }
 
     /**

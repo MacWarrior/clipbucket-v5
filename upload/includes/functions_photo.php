@@ -105,7 +105,8 @@ function get_image_file($params)
     }
 
     if ($static) {
-        return DirPath::getUrl('photos') . $details['file_directory'] . '/' . $details['filename'] . '_' . $size . '.' . $details['ext'];
+        return empty($details['photo_id']) ? get_photo_default_thumb($size, $output)
+            : DownloadHelper::getUrl('photo', $details['photo_id'], ['legacy' => $size]);
     }
     if( $param_filepath ){
         return DirPath::get('photos') . $details['file_directory'] . '/' . $details['filename'] . '_' . $size . '.' . $details['ext'];
@@ -164,24 +165,25 @@ function get_image_file($params)
             $thumb_name = end($splitted);
             $thumb_type = CBPhotos::getInstance()->get_image_type($thumb_name);
 
-            if ($with_original) {
-                $thumbs[] = (($with_path) ? DirPath::getUrl('photos') : '') . $directory . $thumb_name;
-            } else {
-                if (!empty($thumb_type)) {
-                    $thumbs[] = (($with_path) ? DirPath::getUrl('photos') : '') . $directory . $thumb_name;
+            if ($with_original || !empty($thumb_type)) {
+                $legacy = substr($thumb_name, strlen($photo['filename']), -strlen('.' . $photo['ext']));
+                if (in_array($legacy, ['', '_t', '_m', '_l', '_o'], true)) {
+                    $thumbs[$thumb_name] = $with_path
+                        ? DownloadHelper::getUrl('photo', $photo['photo_id'], ['legacy' => $legacy === '' ? 'source' : substr($legacy, 1)])
+                        : $directory . $thumb_name;
                 }
             }
         }
 
         if (empty($output) or $output == 'non_html') {
             if (isset($params['assign']) && isset($params['multi'])) {
-                assign($params['assign'], $thumbs);
+                assign($params['assign'], array_values($thumbs));
             } else {
                 if (!(empty($params['multi']))) {
-                    return $thumbs;
+                    return array_values($thumbs);
                 } else {
                     $search_name = sprintf($filename, '_' . $size);
-                    $return_thumb = array_find_cb($search_name, $thumbs);
+                    $return_thumb = $thumbs[$search_name] ?? '';
 
                     if (empty($return_thumb)) {
                         return get_photo_default_thumb($size, $output);
@@ -198,7 +200,7 @@ function get_image_file($params)
 
         if ($output == 'html') {
             $search_name = sprintf($filename, '_' . $size);
-            $src = array_find_cb($search_name, $thumbs);
+            $src = $thumbs[$search_name] ?? '';
 
             $src = (empty($src)) ? get_photo_default_thumb($size) : $src;
             $attrs = ['src' => str_replace(DIRECTORY_SEPARATOR, '/', $src)];

@@ -109,7 +109,6 @@ class User extends Objects
             ,'content_filter'
             ,'icon_id'
             ,'browse_criteria'
-            ,'background'
             ,'show_my_videos'
             ,'show_my_photos'
             ,'show_my_subscriptions'
@@ -758,7 +757,6 @@ class User extends Objects
     public function get(string $value)
     {
         if( !array_key_exists($value, $this->user_data) ){
-            DiscordLog::sendDump($this->user_data);
             if( System::isInDev() ){
                 $msg = 'User->get() - Unknown value : ' . $value . '```' . debug_backtrace_string() . '```';
                 error_log($msg);
@@ -2662,7 +2660,7 @@ class userquery extends CBCategory
         }
 
         if (!empty($avatar) && file_exists($avatar_path)) {
-            return DirPath::getUrl('avatars') . $avatar;
+            return DownloadHelper::getUrl('avatar', $udetails['userid']);
         }
 
         if (!empty($udetails['avatar_url'])) {
@@ -2726,7 +2724,7 @@ class userquery extends CBCategory
         $bgfile = DirPath::get('backgrounds') . $file;
 
         if (file_exists($bgfile) && $file) {
-            return DirPath::getUrl('backgrounds') . $file;
+            return DownloadHelper::getUrl('background', $udetails['userid']);
         }
 
         if (!empty($udetails['background_url']) && config('background_url') == 'yes') {
