@@ -35,34 +35,36 @@ if( !$video_playable && $mode == 'cast' && !Video::getInstance($video['videoid']
     redirect_to(Network::get_server_url());
 }
 
-$file = false;
-if( $video['file_type'] == 'hls' && !empty($_GET['file']) ) {
-    $file['filepath'] = DirPath::get('videos') . $video['file_directory'] . DIRECTORY_SEPARATOR . $video['file_name'] . DIRECTORY_SEPARATOR . basename($_GET['file']);
-    $file['size'] = filesize($file['filepath']);
-} else {
-    $video_files = getResolution_list($video);
+$video_path = DirPath::get('videos') . $video['file_directory'] . DIRECTORY_SEPARATOR . $video['file_name'];
+$filepath = null;
 
-    if( $video['file_type'] == 'mp4' ){
-        foreach($video_files as $video_file) {
-            if( $video_file['resolution'] == $_GET['res'] ) {
-                $file['size']     = $video_file['size'];
-                $file['filepath'] = $video_file['filepath'];
-                break;
-            }
-        }
-    } else {
-        $file = $video_files[0];
+if( $video['file_type'] == 'hls' ){
+    $requested_file = $_GET['file'] ?? '';
+    if( is_string($requested_file) ){
+        $filepath = $video_path . DIRECTORY_SEPARATOR . ($requested_file === '' ? 'index.m3u8' : basename($requested_file));
     }
-
-    unset($video_files);
+} elseif( $video['file_type'] == 'mp4' ){
+    $resolution = $_GET['res'];
+    $resolutions = json_decode($video['video_files']);
+    if( is_string($resolution) && is_array($resolutions) && in_array($resolution, array_map('strval', $resolutions), true) ){
+        $filepath = $video_path . '-' . $resolution . '.mp4';
+    }
 }
 
-
-if( !$file || !file_exists($file['filepath']) ) {
+if( !$filepath || !is_file($filepath) || !is_readable($filepath) ){
     redirect_to(Network::get_server_url() . '404.php');
 }
 
-if (isset($_SERVER['HTTP_RANGE'])) {
+$size = filesize($filepath);
+if( $size === false ){
+    redirect_to(Network::get_server_url() . '404.php');
+}
+
+$file = ['filepath' => $filepath, 'size' => $size];
+
+$file_extension = getExt($file['filepath']);
+// A rewritten HLS playlist is served as a complete representation.
+if ($file_extension !== 'm3u8' && isset($_SERVER['HTTP_RANGE'])) {
     list(, $range) = explode('=', $_SERVER['HTTP_RANGE'], 2);
     list($start, $end) = explode('-', $range);
     $start = intval($start);
@@ -84,7 +86,6 @@ if( $mode == 'download' ){
     header('Pragma: public');
     $buffer_size = 8192;
 } else {
-    $file_extension = getExt($file['filepath']);
     switch( $file_extension ){
         case 'm3u8':
             header('Content-Type: application/vnd.apple.mpegurl');
@@ -116,13 +117,16 @@ if( $mode == 'download' ){
             }
         }, $content);
 
+        header('Content-Length: ' . strlen($content));
         echo $content;
         exit();
     }
 }
 
 unset($video);
-session_destroy();
+if( session_status() === PHP_SESSION_ACTIVE ){
+    session_write_close();
+}
 Clipbucket_db::getInstance()->close();
 
 header('Content-Length: ' . ($end - $start + 1));
@@ -138,42 +142,8 @@ if ($handle === false) {
     exit('Erreur lors de l\'ouverture du fichier.');
 }
 
-fseek($handle, $start);
-echo fread($handle, $buffer_size);
-flush();
-
-if (connection_aborted()) {
-    fclose($handle);
-    exit();
-}
-
 // TODO : Get user speed limit
-$user_dl_limit_speed = 1000;
-$limit_enabled = $user_dl_limit_speed > 0;
-
-$speed_limit = max(1, $user_dl_limit_speed);
-
-while (!feof($handle) && ($pos = ftell($handle)) <= $end) {
-    $start_time = microtime(true);
-
-    $buffer_size = min($speed_limit * 1024, $end - $pos + 1);
-    echo fread($handle, $buffer_size);
-    flush();
-
-    if (connection_aborted()) {
-        fclose($handle);
-        exit();
-    }
-
-    if ($limit_enabled) {
-        $elapsed_time = microtime(true) - $start_time;
-        $sleep_time = ($buffer_size / ($speed_limit * 1024)) - $elapsed_time;
-
-        if ($sleep_time > 0) {
-            usleep((int) ($sleep_time * 1e6));
-        }
-    }
-}
+DownloadHelper::stream($handle, $start, $end, $buffer_size, 1000);
 
 fclose($handle);
 exit();

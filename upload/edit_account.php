@@ -60,7 +60,9 @@ if (isset($_FILES['Filedata'])) {
     $response = [
         'status' => $coverUpload['status'],
         'msg'    => $coverUpload['msg'],
-        'url'    => userquery::getInstance()->getBackground(User::getInstance()->getCurrentUserID()) . '?' . $timeStamp
+        'url'    => $coverUpload['status']
+            ? DownloadHelper::getUrl('background', $user_id, ['v' => $timeStamp])
+            : (userquery::getInstance()->getBackground($user_id) ?: DirPath::getUrl('images') . 'background_default.jpg')
     ];
     echo json_encode($response);
     die();

@@ -1018,7 +1018,6 @@ class Upload
     {
         assign('v', $video);
         assign('is_from_upload', $is_from_upload);
-        assign('cache_key', Video::getInstance()->getVideoCacheKey($video['last_modified'] ?? ''));
         if ($video['status'] != 'Waiting') {
             $vidthumbs= VideoThumbs::getAllThumbFiles($video['videoid'], '168','105',type: 'thumbnail', is_auto: true, return_with_num: true) ?: [ VideoThumbs::getDefaultMissingThumb(return_with_num: true)];
             $vidthumbs_custom = VideoThumbs::getAllThumbFiles($video['videoid'], '168','105',type: 'thumbnail', is_auto: false, return_with_num: true);

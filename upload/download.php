@@ -14,7 +14,9 @@ if ($vdo && video_playable($vkey)) {
     //Calling Functions When Video Is going to download
     call_download_video_function($vdo);
 
-    $file = get_video_file($vdo, false);
+    $download_links = CbVideo::getInstance()->downloadable($vdo)
+        ? Video::getInstance($vdo['videoid'])->getQualityLinks('download') : [];
+    $file = reset($download_links);
 
     if ($file) {
         $vdo['download_file'] = $file;

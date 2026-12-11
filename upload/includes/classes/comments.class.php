@@ -39,7 +39,7 @@ class Comments extends Objects
         if ((!$param_type || $param_type == 'p') && Comments::isPhotoCommentEnabled()) {
             $left_join .= ' LEFT JOIN ' . cb_sql_table('photos') . ' ON comments.type = \'p\' AND comments.type_id = photos.photo_id';
             $case_when .= ' WHEN comments.type = \'p\' THEN photos.photo_title';
-            $photo_constraint = Photo::getInstance()->getGenericConstraints();
+            $photo_constraint = Photo::getInstance()->getGenericConstraints(['sub_request' => true]);
             if ($photo_constraint) {
                 $conditions[] = $photo_constraint;
             }

@@ -595,10 +595,16 @@ class Photo extends Objects
         if( $show_unlisted ){
             $cond .= ' OR (photos.broadcast = \'unlisted\')';
         }
-        $cond_orphan = ' AND ' . Collection::getInstance()->getTableNameItems() .'.collection_id IS NOT NULL ' ;
+        $collection_items_table = Collection::getInstance()->getTableNameItems();
+        if (!empty($params['sub_request'])) {
+            $cond_orphan = ' AND EXISTS (SELECT 1 FROM ' . tbl($collection_items_table)
+                . ' WHERE object_id = photos.photo_id AND type = \'photos\' AND collection_id IS NOT NULL)';
+        } else {
+            $cond_orphan = ' AND ' . $collection_items_table . '.collection_id IS NOT NULL';
+        }
         $cond .= ')';
 
-        $current_user_id = user_id();
+        $current_user_id = User::getInstance()->getCurrentUserID();
         if ($current_user_id) {
             $cond_orphan .= ' OR photos.userid = ' . (int)$current_user_id;
             $cond.=')';
@@ -829,6 +835,9 @@ class Photo extends Objects
         assign('fullscreen', $fullscreen);
         assign('ajax', $ajax);
 
+        $original = PhotoThumbs::getThumbFile($photo['photo_id'], 'original', 'filepath');
+        $dimensions = is_file($original) ? getimagesize($original) : false;
+        assign('photo_preview_width', $dimensions && $dimensions[1] > $dimensions[0] ? 550 : 900);
         assign('srcfirst', PhotoThumbs::getThumbFile($photo['photo_id'], 'original'));
         if ($ajax) {
             Template('view_photo.html');

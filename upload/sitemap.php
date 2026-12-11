@@ -13,13 +13,18 @@ $videos = Video::getInstance()->getAll($params);
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
     <?php
     foreach ($videos as $video) {
+        $video_urls = Video::getInstance($video['videoid'])->getQualityLinks();
+        $media_url = reset($video_urls);
+        $player_url = DirPath::getUrl('player') . 'embed_player.php?vid=' . rawurlencode($video['videokey']);
         ?>
         <url>
             <loc><?php echo video_link($video); ?></loc>
             <video:video>
-                <video:content_loc><?php echo get_video_file($video); ?></video:content_loc>
-                <video:player_loc allow_embed="yes">/player/old_players/embed_player.swf?file=<?php echo get_video_file($video); ?></video:player_loc>
-                <video:thumbnail_loc><?php echo VideoThumbs::getDefaultThumbFile($video['videoid'], '416', '260'); ?></video:thumbnail_loc>
+                <?php if ($media_url) { ?>
+                    <video:content_loc><?php echo htmlspecialchars($media_url, ENT_XML1, 'UTF-8'); ?></video:content_loc>
+                <?php } ?>
+                <video:player_loc allow_embed="yes"><?php echo htmlspecialchars($player_url, ENT_XML1, 'UTF-8'); ?></video:player_loc>
+                <video:thumbnail_loc><?php echo htmlspecialchars(VideoThumbs::getDefaultThumbFile($video['videoid'], '416', '260'), ENT_XML1, 'UTF-8'); ?></video:thumbnail_loc>
                 <video:title><![CDATA[<?php echo substr($video['title'], 0, 500); ?>]]></video:title>
                 <video:description><![CDATA[<?php echo substr($video['description'], 0, 300); ?>]]></video:description>
                 <video:rating><?php

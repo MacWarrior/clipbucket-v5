@@ -6,11 +6,11 @@ class PhotoThumbs
     private static string $tableNameThumb = 'photo_thumb';
 
     private static array $resolution_setting = [
-        'original' => ['size_tag' => 'original', 'should_watermark' => true],
-        'large'    => ['width' => 900, 'height' => 562, 'should_watermark' => true],
-        'thumb'    => ['width' => 150, 'height' => 94, 'should_watermark' => false],
-        'small'    => ['width' => 300, 'height' => 188, 'should_watermark' => false],
-        'medium'   => ['width' => 550, 'height' => 344, 'should_watermark' => false]
+        'original' => ['size_tag' => 'original'],
+        'large'    => ['width' => 900, 'height' => 562],
+        'thumb'    => ['width' => 150, 'height' => 94],
+        'small'    => ['width' => 300, 'height' => 188],
+        'medium'   => ['width' => 550, 'height' => 344]
     ];
 
     private static array $fieldsThumb = [
@@ -129,21 +129,6 @@ class PhotoThumbs
         } else {
             $thumb_photo_directory_path = DirPath::get('photos');
         }
-        switch ($return_type) {
-            default:
-            case 'url':
-                if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14') && $width != 'original') {
-                    $thumb_photo_directory = DirPath::getUrl('thumbs') . 'photo' . DIRECTORY_SEPARATOR;
-                } else {
-                    $thumb_photo_directory = DirPath::getUrl('photos');
-                }
-                break;
-
-            case 'filepath':
-                $thumb_photo_directory = $thumb_photo_directory_path;
-                break;
-        }
-
         if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '14')) {
             $params = [
                 'photo_id'       => $photo_id,
@@ -157,14 +142,20 @@ class PhotoThumbs
         } else {
             //param old
             $photo = Photo::getInstance()->getOne(['photo_id' => $photo_id]);
+            if (empty($photo)) {
+                return self::getDefaultMissingThumb($return_type);
+            }
             $res = preg_replace('/"attribute":\s*"width="(\d+)" height="(\d+)"\s*"/', '"attribute": "width=\\"$1\\" height=\\"$2\\""', $photo['photo_details']);
             $thumbs = json_decode($res, true);
             if ($width == 'original') {
-                $thumb = $thumbs['o'];
+                $thumb = $thumbs['o'] ?? [];
+                if ($thumb) {
+                    $thumb['width'] = 'o';
+                }
             } else {
                 $width_temp = 0;
                 $min_width = 1000;
-                foreach ($thumbs as $old_key => $thumb_photo) {
+                foreach ($thumbs ?? [] as $old_key => $thumb_photo) {
                     //searching for the thumb with the right width
                     if ($thumb_photo['width'] == $width) {
                         $thumb = $thumb_photo;
@@ -193,6 +184,9 @@ class PhotoThumbs
             }
         }
         if (empty($thumb)) {
+            if (!isset($params)) {
+                return self::getDefaultMissingThumb($return_type);
+            }
             $params_for_photo = $params;
             unset($params_for_photo['width']);
             $photo_thumb = self::getOneThumb($params_for_photo);
@@ -209,11 +203,18 @@ class PhotoThumbs
             }
         }
         $thumb_path = self::getThumbPath($thumb['file_directory'], $thumb['filename'], $thumb['width'], $thumb['ext'], $thumb['version']);
-        $filepath = $thumb_photo_directory . $thumb_path;
-        if (!file_exists($thumb_photo_directory_path . $thumb_path)) {
-            $filepath = self::getDefaultMissingThumb($return_type);
+        $filepath = $thumb_photo_directory_path . $thumb_path;
+        if (!is_file($filepath)) {
+            return self::getDefaultMissingThumb($return_type);
         }
-        return $filepath;
+        if ($return_type === 'filepath') {
+            return $filepath;
+        }
+        $params = ['width' => $width];
+        if (defined('BACK_END') && BACK_END && User::getInstance()->hasAdminAccess()) {
+            $params['unwatermarked'] = 1;
+        }
+        return DownloadHelper::getUrl('photo', $photo_id, $params);
     }
 
     /**
@@ -334,10 +335,6 @@ class PhotoThumbs
                 PhotoThumbs::CreateThumb($original_photo_path, $new_thumb_path, $width, $final_extension, $original_sizes);
             }
             if (file_exists($new_thumb_path)) {
-                //watermark
-                if ($res['should_watermark'] && config('watermark_photo')) {
-                    self::watermark_image($new_thumb_path, $new_thumb_path);
-                }
                 Clipbucket_db::getInstance()->insert(tbl(self::$tableNameThumb), [
                     'photo_id',
                     'width',
@@ -652,8 +649,7 @@ class PhotoThumbs
      *
      * @param $input
      * @param $output
-     *
-     * @return bool|void
+     * @return bool
      */
     public static function watermark_image($input, $output)
     {
@@ -672,21 +668,24 @@ class PhotoThumbs
             case 1: //GIF
                 $source_image = imagecreatefromgif($input);
                 imagecopy($source_image, $watermark_image, $paddings[0], $paddings[1], 0, 0, $watermark_width, $watermark_height);
-                imagejpeg($source_image, $output, 90);
-                break;
+                return imagejpeg($source_image, $output, 90);
 
             case 2: //JPEG
                 $source_image = imagecreatefromjpeg($input);
                 imagecopy($source_image, $watermark_image, $paddings[0], $paddings[1], 0, 0, $watermark_width, $watermark_height);
-                imagejpeg($source_image, $output, 90);
-                break;
+                return imagejpeg($source_image, $output, 90);
+
+            case IMAGETYPE_WEBP:
+                $source_image = imagecreatefromwebp($input);
+                imagecopy($source_image, $watermark_image, $paddings[0], $paddings[1], 0, 0, $watermark_width, $watermark_height);
+                return imagewebp($source_image, $output, 90);
 
             case 3: //PNG
                 $source_image = imagecreatefrompng($input);
                 imagecopy($source_image, $watermark_image, $paddings[0], $paddings[1], 0, 0, $watermark_width, $watermark_height);
-                imagepng($source_image, $input, 9);
-                break;
+                return imagepng($source_image, $input, 9);
         }
+        return false;
     }
 
     /**

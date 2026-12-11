@@ -13,7 +13,7 @@ function get_video_fields($extra = null)
  * @return bool : { boolean } { true if playable, else false }
  * @throws Exception
  */
-function video_playable($id): bool
+function video_playable($id, bool $render_password_prompt = true): bool
 {
     if (isset($_POST['watch_protected_video'])) {
         $video_password = mysql_clean(post('video_password'));
@@ -67,6 +67,9 @@ function video_playable($id): bool
         && !User::getInstance()->hasPermission('video_moderation')
         && $vdo['userid'] != $uid) {
         e(lang('video_not_exist_or_cant_access'));
+        if (!$render_password_prompt) {
+            return false;
+        }
         template_files('blocks/watch_video/video_password.html', false, false);
     } else {
         $funcs = cb_get_functions('watch_video');

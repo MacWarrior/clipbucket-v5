@@ -364,7 +364,10 @@ class CollectionThumbs
         if ($return_type == 'filepath') {
             return DirPath::get('thumbs') . 'collection' . DIRECTORY_SEPARATOR . $path;
         }
-        return DirPath::getUrl('thumbs') . 'collection/' . str_replace(DIRECTORY_SEPARATOR, '/', $path);
+        return DownloadHelper::getUrl('collection_image', $thumb['collection_id'], [
+            'image' => $thumb['id_collection_image'],
+            'width' => $thumb['is_original_size'] ? 'original' : $thumb['width']
+        ]);
     }
 
     /**
