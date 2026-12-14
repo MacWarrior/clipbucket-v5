@@ -1,4 +1,3 @@
-
 <?php
 const THIS_PAGE = 'collection_items';
 const IS_AJAX = true;
