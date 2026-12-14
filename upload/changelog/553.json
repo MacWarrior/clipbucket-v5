@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"250",
+  "revision":"255",
   "status":"stable",
   "detail":[
     {
@@ -24,6 +24,8 @@
         ,"Implement many action logs"
         ,"Implement pages translation"
         ,"Implement languages flags selection"
+        ,"Implement setting search engine"
+        ,"Implement videos addition directly from collections"
         ,"Update advanced settings display"
         ,"Update video & photos thumbs regeneration tools"
         ,"Update video allowed extensions display"
@@ -74,6 +76,7 @@
         ,"Fix categories creation display"
         ,"Fix settings display"
         ,"Fix collection management display"
+        ,"Fix possible submenu display issue"
       ]
     },
     {
@@ -97,6 +100,7 @@
         ,"Implement custom thumbnails upload before the end of video conversion"
         ,"Implement collection custom thumbnails, backdrop & posters"
         ,"Implement featured collections display options"
+        ,"Implement videos addition directly from collections"
         ,"Update media rating"
         ,"Update collection management"
         ,"Update TMDB search interface"
@@ -241,6 +245,7 @@
         "Implement fullscreen toggle through double click"
         ,"Implement multilangue with MP4 files"
         ,"Implement theater mod"
+        ,"Fix chromecast button on mobile (<i>#981</i>)"
       ]
     },
     {
