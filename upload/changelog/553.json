@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"254",
+  "revision":"255",
   "status":"stable",
   "detail":[
     {
@@ -76,6 +76,7 @@
         ,"Fix categories creation display"
         ,"Fix settings display"
         ,"Fix collection management display"
+        ,"Fix possible submenu display issue"
       ]
     },
     {

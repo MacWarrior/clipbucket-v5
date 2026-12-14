@@ -5,6 +5,10 @@
 .main-content, .breadcrumbs{
     overflow: hidden;
 }
+.main-content:has(.manageUsersTable .open > .dropdown-menu) {
+    display: flow-root;
+    overflow: visible;
+}
 .page-content{
     padding: 8px 20px 100px !important;
 }
@@ -90,10 +94,6 @@
 
 .navbar-container {
     width: 100%;
-}
-
-#category[] {
-    margin-top: 20px;
 }
 
 /* 
