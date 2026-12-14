@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"255",
+  "revision":"256",
   "status":"stable",
   "detail":[
     {
@@ -231,6 +231,7 @@
         "Translate hardcoded texts"
         ,"Fix possible not-updated translations"
         ,"Fix missing translation"
+        ,"Implement video pages translations"
       ]
     },
     {

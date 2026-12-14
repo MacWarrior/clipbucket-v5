@@ -4,7 +4,7 @@ class VideoTranslations
 {
     public static function isEnabled(): bool
     {
-        return (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999'));
+        return (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '256'));
     }
 
     /**
