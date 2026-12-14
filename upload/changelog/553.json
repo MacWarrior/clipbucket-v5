@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"252",
+  "revision":"254",
   "status":"stable",
   "detail":[
     {
@@ -244,6 +244,7 @@
         "Implement fullscreen toggle through double click"
         ,"Implement multilangue with MP4 files"
         ,"Implement theater mod"
+        ,"Fix chromecast button on mobile (<i>#981</i>)"
       ]
     },
     {
