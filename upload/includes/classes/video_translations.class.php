@@ -7,6 +7,9 @@ class VideoTranslations
         return (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999'));
     }
 
+    /**
+     * @throws Exception
+     */
     public static function defaultLanguageId(): int
     {
         return (int)(Language::getDefaultLanguage()['language_id'] ?? Language::$english_id);
@@ -57,6 +60,9 @@ class VideoTranslations
         return self::displayTitle() . ' ' . strtoupper($matches[1]) . ', video.videoid ASC';
     }
 
+    /**
+     * @throws Exception
+     */
     public static function searchTitle(string $query, bool $fulltext = true, string $video = 'video'): string
     {
         $query = mysql_clean($query);
@@ -98,6 +104,9 @@ class VideoTranslations
         return $translations;
     }
 
+    /**
+     * @throws Exception
+     */
     private static function formLanguages(): array
     {
         $languages = array_column(Language::getInstance()->get_langs(true), null, 'language_id');
@@ -108,6 +117,9 @@ class VideoTranslations
         return $languages;
     }
 
+    /**
+     * @throws Exception
+     */
     public static function getFormLanguages(array $video = [], ?array $submitted = null): array
     {
         if (!self::isEnabled()) {
@@ -146,6 +158,9 @@ class VideoTranslations
         return $languages;
     }
 
+    /**
+     * @throws Exception
+     */
     public static function validateForm(array $input, array $fields): void
     {
         $languages = self::formLanguages();
@@ -183,6 +198,9 @@ class VideoTranslations
         }
     }
 
+    /**
+     * @throws Exception
+     */
     public static function values(array $input): array
     {
         if (isset($input['video_translations'])) {
@@ -192,6 +210,9 @@ class VideoTranslations
         return [self::defaultLanguageId() => ['title' => $input['title'], 'description' => $input['description']]];
     }
 
+    /**
+     * @throws Exception
+     */
     public static function save(int $video_id, array $translations, bool $from_form = false): void
     {
         if (!self::isEnabled()) {
