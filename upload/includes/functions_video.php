@@ -66,8 +66,9 @@ function video_playable($id): bool
         && $vdo['video_password'] != $video_password
         && !User::getInstance()->hasPermission('video_moderation')
         && $vdo['userid'] != $uid) {
-        e(lang('video_not_exist_or_cant_access'));
+        assign('title', $vdo['title']);
         template_files('blocks/watch_video/video_password.html', false, false);
+        return false;
     } else {
         $funcs = cb_get_functions('watch_video');
 
