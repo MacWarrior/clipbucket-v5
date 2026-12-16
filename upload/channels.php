@@ -16,18 +16,24 @@ $params_featured = [
 ];
 assign('featured_users', User::getInstance()->getAll($params_featured));
 $params = [];
+$category_id = config('enable_user_category') == 'yes' ? ($_GET['cat'] ?? null) : null;
 if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '299')) {
-    $sort_label = SortType::getSortLabelById($_GET['sort']) ?? '';
-    $params = User::getInstance()->getFilterParams($sort_label, []);
+    $sort_list = User::getInstance()->getSortList();
+    $sort_id = Category::resolveSortId('user', $sort_list, $category_id, $_GET['sort'] ?? null);
+    $params = User::getInstance()->getFilterParams($sort_list[$sort_id] ?? '', []);
 
-    assign('sort_list', display_sort_lang_array(User::getInstance()->getSortList()));
-    assign('sort_link', $_GET['sort'] ?? 0);
+    assign('sort_list', display_sort_lang_array($sort_list));
+    assign('sort_link', $sort_id);
     assign('default_sort', SortType::getDefaultByType('channels'));
 }
-$params = User::getInstance()->getFilterParams($_GET['time'] ?? '', $params);
+$time_list = time_links();
+$time = $_GET['time'] ?? '';
+if (is_string($time) && isset($time_list[$time])) {
+    $params = User::getInstance()->getFilterParams($time, $params);
+}
 
-if (config('enable_user_category') == 'yes' && !empty($_GET['cat'])) {
-    $params['category'] = (int)$_GET['cat'];
+if (is_numeric($category_id)) {
+    $params['category'] = (int)$category_id;
 }
 
 $params['channel_enable'] = true;
@@ -49,7 +55,7 @@ pages::getInstance()->paginate($total_pages, $page, null, $extra_params, $tag);
 subtitle(lang('channels'));
 assign('users', $users);
 
-assign('time_list', time_links());
+assign('time_list', $time_list);
 
 template_files('channels.html');
 display_it();
