@@ -2,6 +2,8 @@
 
 class VideoTranslations
 {
+    private static string $tablename = 'videos_translations';
+
     public static function isEnabled(): bool
     {
         return (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '256'));
@@ -23,10 +25,10 @@ class VideoTranslations
 
         $language_id = defined('FRONT_END') && FRONT_END ? (int)Language::getInstance()->lang_id : self::defaultLanguageId();
         return ' LEFT JOIN (SELECT videoid AS translated_videoid, language_id, video_title, video_description
-            FROM ' . tbl('videos_translations') . ') AS video_translation
+            FROM ' . tbl(self::$tablename) . ') AS video_translation
             ON video_translation.translated_videoid = ' . $video . '.videoid
             AND video_translation.language_id = (
-                SELECT translation.language_id FROM ' . cb_sql_table('videos_translations', 'translation') . '
+                SELECT translation.language_id FROM ' . cb_sql_table(self::$tablename, 'translation') . '
                 WHERE translation.videoid = ' . $video . '.videoid
                     AND translation.video_title REGEXP \'[^[:space:]]\'
                 ORDER BY (translation.language_id = ' . $language_id . ') DESC,
@@ -75,12 +77,12 @@ class VideoTranslations
 
     public static function exists(string $condition, string $video = 'video'): string
     {
-        return 'EXISTS (SELECT 1 FROM ' . cb_sql_table('videos_translations', 'translation') . ' WHERE translation.videoid = ' . $video . '.videoid AND (' . $condition . '))';
+        return 'EXISTS (SELECT 1 FROM ' . cb_sql_table(self::$tablename, 'translation') . ' WHERE translation.videoid = ' . $video . '.videoid AND (' . $condition . '))';
     }
 
     public static function searchScore(string $expression): string
     {
-        return '(SELECT MAX(' . $expression . ') FROM ' . cb_sql_table('videos_translations', 'translation') . ' WHERE translation.videoid = video.videoid)';
+        return '(SELECT MAX(' . $expression . ') FROM ' . cb_sql_table(self::$tablename, 'translation') . ' WHERE translation.videoid = video.videoid)';
     }
 
     public static function getAll(int $video_id): array
@@ -94,7 +96,7 @@ class VideoTranslations
             return [];
         }
 
-        $rows = Clipbucket_db::getInstance()->select(tbl('videos_translations'),
+        $rows = Clipbucket_db::getInstance()->select(tbl(self::$tablename),
             'videoid, language_id, video_title AS title, video_description AS description',
             'videoid IN (' . implode(', ', array_map('intval', $video_ids)) . ')');
         $translations = [];
@@ -220,7 +222,7 @@ class VideoTranslations
         }
 
         $db = Clipbucket_db::getInstance();
-        $table = tbl('videos_translations');
+        $table = tbl(self::$tablename);
         $default_id = $from_form ? self::defaultLanguageId() : 0;
         foreach ($translations as $language_id => $translation) {
             $key = 'videoid = ' . $video_id . ' AND language_id = ' . (int)$language_id;
@@ -244,5 +246,26 @@ class VideoTranslations
                 $db->executeThrowException('INSERT INTO ' . $table . ' (' . implode(', ', $fields) . ') VALUES (' . implode(', ', $values) . ') ON DUPLICATE KEY UPDATE ' . implode(', ', $updates));
             }
         }
+    }
+
+    /**
+     * @param int $language_id
+     * @return array
+     * @throws Exception
+     */
+    public static function getVideoIdsWithOneTranslation(int $language_id)
+    {
+        if (!VideoTranslations::isEnabled()) {
+            return [];
+        }
+        $sql = 'SELECT `videoid` FROM ' . tbl(self::$tablename) . '
+                GROUP BY `videoid`
+                HAVING COUNT(*) = 1 AND MIN(`language_id`) = ' . (int)$language_id;
+        return Clipbucket_db::getInstance()->_select($sql);
+    }
+
+    public static function getTablename(): string
+    {
+        return self::$tablename;
     }
 }
