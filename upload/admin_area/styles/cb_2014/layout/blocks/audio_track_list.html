@@ -14,7 +14,10 @@
             <td class="drag-handle alignCenter"><span class="glyphicon glyphicon-move"></span></td>
             <td class="drag-handle">{$audio_track_list[sub].track_number}</td>
             <td class="drag-handle">
-                <span style="display: block;" id="span_at_{$audio_track_list[sub].track_number}">{display_clean($audio_track_list[sub].title)}</span>
+                <span style="display: block;" id="span_at_{$audio_track_list[sub].track_number}"{if $audio_track_list[sub].hidden} class="text-muted"{/if}>
+                    {display_clean($audio_track_list[sub].title)}
+                    <span class="label label-warning{if !$audio_track_list[sub].hidden} hidden{/if}">{lang code='audio_track_hidden'}</span>
+                </span>
                 <input type="text" class="form-control" value="{display_clean($audio_track_list[sub].title)}" id="edit_at_{$audio_track_list[sub].track_number}" style="display:none; width: 80%;">
                 <div style="text-align: center; vertical-align: middle;display: none;" id="at_buttons-{$audio_track_list[sub].track_number}">
                     <span class="glyphicon glyphicon-ok-circle confirm_update_translation" title="{lang code='confirm'}" style="color:#87b87f;font-size:1.5em;cursor:pointer;" onclick="saveAudioTrack('{$audio_track_list[sub].track_number}');"></span>
@@ -31,11 +34,18 @@
                                 {lang code='edit'}
                             </a>
                         </li>
-                        <li role="presentation">
-                            <a role="menuitem" tabindex="-1" style="cursor:pointer;" onclick="deleteAudioTrack('{$audio_track_list[sub].track_number}')">
-                                {lang code='delete'}
-                            </a>
-                        </li>
+                        {if Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999')}
+                            <li role="presentation" class="hide-audio-track{if $audio_track_list[sub].hidden} hidden{/if}">
+                                <a role="menuitem" tabindex="-1" style="cursor:pointer;" onclick="setAudioTrackHidden('{$audio_track_list[sub].track_number}', 1)">
+                                    {lang code='hide'}
+                                </a>
+                            </li>
+                            <li role="presentation" class="show-audio-track{if !$audio_track_list[sub].hidden} hidden{/if}">
+                                <a role="menuitem" tabindex="-1" style="cursor:pointer;" onclick="setAudioTrackHidden('{$audio_track_list[sub].track_number}', 0)">
+                                    {lang code='display'}
+                                </a>
+                            </li>
+                        {/if}
                     </ul>
                 </div>
             </td>

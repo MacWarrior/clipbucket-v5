@@ -15,8 +15,9 @@
                 {if config('chromecast')=='yes'}
                     <li><input type="submit" name="check_castable_selected"  value="{lang code='castable_status_check'}"></li>
                 {/if}
-                <li><input type="submit" name="update_bits_color_selected"  value="{lang code='update_bits_color'}"></li>
+                <li><input type="submit" name="regenerate_audio_tracks"  value="{lang code='regenerate_audio_tracks'}"></li>
                 <li><input type="submit" name="delete_selected" onclick="return _cb.confirm_it('Are you sure you want to delete selected video(s)')" value="{lang code='delete'}"></li>
+                <li><input type="submit" name="update_bits_color_selected"  value="{lang('update_bits_color')}"></li>
             </ul>
         </div>
     </h2>
