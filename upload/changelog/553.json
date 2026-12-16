@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"252",
+  "revision":"257",
   "status":"stable",
   "detail":[
     {
@@ -76,6 +76,7 @@
         ,"Fix categories creation display"
         ,"Fix settings display"
         ,"Fix collection management display"
+        ,"Fix possible submenu display issue"
       ]
     },
     {
@@ -230,6 +231,7 @@
         "Translate hardcoded texts"
         ,"Fix possible not-updated translations"
         ,"Fix missing translation"
+        ,"Implement video pages translations"
       ]
     },
     {
@@ -244,6 +246,8 @@
         "Implement fullscreen toggle through double click"
         ,"Implement multilangue with MP4 files"
         ,"Implement theater mod"
+        ,"Fix chromecast button on mobile (<i>#981</i>)"
+        ,"Integrate cast lib"
       ]
     },
     {
