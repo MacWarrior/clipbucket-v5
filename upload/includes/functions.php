@@ -394,7 +394,7 @@ function getCategoryList($params = [])
         case 'u':
         case 'channels':
             $type = 'user';
-            $type_option = 'enable_all_categ_for_collection';
+            $type_option = 'enable_all_categ_for_channel';
             break;
         case 'collection':
         case 'collections':
@@ -1718,6 +1718,7 @@ function validate_cb_form($input, $array): void
 {
     //Check the Collpase Category Checkboxes
     if (is_array($input)) {
+        $block = false;
         foreach ($input as $field) {
             $field['name'] = formObj::rmBrackets($field['name']);
             $title = $field['title'];
