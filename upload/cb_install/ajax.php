@@ -22,7 +22,18 @@ $dbname = $_POST['dbname'];
 $dbprefix = $_POST['dbprefix'];
 $dbport = $_POST['dbport'];
 $reset_db = $_POST['reset_db'] ?? false;
-
+$fields = [$dbhost, $dbname, $dbuser, $dbprefix];
+if (!is_numeric($dbport)) {
+    $result['err'][] = "<span class='alert'>Invalid character in : " . $dbport . '</span>';
+}
+foreach ($fields as $field) {
+    if (preg_match('/[^a-zA-Z0-9-_.]/', $field)) {
+        $result['err'][] = "<span class='alert'>Invalid character in : " . $field . '</span>';
+    }
+}
+if ($result['err']) {
+    die(json_encode($result));
+}
 try{
     $cnnct = mysqli_connect($dbhost, $dbuser, $dbpass, null, $dbport);
 
