@@ -27,5 +27,10 @@ class MWIP extends \Migration
                 'name' => 'categories_default_sort_id_ibfk_1'
             ]
         ]);
+
+        self::generateTranslation('update_category_order', [
+            'fr'=>'Mettre à jour l\'ordre des catégories',
+            'en'=>'Update category order'
+        ]);
     }
 }

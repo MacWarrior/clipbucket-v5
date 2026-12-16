@@ -2499,4 +2499,5 @@ VALUES ('theater_mode'),
         ('settings_description_audio_api_notification'),
         ('settings_description_enable_theater_mode'),
         ('settings_description_remember_theater_mode'),
-       ('preview');
+       ('preview'),
+       ('update_category_order');
