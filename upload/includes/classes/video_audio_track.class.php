@@ -5,12 +5,19 @@ class VideoAudioTrack
     private static string $tablename = 'video_audio_tracks';
     /**
      * @param int $videoid
+     * @param bool $visible_only
      * @return array
      * @throws Exception
      */
-    public static function getAudioTracks(int $videoid): array
+    public static function getAudioTracks(int $videoid, bool $visible_only = false): array
     {
-        $sql = 'SELECT * FROM ' . tbl(self::$tablename) . ' WHERE videoid = ' . $videoid . ' ORDER BY `order` ';
+        $can_hide = Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999');
+        $sql = 'SELECT `videoid`, `track_number`, `title`, `order`, ' . ($can_hide ? '`hidden`' : '0 AS `hidden`')
+            . ' FROM ' . tbl(self::$tablename) . ' WHERE videoid = ' . $videoid;
+        if ($visible_only && $can_hide) {
+            $sql .= ' AND `hidden` = 0';
+        }
+        $sql .= ' ORDER BY `order`';
         return Clipbucket_db::getInstance()->_select($sql);
     }
 
@@ -62,9 +69,13 @@ class VideoAudioTrack
      * @return bool
      * @throws Exception
      */
-    public static function deleteAudioTrack($params): bool
+    public static function setAudioTrackHidden($params): bool
     {
-        $sql = 'DELETE FROM ' . tbl(self::$tablename) . ' WHERE `videoid` = ' . (int)$params['videoid'] . ' AND `track_number` = ' . (int)$params['track_number'];
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999')) {
+            return false;
+        }
+
+        $sql = 'UPDATE ' . tbl(self::$tablename) . ' SET `hidden` = ' . (int)$params['hidden'] . ' WHERE `videoid` = ' . (int)$params['videoid'] . ' AND `track_number` = ' . (int)$params['track_number'];
         return (bool)Clipbucket_db::getInstance()->execute($sql);
     }
 

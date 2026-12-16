@@ -2504,4 +2504,6 @@ VALUES ('theater_mode'),
        ('selected_video_have_their_audio_track_regenerate'),
        ('regenerate_audio_tracks_failed'),
        ('regenerate_audio_tracks_label'),
-       ('regenerate_audio_tracks_description');
+       ('regenerate_audio_tracks_description'),
+       ('hide'),
+       ('audio_track_hidden');

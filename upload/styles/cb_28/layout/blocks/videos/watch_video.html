@@ -9,7 +9,7 @@
             {lang code="bits_color_compatibility"}
         </span>
     {/if}
-    {if config('audio_api_notification') == 'yes' && $video.file_type == 'mp4' && count(VideoAudioTrack::getAudioTracks($video.videoid)) > 1}
+    {if config('audio_api_notification') == 'yes' && $video.file_type == 'mp4' && count(VideoAudioTrack::getAudioTracks($video.videoid, true)) > 1}
         <span class="label label-warning hidden warning_audio_api" style="font-size:1em;display:table;margin:0 auto 10px;white-space:normal;">
             {lang('audio_api_notification', '<a href="'|cat:cbpage::getInstance()->page_link(cbpage::getInstance()->getPageFromName('activate_audio_api'))|cat:'">'|cat:lang('here')|cat:'</a>')}
         </span>

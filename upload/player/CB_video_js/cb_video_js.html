@@ -315,7 +315,7 @@
         cb_player_obj.ready(() => {
             const controlBar = cb_player_obj.controlBar;
 
-            if (video_audio_tracks.length > 1 && hasAudioTracksApi) {
+            if (hasAudioTracksApi && video_audio_tracks.length > 0) {
                 if (controlBar.audioTrackButton) {
                     controlBar.removeChild(controlBar.audioTrackButton);
                 }
@@ -387,10 +387,19 @@
 
                 this.controlText('Audio');
                 this.dbTracks = options.dbTracks || [];
-                player.on('loadedmetadata', () => {
+                const updateTracks = () => {
                     this.update();
                     this.selectFirstDbTrack();
-                });
+                    if (this.menuTracks.length <= 1) {
+                        this.hide();
+                    } else {
+                        this.show();
+                    }
+                };
+                player.on('loadedmetadata', updateTracks);
+                if (player.readyState() >= 1) {
+                    updateTracks();
+                }
 
                 player.on('audiochange', () => {
                     this.updateSelectedState();
@@ -415,7 +424,7 @@
                         dbTrack: meta || null,
                         menuItem: null
                     };
-                });
+                }).filter(item => item.dbTrack?.hidden != 1);
                 this.menuTracks.sort((a, b) => a.order - b.order);
 
                 return this.menuTracks.map(item => {
@@ -432,19 +441,20 @@
             }
 
             findDbTrack(track, index) {
-                return this.dbTracks.find(db =>
+                return this.dbTracks?.find(db =>
                     db.track_number == index
                 );
             }
 
             selectFirstDbTrack() {
-                if (!this.menuTracks || this.menuTracks.length === 0) {
-                    return;
+                const audioTracks = this.player_.audioTracks();
+                for (let i = 0; i < audioTracks.length; i++) {
+                    audioTracks[i].enabled = false;
                 }
 
-                this.menuTracks.forEach(item => {
-                    item.nativeTrack.enabled = false;
-                });
+                if (!this.menuTracks.length) {
+                    return;
+                }
 
                 this.menuTracks[0].nativeTrack.enabled = true;
 

@@ -1464,6 +1464,7 @@ CREATE TABLE IF NOT EXISTS `{tbl_prefix}video_audio_tracks`
     `track_number` TINYINT     NULL,
     `title`        VARCHAR(64) NOT NULL,
     `order`        TINYINT     NOT NULL,
+    `hidden`       TINYINT(1)  NOT NULL DEFAULT 0,
     PRIMARY KEY (`videoid`, `track_number`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4

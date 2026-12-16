@@ -172,27 +172,23 @@ function pageViewHistory(page) {
     getViewHistory(videoid, page);
 }
 
-function deleteAudioTrack(number) {
-    if (confirm_it(lang_confirm_delete_audio_track.replace('%s', number))) {
-        $.ajax({
-            url: admin_url + 'actions/audio_track_delete.php',
-            type: "POST",
-            data: {videoid: videoid, track_number: number},
-            dataType: 'json',
-            beforeSend: function () {
-                showSpinner();
-            },
-            success: function (result) {
-                $('.page-content').prepend(result['msg']);
-                if (result['success'] === true) {
-                    $('#manageAudioTracks tbody tr[data-id="' + number + '"]').remove();
-                }
-            },
-            complete: function () {
-                hideSpinner();
+function setAudioTrackHidden(number, hidden) {
+    showSpinner();
+    $.ajax({
+        url: admin_url + 'actions/audio_track_delete.php',
+        type: "POST",
+        data: {videoid: videoid, track_number: number, hidden: hidden},
+        dataType: 'json',
+        success: function (result) {
+            $('.page-content').prepend(result['msg']);
+            if (result['success'] === true) {
+                const row = $('#manageAudioTracks tbody tr[data-id="' + number + '"]');
+                $('#span_at_' + number).toggleClass('text-muted', !!hidden);
+                row.find('.label, .show-audio-track').toggleClass('hidden', !hidden);
+                row.find('.hide-audio-track').toggleClass('hidden', !!hidden);
             }
-        });
-    }
+        }
+    }).always(() => hideSpinner());
 }
 
 function editAudioTrack(number) {

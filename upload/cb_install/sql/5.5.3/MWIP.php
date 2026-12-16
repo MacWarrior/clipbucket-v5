@@ -11,6 +11,21 @@ class MWIP extends \Migration
      */
     public function start()
     {
+        self::alterTable('ALTER TABLE `{tbl_prefix}video_audio_tracks` ADD COLUMN `hidden` TINYINT(1) NOT NULL DEFAULT 0', [], [
+            'table' => 'video_audio_tracks',
+            'column' => 'hidden'
+        ]);
+
+        self::generateTranslation('hide', [
+            'fr' => 'Masquer',
+            'en' => 'Hide'
+        ]);
+
+        self::generateTranslation('audio_track_hidden', [
+            'fr' => 'Masquée',
+            'en' => 'Hidden'
+        ]);
+
         self::generateTranslation('regenerate_audio_tracks', [
             'fr' => 'Régénérer les pistes audio',
             'en' => 'Regenerate audio tracks'
