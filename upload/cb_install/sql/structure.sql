@@ -106,7 +106,8 @@ CREATE TABLE `{tbl_prefix}config` (
   `configid` int(20) NOT NULL,
   `name` varchar(100) NOT NULL DEFAULT '',
   `value` mediumtext NOT NULL,
-  `allow_stat` BOOL DEFAULT TRUE
+  `allow_stat` BOOL DEFAULT TRUE,
+  `description_key` varchar(191) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
 CREATE TABLE `{tbl_prefix}contacts` (
@@ -1454,6 +1455,19 @@ ALTER TABLE `{tbl_prefix}collections`
     ADD CONSTRAINT `collection_default_poster_ibfk_1` FOREIGN KEY (default_poster) REFERENCES `{tbl_prefix}collection_image` (id_collection_image) ON DELETE SET NULL;
 ALTER TABLE `{tbl_prefix}collections`
     ADD CONSTRAINT `collection_default_backdrop_ibfk_1` FOREIGN KEY (default_backdrop) REFERENCES `{tbl_prefix}collection_image` (id_collection_image) ON DELETE SET NULL;
+
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}video_audio_tracks`
+(
+    `videoid`      BIGINT(20)  NOT NULL,
+    `track_number` TINYINT     NULL,
+    `title`        VARCHAR(64) NOT NULL,
+    `order`        TINYINT     NOT NULL,
+    PRIMARY KEY (`videoid`, `track_number`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE utf8mb4_unicode_520_ci;
+ALTER TABLE `{tbl_prefix}video_audio_tracks`
+    ADD CONSTRAINT `video_audio_tracks_ibfk_1` FOREIGN KEY (`videoid`) REFERENCES `{tbl_prefix}video` (`videoid`) ON DELETE RESTRICT ON UPDATE NO ACTION;
 
 CREATE TABLE IF NOT EXISTS `{tbl_prefix}email_template_translations` (
     id_email_template INT    NOT NULL,

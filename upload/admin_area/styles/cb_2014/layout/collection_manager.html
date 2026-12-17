@@ -44,13 +44,13 @@
                     </td>
                     <td>
                         <div class="row">
-                            <div class="col-md-10">
+                            <div class="col-md-12">
                                 <div class="row">
-                                    <div class="col-md-3">
+                                    <div class="col-lg-3 col-md-5 col-sm-6" >
                                         <img src="{Collections::getInstance()->coll_first_thumb($collections[list],'s')}" class="{if config('keep_ratio_photo') && $collections[list].type == 'photos'} crop_image {/if} img-responsive" alt="collection thumb "
                                              style="max-height: 105px; max-width: 168px;"/>
                                     </div>
-                                    <div class="col-md-9">
+                                    <div class="col-lg-9 col-md-7 col-sm-6">
                                         <a href="{DirPath::getUrl('admin_area')}edit_collection.php?collection={$collections[list].collection_id}">
                                             {display_clean($collections[list].collection_name)}
                                         </a>
@@ -112,7 +112,14 @@
                                 {else}
                                     <li><a role="menuitem" tabindex="-1" href="?make_public={$collections[list].collection_id}">{lang code='make_public'}</a></li>
                                 {/if}
-
+                                <li><a role="menuitem" href="{DirPath::getUrl('admin_area')}manage_items.php?collection={$collections[list].collection_id}&amp;type={$collections[list].type}">{lang code='manage_items'}</a></li>
+                                <li><a role="menuitem" href="{DirPath::getUrl('admin_area')}manage_thumb_collection.php?collection={$collections[list].collection_id}&amp;type=thumbnail">{lang('manage_x', lang('thumbs'))}</a></li>
+                                {if config('enable_collection_poster') == 'yes'}
+                                    <li><a role="menuitem" href="{DirPath::getUrl('admin_area')}manage_thumb_collection.php?collection={$collections[list].collection_id}&amp;type=poster">{lang('manage_x', lang('posters'))}</a></li>
+                                {/if}
+                                {if config('enable_collection_backdrop') == 'yes'}
+                                    <li><a role="menuitem" href="{DirPath::getUrl('admin_area')}manage_thumb_collection.php?collection={$collections[list].collection_id}&amp;type=backdrop">{lang('manage_x', lang('backdrop'))}</a></li>
+                                {/if}
                                 <li class="divider"></li>
                                 <li role="presentation"><a role="menuitem" tabindex="-1" href="?delete_collection={$collections[list].collection_id}">{lang code='delete'}</a></li>
                             </ul>

@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"245",
+  "revision":"257",
   "status":"stable",
   "detail":[
     {
@@ -24,6 +24,8 @@
         ,"Implement many action logs"
         ,"Implement pages translation"
         ,"Implement languages flags selection"
+        ,"Implement setting search engine"
+        ,"Implement videos addition directly from collections"
         ,"Update advanced settings display"
         ,"Update video & photos thumbs regeneration tools"
         ,"Update video allowed extensions display"
@@ -35,6 +37,7 @@
         ,"Update mass upload cache usage"
         ,"Update page management UX/UI"
         ,"Update secure SMTP settings"
+        ,"Update video preview display"
         ,"Add links to flagged tags"
         ,"Hide poster & backdrop tabs when empty on video edition page"
         ,"Only show template editor menu while in dev mode"
@@ -72,6 +75,8 @@
         ,"Fix SEO URLs"
         ,"Fix categories creation display"
         ,"Fix settings display"
+        ,"Fix collection management display"
+        ,"Fix possible submenu display issue"
       ]
     },
     {
@@ -95,10 +100,12 @@
         ,"Implement custom thumbnails upload before the end of video conversion"
         ,"Implement collection custom thumbnails, backdrop & posters"
         ,"Implement featured collections display options"
+        ,"Implement videos addition directly from collections"
         ,"Update media rating"
         ,"Update collection management"
         ,"Update TMDB search interface"
         ,"Update video upload form"
+        ,"Update video preview display"
         ,"Add signup date of birth calendar icon"
         ,"Add video rating display on search results page"
         ,"Add redirect to new collections after creation"
@@ -143,6 +150,7 @@
         ,"Fix personnal messages notification emails"
         ,"Fix possible empty login"
         ,"Fix possible collection order display issue"
+        ,"Fix SQL error on comments"
       ]
     },
     {
@@ -223,6 +231,7 @@
         "Translate hardcoded texts"
         ,"Fix possible not-updated translations"
         ,"Fix missing translation"
+        ,"Implement video pages translations"
       ]
     },
     {
@@ -235,6 +244,10 @@
       "title": "Player",
       "description": [
         "Implement fullscreen toggle through double click"
+        ,"Implement multilangue with MP4 files"
+        ,"Implement theater mod"
+        ,"Fix chromecast button on mobile (<i>#981</i>)"
+        ,"Integrate cast lib"
       ]
     },
     {

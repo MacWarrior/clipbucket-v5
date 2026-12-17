@@ -84,15 +84,14 @@ class Language
         $this->loadTranslations($this->lang_id);
     }
 
-    public static function getActiveLangById($id)
+    private static function getActiveLangById($id)
     {
-        if ((!is_int($id) && !is_string($id)) || !ctype_digit((string)$id) || (int)$id < 1) {
+        if (!is_int($id) && !is_string($id)) {
             return false;
         }
-        return Clipbucket_db::getInstance()->_select('SELECT * FROM ' . tbl('languages') . ' WHERE language_id = ' . (int)$id .
-            " AND language_active = 'yes' LIMIT 1")[0] ?? false;
+        $language = self::getLangById($id);
+        return ($language['language_active'] ?? 'no') === 'yes' ? $language : false;
     }
-
 
     public static function getProfileLanguage($user_id, string $address = ''): ?int
     {
