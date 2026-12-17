@@ -5079,10 +5079,6 @@ textarea#comment_box {
     border: 2px solid #000;
   }
 
-  .newuser-links>li.myaccount-dd a> {
-    margin: 0 auto;
-  }
-
   .newuser-links>li.myaccount-dd a {
     padding: 0;
   }

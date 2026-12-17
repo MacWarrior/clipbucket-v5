@@ -639,6 +639,13 @@ a[role='menuitem'] {
     flex-grow: 1;
 }
 
+@media (min-width: 992px) {
+    .email-field-row {
+        display: flex;
+        align-items: center;
+    }
+}
+
 .conversion_log p.title{
     margin: 0;
     font-weight: bold;

@@ -10,14 +10,30 @@ $only_admin = (User::getInstance()->getAll([
     ]) == 1 );
 assign('only_admin', $only_admin);
 
+$account_languages = [];
+if (EmailTemplate::translationsEnabled()) {
+    $account_languages = EmailTemplate::getLanguages(true);
+    assign('account_languages', $account_languages);
+    assign('account_language', Language::getProfileLanguage(User::getInstance()->getCurrentUserID()));
+}
+
 //Updating Profile
 if (isset($_POST['update_profile'])) {
     $array = $_POST;
     $array['userid'] = User::getInstance()->getCurrentUserID();
+    if (($array['selected_language'] ?? null) === '') {
+        unset($array['selected_language']);
+    }
     /*Checks profile fields data*/
     $post_clean = profile_fileds_check($array);
     if ($post_clean) {
         userquery::getInstance()->update_user($array);
+        if ($account_languages && isset($array['selected_language']) && !error()) {
+            if (Session::isCookieConsent('cb_lang')) {
+                Session::setCookie('cb_lang', (int)$array['selected_language']);
+            }
+            addErrorHandlerMessagesToSessionMessageHandler('all', DirPath::getUrl('root') . 'edit_account.php?mode=account');
+        }
     }
 
 }

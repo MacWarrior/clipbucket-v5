@@ -3440,6 +3440,17 @@ class userquery extends CBCategory
             }
         }
 
+        if (EmailTemplate::translationsEnabled() && isset($array['selected_language'])
+            && (int)$array['userid'] === (int)User::getInstance()->getCurrentUserID()) {
+            $language = Language::getActiveLangById($array['selected_language']);
+            if ($language) {
+                $query_field[] = 'selected_language';
+                $query_val[] = $language['language_id'];
+            } else {
+                e(lang('language_does_not_exist'));
+            }
+        }
+
         if (!error() && is_array($uquery_field)) {
             Clipbucket_db::getInstance()->update(tbl($this->dbtbl['users']), $uquery_field, $uquery_val, " userid='" . mysql_clean($array['userid']) . "'");
             e(lang('usr_upd_succ_msg'), 'm');
@@ -3454,7 +3465,10 @@ class userquery extends CBCategory
                 'action_obj_id' => $array['userid']
             ]);
 
-            Clipbucket_db::getInstance()->update(tbl($this->dbtbl['user_profile']), $query_field, $query_val, " userid='" . mysql_clean($array['userid']) . "'");
+            if (!Clipbucket_db::getInstance()->update(tbl($this->dbtbl['user_profile']), $query_field, $query_val, " userid='" . mysql_clean($array['userid']) . "'")) {
+                e(lang('technical_error'));
+                return;
+            }
 
             if ($array['allow_subscription'] == 'no') {
                 $this->unsubscrib_no_friends($array['userid']);
@@ -4503,6 +4517,11 @@ class userquery extends CBCategory
             if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '117')) {
                 $fields_list[] = 'voters';
                 $fields_data[] = '';
+            }
+
+            if (EmailTemplate::translationsEnabled()) {
+                $fields_list[] = 'selected_language';
+                $fields_data[] = Language::getDefaultLanguage()['language_id'];
             }
 
             Clipbucket_db::getInstance()->insert(tbl(userquery::getInstance()->dbtbl['user_profile']), $fields_list, $fields_data);
