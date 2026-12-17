@@ -42,7 +42,8 @@ INSERT INTO `{tbl_prefix}email_template` (code, is_default, is_deletable, disabl
     ('main', TRUE, FALSE, FALSE);
 
 INSERT INTO `{tbl_prefix}email_template_translations` (id_email_template, id_language, content, content_txt) VALUES
-    ((SELECT id_email_template FROM `{tbl_prefix}email_template` WHERE code = 'main'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'en'), '<!DOCTYPE html>\\r\\n<html>\\r\\n<body style=\\\"margin:0; padding:0; background-color:#EEEEEE; font-family:\\\'Open Sans\\\', sans-serif;\\\">\\r\\n  <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"border-collapse:collapse; min-width:320px; font-family:\\\'Open Sans\\\', sans-serif;\\\">\\r\\n    <tr>\\r\\n      <td style=\\\"padding:0; margin:0;\\\">\\r\\n\\r\\n        <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0080B4\\\" style=\\\"background-color:#0080B4;\\\">\\r\\n          <tr>\\r\\n            <td align=\\\"center\\\" style=\\\"padding-top:20px; padding-bottom:10px;\\\">\\r\\n              <table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"background-color:#FFFFFF; border-radius:10px;\\\">\\r\\n                <tr>\\r\\n                  <td align=\\\"center\\\" style=\\\"padding:5px;\\\">\\r\\n                    <a href=\\\"{{baseurl}}\\\">\\r\\n                      <img src=\\\"{{logo_url}}\\\" alt=\\\"{{website_title}}\\\" title=\\\"{{website_title}}\\\" style=\\\"border-radius:10px; display:block; max-width:100%; height:auto;\\\">\\r\\n                    </a>\\r\\n                  </td>\\r\\n                </tr>\\r\\n              </table>\\r\\n            </td>\\r\\n          </tr>\\r\\n          <tr>\\r\\n            <td align=\\\"center\\\" style=\\\"color:white; font-size:22px; font-family:\\\'Open Sans\\\', sans-serif; padding-bottom:40px;\\\">\\r\\n              {{website_title}}\\r\\n            </td>\\r\\n          </tr>\\r\\n        </table>\\r\\n\\r\\n        <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#EEEEEE\\\" style=\\\"background-color:#EEEEEE;\\\">\\r\\n          <tr>\\r\\n            <td align=\\\"center\\\">\\r\\n              <table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"width:90%; max-width:90%; background-color:#FFFFFF; border-radius:10px; min-width:320px;min-height:100px;margin-top:-20px;\\\">\\r\\n                <tr>\\r\\n                  <td style=\\\"padding:20px; font-family:\\\'Open Sans\\\', sans-serif; font-size:13px; color:#000000; min-height:100px;\\\">\\r\\n                    {{email_content}}\\r\\n                  </td>\\r\\n                </tr>\\r\\n              </table>\\r\\n            </td>\\r\\n          </tr>\\r\\n\\r\\n          <tr>\\r\\n            <td align=\\\"center\\\" style=\\\"padding-bottom:20px;\\\">\\r\\n              <table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"width:90%; max-width:90%; background-color:#0080B4; border-radius:10px; margin-top:20px; min-width:320px;\\\">\\r\\n                <tr>\\r\\n                  <td style=\\\"padding:10px;\\\">\\r\\n                    <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\">\\r\\n                      <tr>\\r\\n                        <td width=\\\"60\\\" align=\\\"left\\\" valign=\\\"middle\\\">\\r\\n                          <table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"background-color:#FFFFFF; border-radius:10px;\\\">\\r\\n                            <tr>\\r\\n                              <td align=\\\"center\\\" style=\\\"padding:0;\\\">\\r\\n                                <a href=\\\"{{baseurl}}\\\">\\r\\n                                  <img\\r\\n                                    src=\\\"{{favicon_url}}\\\"\\r\\n                                    alt=\\\"{{website_title}}\\\"\\r\\n                                    title=\\\"{{website_title}}\\\"\\r\\n                                    width=\\\"50\\\"\\r\\n                                    height=\\\"50\\\"\\r\\n                                    style=\\\"width:50px; height:50px; border-radius:10px; display:block;\\\">\\r\\n                                </a>\\r\\n                              </td>\\r\\n                            </tr>\\r\\n                          </table>\\r\\n                        </td>\\r\\n                        <td align=\\\"center\\\" valign=\\\"middle\\\" style=\\\"font-family:\\\'Open Sans\\\', sans-serif; font-size:14px; color:#FFFFFF;\\\">\\r\\n                          &copy;ClipBucketV5, maintained by <a href=\\\"https://oxygenz.fr\\\" style=\\\"color:#FFFFFF; text-decoration:none;\\\">Oxygenz</a>\\r\\n                        </td>\\r\\n                      </tr>\\r\\n                    </table>\\r\\n                  </td>\\r\\n                </tr>\\r\\n              </table>\\r\\n            </td>\\r\\n          </tr>\\r\\n\\r\\n        </table>\\r\\n\\r\\n      </td>\\r\\n    </tr>\\r\\n  </table>\\r\\n</body>\\r\\n</html>\\r\\n', '');
+    ((SELECT id_email_template FROM `{tbl_prefix}email_template` WHERE code = 'main'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'en'), '<!DOCTYPE html>\\r\\n<html>\\r\\n<body style=\\\"margin:0; padding:0; background-color:#EEEEEE; font-family:\\\'Open Sans\\\', sans-serif;\\\">\\r\\n  <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"border-collapse:collapse; min-width:320px; font-family:\\\'Open Sans\\\', sans-serif;\\\">\\r\\n    <tr>\\r\\n      <td style=\\\"padding:0; margin:0;\\\">\\r\\n\\r\\n        <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0080B4\\\" style=\\\"background-color:#0080B4;\\\">\\r\\n          <tr>\\r\\n            <td align=\\\"center\\\" style=\\\"padding-top:20px; padding-bottom:10px;\\\">\\r\\n              <table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"background-color:#FFFFFF; border-radius:10px;\\\">\\r\\n                <tr>\\r\\n                  <td align=\\\"center\\\" style=\\\"padding:5px;\\\">\\r\\n                    <a href=\\\"{{baseurl}}\\\">\\r\\n                      <img src=\\\"{{logo_url}}\\\" alt=\\\"{{website_title}}\\\" title=\\\"{{website_title}}\\\" style=\\\"border-radius:10px; display:block; max-width:100%; height:auto;\\\">\\r\\n                    </a>\\r\\n                  </td>\\r\\n                </tr>\\r\\n              </table>\\r\\n            </td>\\r\\n          </tr>\\r\\n          <tr>\\r\\n            <td align=\\\"center\\\" style=\\\"color:white; font-size:22px; font-family:\\\'Open Sans\\\', sans-serif; padding-bottom:40px;\\\">\\r\\n              {{website_title}}\\r\\n            </td>\\r\\n          </tr>\\r\\n        </table>\\r\\n\\r\\n        <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#EEEEEE\\\" style=\\\"background-color:#EEEEEE;\\\">\\r\\n          <tr>\\r\\n            <td align=\\\"center\\\">\\r\\n              <table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"width:90%; max-width:90%; background-color:#FFFFFF; border-radius:10px; min-width:320px;min-height:100px;margin-top:-20px;\\\">\\r\\n                <tr>\\r\\n                  <td style=\\\"padding:20px; font-family:\\\'Open Sans\\\', sans-serif; font-size:13px; color:#000000; min-height:100px;\\\">\\r\\n                    {{email_content}}\\r\\n                  </td>\\r\\n                </tr>\\r\\n              </table>\\r\\n            </td>\\r\\n          </tr>\\r\\n\\r\\n          <tr>\\r\\n            <td align=\\\"center\\\" style=\\\"padding-bottom:20px;\\\">\\r\\n              <table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"width:90%; max-width:90%; background-color:#0080B4; border-radius:10px; margin-top:20px; min-width:320px;\\\">\\r\\n                <tr>\\r\\n                  <td style=\\\"padding:10px;\\\">\\r\\n                    <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\">\\r\\n                      <tr>\\r\\n                        <td width=\\\"60\\\" align=\\\"left\\\" valign=\\\"middle\\\">\\r\\n                          <table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"background-color:#FFFFFF; border-radius:10px;\\\">\\r\\n                            <tr>\\r\\n                              <td align=\\\"center\\\" style=\\\"padding:0;\\\">\\r\\n                                <a href=\\\"{{baseurl}}\\\">\\r\\n                                  <img\\r\\n                                    src=\\\"{{favicon_url}}\\\"\\r\\n                                    alt=\\\"{{website_title}}\\\"\\r\\n                                    title=\\\"{{website_title}}\\\"\\r\\n                                    width=\\\"50\\\"\\r\\n                                    height=\\\"50\\\"\\r\\n                                    style=\\\"width:50px; height:50px; border-radius:10px; display:block;\\\">\\r\\n                                </a>\\r\\n                              </td>\\r\\n                            </tr>\\r\\n                          </table>\\r\\n                        </td>\\r\\n                        <td align=\\\"center\\\" valign=\\\"middle\\\" style=\\\"font-family:\\\'Open Sans\\\', sans-serif; font-size:14px; color:#FFFFFF;\\\">\\r\\n                          &copy;ClipBucketV5, maintained by <a href=\\\"https://oxygenz.fr\\\" style=\\\"color:#FFFFFF; text-decoration:none;\\\">Oxygenz</a>\\r\\n                        </td>\\r\\n                      </tr>\\r\\n                    </table>\\r\\n                  </td>\\r\\n                </tr>\\r\\n              </table>\\r\\n            </td>\\r\\n          </tr>\\r\\n\\r\\n        </table>\\r\\n\\r\\n      </td>\\r\\n    </tr>\\r\\n  </table>\\r\\n</body>\\r\\n</html>\\r\\n', ''),
+    ((SELECT id_email_template FROM `{tbl_prefix}email_template` WHERE code = 'main'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '<!DOCTYPE html>\\r\\n<html>\\r\\n<body style=\\\"margin:0; padding:0; background-color:#EEEEEE; font-family:\\\'Open Sans\\\', sans-serif;\\\">\\r\\n  <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"border-collapse:collapse; min-width:320px; font-family:\\\'Open Sans\\\', sans-serif;\\\">\\r\\n    <tr>\\r\\n      <td style=\\\"padding:0; margin:0;\\\">\\r\\n\\r\\n        <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#0080B4\\\" style=\\\"background-color:#0080B4;\\\">\\r\\n          <tr>\\r\\n            <td align=\\\"center\\\" style=\\\"padding-top:20px; padding-bottom:10px;\\\">\\r\\n              <table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"background-color:#FFFFFF; border-radius:10px;\\\">\\r\\n                <tr>\\r\\n                  <td align=\\\"center\\\" style=\\\"padding:5px;\\\">\\r\\n                    <a href=\\\"{{baseurl}}\\\">\\r\\n                      <img src=\\\"{{logo_url}}\\\" alt=\\\"{{website_title}}\\\" title=\\\"{{website_title}}\\\" style=\\\"border-radius:10px; display:block; max-width:100%; height:auto;\\\">\\r\\n                    </a>\\r\\n                  </td>\\r\\n                </tr>\\r\\n              </table>\\r\\n            </td>\\r\\n          </tr>\\r\\n          <tr>\\r\\n            <td align=\\\"center\\\" style=\\\"color:white; font-size:22px; font-family:\\\'Open Sans\\\', sans-serif; padding-bottom:40px;\\\">\\r\\n              {{website_title}}\\r\\n            </td>\\r\\n          </tr>\\r\\n        </table>\\r\\n\\r\\n        <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" bgcolor=\\\"#EEEEEE\\\" style=\\\"background-color:#EEEEEE;\\\">\\r\\n          <tr>\\r\\n            <td align=\\\"center\\\">\\r\\n              <table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"width:90%; max-width:90%; background-color:#FFFFFF; border-radius:10px; min-width:320px;min-height:100px;margin-top:-20px;\\\">\\r\\n                <tr>\\r\\n                  <td style=\\\"padding:20px; font-family:\\\'Open Sans\\\', sans-serif; font-size:13px; color:#000000; min-height:100px;\\\">\\r\\n                    {{email_content}}\\r\\n                  </td>\\r\\n                </tr>\\r\\n              </table>\\r\\n            </td>\\r\\n          </tr>\\r\\n\\r\\n          <tr>\\r\\n            <td align=\\\"center\\\" style=\\\"padding-bottom:20px;\\\">\\r\\n              <table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"width:90%; max-width:90%; background-color:#0080B4; border-radius:10px; margin-top:20px; min-width:320px;\\\">\\r\\n                <tr>\\r\\n                  <td style=\\\"padding:10px;\\\">\\r\\n                    <table width=\\\"100%\\\" cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\">\\r\\n                      <tr>\\r\\n                        <td width=\\\"60\\\" align=\\\"left\\\" valign=\\\"middle\\\">\\r\\n                          <table cellpadding=\\\"0\\\" cellspacing=\\\"0\\\" border=\\\"0\\\" style=\\\"background-color:#FFFFFF; border-radius:10px;\\\">\\r\\n                            <tr>\\r\\n                              <td align=\\\"center\\\" style=\\\"padding:0;\\\">\\r\\n                                <a href=\\\"{{baseurl}}\\\">\\r\\n                                  <img\\r\\n                                    src=\\\"{{favicon_url}}\\\"\\r\\n                                    alt=\\\"{{website_title}}\\\"\\r\\n                                    title=\\\"{{website_title}}\\\"\\r\\n                                    width=\\\"50\\\"\\r\\n                                    height=\\\"50\\\"\\r\\n                                    style=\\\"width:50px; height:50px; border-radius:10px; display:block;\\\">\\r\\n                                </a>\\r\\n                              </td>\\r\\n                            </tr>\\r\\n                          </table>\\r\\n                        </td>\\r\\n                        <td align=\\\"center\\\" valign=\\\"middle\\\" style=\\\"font-family:\\\'Open Sans\\\', sans-serif; font-size:14px; color:#FFFFFF;\\\">\\r\\n                          &copy;ClipBucketV5, maintenu par <a href=\\\"https://oxygenz.fr\\\" style=\\\"color:#FFFFFF; text-decoration:none;\\\">Oxygenz</a>\\r\\n                        </td>\\r\\n                      </tr>\\r\\n                    </table>\\r\\n                  </td>\\r\\n                </tr>\\r\\n              </table>\\r\\n            </td>\\r\\n          </tr>\\r\\n\\r\\n        </table>\\r\\n\\r\\n      </td>\\r\\n    </tr>\\r\\n  </table>\\r\\n</body>\\r\\n</html>\\r\\n', '');
 
 INSERT INTO `{tbl_prefix}email` (code, id_email_template, is_deletable, disabled) VALUES
     ('share_video', (SELECT id_email_template FROM `{tbl_prefix}email_template` WHERE code = 'main'), 0, 0),
@@ -243,7 +244,186 @@ Have a nice day !', ''),
     Here is your authentification code : <b>{{mfa_code}}</b>
 
     <br/><br/>
-    Have a nice day !', '');
+    Have a nice day !', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'share_video'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] {{sender_username}} souhaite partager une vidéo avec vous', '<b>{{sender_username}}</b> souhaite partager une vidéo avec vous :
+
+    <div style="text-align:center;margin-top:10px;margin-bottom:10px;">
+        <a href="{{video_link}}">
+            <img src="{{video_thumb}}" title="{{video_title}}" alt="Miniature de la vidéo"><br/>
+            {{video_title}}
+        </a>
+    </div>
+
+    <div style="margin-bottom:10px;">
+        <b>Description de la vidéo</b> : <br/>
+        {{video_description}}
+    </div>
+
+    <div style="margin-bottom:10px;">
+        <b>Message personnel</b> : <br/>
+        {{sender_message}}
+    </div>', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'share_photo'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] {{sender_username}} souhaite partager une photo avec vous', '<b>{{sender_username}}</b> souhaite partager une photo avec vous :
+
+    <div style="text-align:center;margin-top:10px;margin-bottom:10px;">
+        <a href="{{photo_link}}">
+            <img src="{{photo_thumb}}" title="{{photo_title}}" alt="Miniature de la photo"><br/>
+            {{photo_title}}
+        </a>
+    </div>
+
+    <div style="margin-bottom:10px;">
+        <b>Description de la photo</b> : <br/>
+        {{photo_description}}
+    </div>
+
+    <div style="margin-bottom:10px;">
+        <b>Message personnel</b> : <br/>
+        {{sender_message}}
+    </div>', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'share_collection'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] {{sender_username}} souhaite partager une collection avec vous', '<b>{{sender_username}}</b> souhaite partager une collection ({{collection_type}}) avec vous :
+
+    <div style="text-align:center;margin-top:10px;margin-bottom:10px;">
+        <a href="{{collection_link}}">
+            <img src="{{collection_thumb}}" title="{{collection_title}}" alt="Miniature de la collection"><br/>
+            {{collection_title}}
+        </a>
+    </div>
+
+    <div style="margin-bottom:10px;">
+        <b>Description de la collection</b> : <br/>
+        {{collection_description}}
+    </div>
+
+    <div style="margin-bottom:10px;">
+        <b>Message personnel</b> : <br/>
+        {{sender_message}}
+    </div>', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'verify_account'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] Vérification de votre adresse e-mail', 'Bonjour <b>{{user_username}}</b>,
+    <br/><br/>
+    Merci de vous être inscrit sur <a href="{{baseurl}}">{{website_title}}</a> !<br/>
+    Pour confirmer votre adresse e-mail, <a href="{{baseurl}}activation.php?av_username={{user_username}}&avcode={{avcode}}">cliquez ici</a>.
+    <br/><br/>
+    Si le lien ne fonctionne pas, rendez-vous sur <a href="{{baseurl}}activation.php">{{baseurl}}activation.php</a><br/>
+    Utilisez votre code d’activation : <b>{{avcode}}</b>
+    <br/>Ce code expire dans 15 minutes.<br/><br/>
+    Bienvenue parmi nous !', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'private_message'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] {{sender_username}} vous a envoyé un message privé', 'Bonjour {{user_username}},
+    <br/><br/>
+    <b>{{sender_username}}</b> vous a envoyé un message privé :
+    <hr/>
+    Objet : <i>{{subject}}</i><br/>
+    "{{sender_message}}"
+    <hr/>
+    <a href="{{message_link}}">Consulter ma boîte de réception</a>', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'welcome_message'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] Bienvenue !', 'Bonjour <b>{{user_username}}</b>,
+    <br/><br/>
+    Bienvenue sur <a href="{{baseurl}}">{{website_title}}</a> !', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'password_reset_request'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] Réinitialisation de votre mot de passe', 'Bonjour <b>{{user_username}}</b>,
+    <br/><br/>
+    Vous avez demandé à réinitialiser votre mot de passe. Pour choisir un nouveau mot de passe, suivez ce lien : <br/>
+    <a href="{{reset_password_link}}">Réinitialiser mon mot de passe</a>
+    <hr/>
+    <br/>
+    Si le lien ne fonctionne pas, rendez-vous sur <a href="{{baseurl}}forgot.php?mode=reset_pass">{{baseurl}}forgot.php</a><br/>
+    Utilisez votre code d’activation : <b>{{avcode}}</b>
+    <br/>
+    Ce code expire dans 15 minutes.
+    <br/><br/>
+    <div style="text-align:center;font-weight:bold;">
+    Si vous n’êtes pas à l’origine de cette demande, ignorez ce message.
+    </div>
+    <hr/>', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'forgot_username_request'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] Votre nom d’utilisateur', 'Bonjour <b>{{user_username}}</b>,
+    <br/><br/>
+    Voici votre nom d’utilisateur : <b>{{user_username}}</b>.', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'friend_request'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] Demande d''amis de {{sender_username}}', 'Bonjour <b>{{user_username}}</b>,
+    <br/><br/>
+    <a href="{{profile_link}}"><b>{{sender_username}}</b></a> vous a envoyé une demande d''amis.<br/>
+    <hr/>
+    <div style="text-align:center;">
+    <a href="{{profile_link}}">Voir son profil</a><br/><br/>
+    <a href="{{request_link}}">Répondre à la demande d''amis</a>
+    </div>
+    <hr/>', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'friend_confirmation'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] Demande d''amis acceptée', 'Bonjour <b>{{user_username}}</b>,
+    <br/><br/>
+    <a href="{{profile_link}}" title="{{sender_username}}">{{sender_username}}</a> a accepté votre demande d''amis !<br/>
+    <hr/>
+    <div style="text-align:center;">
+    <a href="{{profile_link}}">Voir le profil de {{sender_username}}</a>
+    </div>
+    <hr/>', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'contact_form'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] Formulaire de contact', '<b>Nom</b> : {{sender_username}}<br/>
+    <b>Adresse e-mail</b> : {{sender_email}}<br/>
+    <b>Motif</b> : {{subject}}
+    <hr/>
+    <b>Message</b> :<br/>
+    {{sender_message}}
+    <hr/>', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'video_activation'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] Votre vidéo a été activée', 'Bonjour <b>{{user_username}}</b>,
+    <br/><br/>
+
+    Votre vidéo <a href="{{video_link}}" title="{{video_title}}">{{video_title}}</a> a été vérifiée et activée par notre équipe. Merci de l’avoir partagée !<br/>
+    <a href="{{video_link}}"><b>Voir la vidéo</b></a>.', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'user_comment'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] {{sender_username}} a laissé un commentaire sur {{subject}}', 'Bonjour <b>{{user_username}}</b>,
+    <br/><br/>
+    {{sender_username}} a laissé un commentaire sur {{object}} : <br/>
+    "{{sender_message}}"
+    <hr/>
+    <div style="text-align:center;">
+    <a href="{{comment_link}}">Voir le commentaire</a>
+    </div>
+    <hr/>', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'user_reply'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] {{sender_username}} a répondu à votre commentaire', 'Bonjour <b>{{user_username}}</b>,
+    <br/><br/>
+    {{sender_username}} a répondu à votre commentaire : <br/>
+    "{{sender_message}}"
+    <hr/>
+    <div style="text-align:center;">
+    <a href="{{comment_link}}">Voir le commentaire</a>
+    </div>
+    <hr/>', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'video_subscription'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] {{sender_username}} vient de publier une nouvelle vidéo', 'Bonjour <b>{{user_username}}</b>,
+    <br/><br/>
+    {{sender_username}} vient de publier une nouvelle vidéo !
+    <br/><br/>
+    <div style="text-align:center;">
+    <a href="{{video_link}}" title="{{video_title}}">
+            <img src="{{video_thumb}}" border="0" height="90" width="120"><br/>
+             {{video_title}}
+    </a>
+    </div>
+    <br/>
+    Description de la vidéo : {{video_description}}
+
+    <hr/>
+    <i>Vous recevez cet e-mail en raison de votre abonnement à {{sender_username}}. Vous pouvez gérer vos abonnements depuis votre compte.</i>
+    <hr/>', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'avcode_request'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] Activation de votre compte', 'Bonjour <b>{{user_username}}</b>,
+    <br/><br/>
+    Pour activer votre compte, <a href="{{baseurl}}activation.php?av_username={{user_username}}&avcode={{avcode}}">cliquez ici</a>.
+    <br/><br/>
+    Si le lien ne fonctionne pas, rendez-vous sur <a href="{{baseurl}}activation.php">{{baseurl}}activation.php</a><br/>
+    Utilisez votre code d’activation : <b>{{avcode}}</b>
+    <br/>
+    Ce code expire dans 15 minutes.
+    <br/><br/>
+    Bienvenue parmi nous !', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'verify_email'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] Vérification de votre adresse e-mail', 'Bonjour <b>{{user_username}}</b>,
+    <br/><br/>
+    Pour confirmer votre adresse e-mail, <a href="{{baseurl}}email_confirm.php?mode=email_confirm&av_username={{user_username}}&avcode={{avcode}}">cliquez ici</a>.
+    <br/><br/>
+    Si le lien ne fonctionne pas, rendez-vous sur <a href="{{baseurl}}email_confirm.php">{{baseurl}}email_confirm.php</a><br/>
+Utilisez votre code d’activation : <b>{{avcode}}</b>
+<br/>Ce code expire dans 15 minutes.<br/><br/>
+Bonne journée !', ''),
+    ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'mfa_code'), (SELECT language_id FROM `{tbl_prefix}languages` WHERE language_code = 'fr'), '[{{website_title}}] Authentification', 'Bonjour <b>{{user_username}}</b>,
+    <br/><br/>
+    Voici votre code d’authentification : <b>{{mfa_code}}</b>
+
+    <br/><br/>
+    Bonne journée !', '');
 
 INSERT IGNORE INTO `{tbl_prefix}email_variable_link` (`id_email`, `id_email_variable`)
 VALUES ((SELECT id_email FROM `{tbl_prefix}email` WHERE code = 'share_video' LIMIT 1), (SELECT id_email_variable FROM `{tbl_prefix}email_variable` WHERE code = 'sender_username' LIMIT 1)),

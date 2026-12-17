@@ -1,8 +1,10 @@
 <form method="post" enctype="multipart/form-data" name="email_edit" id="email_edit">
     <input name="id_email" value="{$email.id_email}" type="hidden"/>
-    <div class="row">
-        <div class="col-md-10">
+    <div class="row email-field-row">
+        <div class="col-md-2">
             <label for="email_id_email_template">{lang('email_template')}</label>
+        </div>
+        <div class="col-md-8">
             <select name="id_email_template" id="email_id_email_template">
                 {foreach from=$email_templates item=template}
                     <option value="{$template.id_email_template}"{if $template.id_email_template == $email.id_email_template || (!$email.id_email_template && $template.id_email_template == EmailTemplate::getDefaultId())} selected="selected"{/if}>{$template.code}</option>
@@ -14,7 +16,7 @@
         </div>
     </div>
     <hr>
-    <div class="row">
+    <div class="row email-field-row">
         <div class="col-md-2">
             <label for="email_code">{lang('code')}</label>
         </div>
