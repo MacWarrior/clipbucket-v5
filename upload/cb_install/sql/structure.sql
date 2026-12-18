@@ -106,7 +106,8 @@ CREATE TABLE `{tbl_prefix}config` (
   `configid` int(20) NOT NULL,
   `name` varchar(100) NOT NULL DEFAULT '',
   `value` mediumtext NOT NULL,
-  `allow_stat` BOOL DEFAULT TRUE
+  `allow_stat` BOOL DEFAULT TRUE,
+  `description_key` varchar(191) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_unicode_520_ci;
 
 CREATE TABLE `{tbl_prefix}contacts` (
@@ -356,6 +357,7 @@ CREATE TABLE `{tbl_prefix}users` (
   `country` varchar(20) NOT NULL DEFAULT 'PK',
   `level` int(6) NOT NULL DEFAULT 2,
   `avcode` mediumtext NOT NULL,
+  `password_reset_expires_at` BIGINT UNSIGNED NULL DEFAULT NULL,
   `doj` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `last_logged` datetime NOT NULL DEFAULT '1000-01-01 00:00:00',
   `num_visits` bigint(20) NOT NULL DEFAULT 0,
@@ -491,11 +493,9 @@ CREATE TABLE `{tbl_prefix}video` (
   `video_password` varchar(255) NOT NULL DEFAULT '',
   `username` text NULL DEFAULT NULL,
   `userid` int(11) NULL DEFAULT NULL,
-  `title` text DEFAULT NULL,
   `file_name` varchar(32) NOT NULL DEFAULT '',
   `file_type` VARCHAR(4) NULL DEFAULT NULL,
   `file_directory` varchar(25) NOT NULL DEFAULT '',
-  `description` text DEFAULT NULL,
   `broadcast` varchar(10) NOT NULL DEFAULT '',
   `location` mediumtext DEFAULT NULL,
   `datecreated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -673,10 +673,7 @@ ALTER TABLE `{tbl_prefix}video`
   ADD KEY `last_viewed` (`last_viewed`),
   ADD KEY `comments_count` (`comments_count`),
   ADD KEY `status` (`status`,`active`,`broadcast`,`userid`),
-  ADD KEY `videoid` (`videoid`,`videokey`(255)),
-  ADD FULLTEXT KEY `description` (`description`,`title`);
-ALTER TABLE `{tbl_prefix}video`
-  ADD FULLTEXT KEY `title` (`title`);
+  ADD KEY `videoid` (`videoid`,`videokey`(255));
 
 ALTER TABLE `{tbl_prefix}action_log`
   MODIFY `action_id` int(255) NOT NULL AUTO_INCREMENT;
@@ -977,6 +974,19 @@ ALTER TABLE `{tbl_prefix}videos_categories`
     ADD CONSTRAINT `video_categories_category` FOREIGN KEY (`id_category`) REFERENCES `{tbl_prefix}categories` (`category_id`) ON DELETE RESTRICT ON UPDATE RESTRICT;
 ALTER TABLE `{tbl_prefix}videos_categories`
     ADD CONSTRAINT `video_categories_video` FOREIGN KEY (`id_video`) REFERENCES `{tbl_prefix}video` (`videoid`) ON DELETE RESTRICT ON UPDATE RESTRICT;
+
+CREATE TABLE `{tbl_prefix}videos_translations` (
+    `videoid` BIGINT(20) NOT NULL,
+    `language_id` INT(9) NOT NULL,
+    `video_title` TEXT DEFAULT NULL,
+    `video_description` TEXT DEFAULT NULL,
+    PRIMARY KEY (`videoid`, `language_id`),
+    KEY `language_id` (`language_id`),
+    FULLTEXT KEY `video_title` (`video_title`),
+    FULLTEXT KEY `video_description` (`video_description`, `video_title`),
+    FOREIGN KEY (`videoid`) REFERENCES `{tbl_prefix}video` (`videoid`) ON DELETE CASCADE,
+    FOREIGN KEY (`language_id`) REFERENCES `{tbl_prefix}languages` (`language_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 CREATE TABLE IF NOT EXISTS `{tbl_prefix}photos_categories`
 (
@@ -1451,3 +1461,15 @@ ALTER TABLE `{tbl_prefix}collections`
 ALTER TABLE `{tbl_prefix}collections`
     ADD CONSTRAINT `collection_default_backdrop_ibfk_1` FOREIGN KEY (default_backdrop) REFERENCES `{tbl_prefix}collection_image` (id_collection_image) ON DELETE SET NULL;
 
+CREATE TABLE IF NOT EXISTS `{tbl_prefix}video_audio_tracks`
+(
+    `videoid`      BIGINT(20)  NOT NULL,
+    `track_number` TINYINT     NULL,
+    `title`        VARCHAR(64) NOT NULL,
+    `order`        TINYINT     NOT NULL,
+    PRIMARY KEY (`videoid`, `track_number`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE utf8mb4_unicode_520_ci;
+ALTER TABLE `{tbl_prefix}video_audio_tracks`
+    ADD CONSTRAINT `video_audio_tracks_ibfk_1` FOREIGN KEY (`videoid`) REFERENCES `{tbl_prefix}video` (`videoid`) ON DELETE RESTRICT ON UPDATE NO ACTION;

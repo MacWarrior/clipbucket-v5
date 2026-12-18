@@ -8,6 +8,7 @@ class UserLevel
     private static $tableName = 'user_levels';
     private static $tableNamePermission = 'user_levels_permissions';
     private static $tableNamePermissionValue = 'user_levels_permissions_values';
+    public static $admin_user_level_id = 1;
 
     private static $fields = [
         'user_level_id',
@@ -260,7 +261,9 @@ class UserLevel
         $sql = 'SELECT ' . implode(', ', $select) . '
                 FROM ' . cb_sql_table(self::$tableName)
             . implode(' ', $join)
-            . (empty($conditions) ? '' : ' WHERE ' . implode(' AND ', $conditions));
+            . (empty($conditions) ? '' : ' WHERE ' . implode(' AND ', $conditions)
+            . ' ORDER BY ' . self::$tableName . '.user_level_id ASC'
+            );
 
         $result = Clipbucket_db::getInstance()->_select($sql);
         if ($param_first_only) {

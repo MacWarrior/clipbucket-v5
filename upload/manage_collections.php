@@ -61,7 +61,7 @@ switch ($mode) {
         if( !User::getInstance()->hasPermission('allow_create_collection') ){
             redirect_to(cblink(['name' => 'my_account']));
         }
-        $back_url = (!empty($_GET['parent_id']) && is_numeric($_GET['parent_id']) ?  'view_collection.php?cid=' . (int)$_GET['parent_id'] : 'manage_collections.php');
+        $back_url = (!empty($_GET['parent_id']) && is_numeric($_GET['parent_id']) ?  Collections::getInstance()->collection_links((int)$_GET['parent_id'],'view') : (DirPath::getUrl('root').'manage_collections.php'));
         assign('back_url', $back_url);
         $params = [];
         if (!empty($_GET['type']) && Collection::getInstance()->isValidType($_GET['type'])) {
@@ -74,7 +74,7 @@ switch ($mode) {
             $params['type'] = $parent_collection['type'];
         }
         $reqFields = Collections::getInstance()->load_required_fields($params);
-        $otherFields = Collections::getInstance()->load_other_fields();
+        $otherFields = Collections::getInstance()->load_other_fields($params);
 
         assign('fields', $reqFields);
         assign('other_fields', $otherFields);
@@ -82,12 +82,11 @@ switch ($mode) {
         if (!empty($_POST)) {
             $new_collection_id = Collections::getInstance()->create_collection($_POST);
             if (!error()) {
-                $url = 'manage_collections.php';
+                $url = DirPath::getUrl('root') . 'manage_collections.php';
                 if ((!empty($_GET['parent_id']) && is_numeric($_GET['parent_id'])) || $_GET['from'] == 'collections') {
-                    $url = 'view_collection.php?cid=' . (int)$new_collection_id;
-                    redirect_to(DirPath::getUrl('root') . $url);
+                    $url = Collections::getInstance()->collection_links((int)$new_collection_id,'view');
                 }
-                e(lang('collect_added_msg'), 'm');
+                SessionMessageHandler::add_message(lang('collect_added_msg'), 'm', $url);
             }
         }
         break;
@@ -309,13 +308,14 @@ ClipBucket::getInstance()->addJS([
     'tmdb' . $min_suffixe . '.js'                                        => 'global',
     'tag-it' . $min_suffixe . '.js'                                      => 'admin',
     'pages/manage_collections/manage_collections' . $min_suffixe . '.js' => 'admin',
-    'init_default_tag/init_default_tag' . $min_suffixe . '.js'           => 'admin'
+    'init_default_tag/init_default_tag' . $min_suffixe . '.js'           => 'admin',
+    'collection_items' . $min_suffixe . '.js'                            => 'global',
+    'collection_video_preview' . $min_suffixe . '.js'                    => 'global'
 ]);
 ClipBucket::getInstance()->addCSS([
     'jquery.tagit' . $min_suffixe . '.css'     => 'admin',
     'tagit.ui-zendesk' . $min_suffixe . '.css' => 'admin'
 ]);
-
 $available_tags = Tags::fill_auto_complete_tags('collection');
 assign('available_tags', $available_tags);
 

@@ -387,41 +387,53 @@ class Tmdb
      * @return void
      * @throws Exception
      */
-    public function importDataFromTmdb(int $videoid, int $tmdb_id, string $type = 'movie', string $target = 'video', ?int $season = null, ?int $episode = null): void
+    public function importDataFromTmdb(int $videoid, int $tmdb_id, string $type = 'movie', string $target = 'video', ?int $season = null, ?int $episode = null): array
     {
         if ($tmdb_id <= 0 || !in_array($target, ['video', 'collection'], true)
             || !in_array($type, $target === 'video' ? ['movie', 'episode'] : ['series', 'season'], true)
             || (in_array($type, ['season', 'episode'], true) && ($season === null || $season < 0))
             || ($type === 'episode' && ($episode === null || $episode < 0))) {
             e(lang('technical_error'));
-            return;
+            return[];
         }
         $video_info = $this->getTarget($videoid, $target);
+        $user = User::getInstance();
+        $current_user_id = $user->getCurrentUserID();
+        if (!$user->hasAdminAccess() && (!$current_user_id || (int)$video_info['userid'] !== (int)$current_user_id)) {
+            e(lang($target === 'collection' ? 'cant_edit_collection' : 'no_edit_video'));
+            return [];
+        }
+
+        $translations_enabled = $target === 'video' && VideoTranslations::isEnabled();
+        $language_id = null;
+        if ($translations_enabled) {
+            $default = Language::getDefaultLanguage();
+            $language_id = (int)($default['language_id'] ?? Language::$english_id);
+            $language_code = $default['language_code'] ?? 'en';
+            $this->setLanguage($language_code === 'esp' ? 'es' : $language_code);
+        }
         $images = [];
         switch ($type) {
             case 'movie':
                 $credits = $this->movieCredits($tmdb_id)['response'];
-                $details = $this->movieDetail($tmdb_id)['response'];
+                $endpoint = 'movie/' . $tmdb_id;
                 break;
             case 'series':
                 $details = $this->seriesDetail($tmdb_id)['response'];
                 $images = $this->seriesPosterBackdrops($tmdb_id)['response'];
                 break;
             case 'season':
-            case 'episode':
-                $series = $this->seriesDetail($tmdb_id)['response'];
-                $details = ($type === 'season'
-                    ? $this->seasonDetail($tmdb_id, $season)
-                    : $this->episodeDetail($tmdb_id, $season, $episode))['response'];
-                $images = $this->televisionResource($tmdb_id, $season, $type === 'episode' ? $episode : null, 'images')['response'];
-                if ($type === 'episode') {
-                    $credits = $this->televisionResource($tmdb_id, $season, $episode, 'credits')['response'];
-                    $prefix = ($series['name'] ?? '') . ' — ' . lang('tmdb_season') . ' ' . $season
-                        . ' — ' . lang('tmdb_episode') . ' ' . $episode;
-                    $details['overview'] = $prefix . (!empty($details['overview']) ? "\n\n" . $details['overview'] : '');
-                } elseif (in_array(trim($details['name'] ?? ''), ['Saison ' . $season, lang('tmdb_season') . ' ' . $season], true)) {
+                $details = $this->seasonDetail($tmdb_id, $season)['response'];
+                $images = $this->televisionResource($tmdb_id, $season, null, 'images')['response'];
+                if (in_array(trim($details['name'] ?? ''), ['Saison ' . $season, lang('tmdb_season') . ' ' . $season], true)) {
+                    $series = $this->seriesDetail($tmdb_id)['response'];
                     $details['name'] = ($series['name'] ?? '') . ' - ' . $details['name'];
                 }
+                break;
+            case 'episode':
+                $endpoint = 'tv/' . $tmdb_id . '/season/' . $season . '/episode/' . $episode;
+                $images = $this->televisionResource($tmdb_id, $season, $episode, 'images')['response'];
+                $credits = $this->televisionResource($tmdb_id, $season, $episode, 'credits')['response'];
                 break;
         }
         if ($target === 'collection') {
@@ -442,7 +454,7 @@ class Tmdb
             $video_info['collection_id_parent'] = $video_info['collection_id_parent'] ?? 'null';
             Collections::getInstance()->update_collection($video_info);
             if (errorhandler::getInstance()->get_error()) {
-                return;
+                return[];
             }
             $this->updateExternalRatings($videoid, $details, 'collection');
             foreach (CollectionThumbs::getAll(['collection_id' => $videoid, 'type' => 'poster', 'is_auto' => true]) as $image) {
@@ -476,18 +488,49 @@ class Tmdb
                 $file['name'] = $name;
                 CollectionThumbs::uploadThumb($video_info, $file, 'backdrop', true);
             }
-            return;
+            return[];
+        }
+        $title_field = self::$fields_title[$type];
+        $check_language = $translations_enabled && $language_id !== Language::$english_id;
+        $details = $this->requestAPI($endpoint, $check_language ? ['append_to_response' => 'translations'] : [])['response'] ?? [];
+        if ($check_language) {
+            if ($this->detailsUseEnglish($details, $title_field)) {
+                $language_id = Language::$english_id;
+            }
+            if (empty($details[$title_field]) || (config('tmdb_get_description') == 'yes' && empty($details['overview']))) {
+                $english = $this->requestAPI($endpoint, ['language' => 'en'])['response'] ?? [];
+                if (!empty($english[$title_field]) && (empty($details[$title_field]) || !empty($english['overview']))) {
+                    $details = $english;
+                    $language_id = Language::$english_id;
+                }
+            }
+        }
+        if (empty($details[$title_field]) || ($type === 'episode' && empty($details['id']))) {
+            e(lang('error_occured'));
+            return [];
+        }
+
+        if ($type === 'episode' && config('tmdb_get_description') === 'yes') {
+            $params = $language_id === Language::$english_id ? ['language' => 'en'] : [];
+            $series = $this->requestAPI('tv/' . $tmdb_id, $params)['response'];
+            $prefix = ($series['name'] ?? '') . ' — ' . lang('tmdb_season') . ' ' . $season
+                . ' — ' . lang('tmdb_episode') . ' ' . $episode;
+            $details['overview'] = $prefix . (!empty($details['overview']) ? "\n\n" . $details['overview'] : '');
         }
 
         $update_video = $type === 'episode';
+        $translation = [];
 
-        $video_info['datecreated'] = $details[self::$fields_date[$type]];
+        if (config('tmdb_get_release_date') == 'yes' && !empty($details[self::$fields_date[$type]])) {
+            $video_info['datecreated'] = $details[self::$fields_date[$type]];
+            $update_video = true;
+        }
         if (config('tmdb_get_title') == 'yes' && !empty($details[self::$fields_title[$type]])) {
-            $video_info['title'] = $details[self::$fields_title[$type]];
+            $translation['title'] = $details[$title_field];
             $update_video = true;
         }
         if (config('tmdb_get_description') == 'yes' && !empty($details['overview'])) {
-            $video_info['description'] = $details['overview'];
+            $translation['description'] = $details['overview'];
             $update_video = true;
         }
         if ($type === 'movie' && config('tmdb_get_age_restriction') == 'yes') {
@@ -520,9 +563,13 @@ class Tmdb
         if ($update_video) {
             $category_list = json_decode($video_info['category_list'], true);
             $video_info['category'] = array_column($category_list, 'id');
-            CBvideo::getInstance()->update_video($video_info);
-            if ($type === 'episode' && errorhandler::getInstance()->get_error()) {
-                return;
+            if ($translations_enabled) {
+                CBvideo::getInstance()->update_video($video_info, $language_id, $translation);
+            } else {
+                CBvideo::getInstance()->update_video(array_replace($video_info, $translation));
+            }
+            if (error()) {
+                return [];
             }
             if ($type === 'movie') {
                 $this->updateVideoTmdbInfo($videoid, $tmdb_id, $type);
@@ -684,6 +731,30 @@ class Tmdb
             'success'       => 'yes',
             'action_obj_id' => $videoid,
         ]);
+        return $translations_enabled && $translation ? ['language_id' => $language_id, 'fields' => $translation] : [];
+    }
+
+    private function detailsUseEnglish(array $details, string $title_field): bool
+    {
+        $fields = [];
+        if (config('tmdb_get_title') == 'yes' && !empty($details[$title_field])) {
+            $fields[$title_field] = $details[$title_field];
+        }
+        if (config('tmdb_get_description') == 'yes' && !empty($details['overview'])) {
+            $fields['overview'] = $details['overview'];
+        }
+        if (!$fields) {
+            return false;
+        }
+
+        $requested = strtolower(explode('-', $this->language)[0]);
+        $languages = [];
+        foreach ($details['translations']['translations'] ?? [] as $translation) {
+            if (!array_diff_assoc($fields, $translation['data'] ?? [])) {
+                $languages[] = $translation['iso_639_1'];
+            }
+        }
+        return in_array('en', $languages, true) && !in_array($requested, $languages, true);
     }
 
     /**
