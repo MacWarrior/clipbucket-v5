@@ -50,6 +50,14 @@ class MWIP extends \Migration
             'fr' => 'Épisode',
             'en' => 'Episode'
         ]);
+        self::generateTranslation('tmdb_invalid_target', [
+            'fr' => 'Le type de cible est incorrect.',
+            'en' => 'The target type is invalid.'
+        ]);
+        self::generateTranslation('tmdb_invalid_number', [
+            'fr' => 'L\'id TMDB est incorrect.',
+            'en' => 'The TMDB id is invalid.'
+        ]);
         self::generateTranslation('tmdb_new_search_confirm', [
             'fr' => 'Si vous lancez une nouvelle recherche, la sélection en cours sera perdue. Souhaitez-vous continuer ?',
             'en' => 'If you start a new search, current selection will be lost. Do you want to continue ?'

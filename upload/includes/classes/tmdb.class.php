@@ -100,17 +100,22 @@ class Tmdb
         return $this->requestAPI($path . '/' . $resource, $params);
     }
 
+    private static function validationError(string $key, array $params = []): string
+    {
+        return System::isInDev() ? lang($key, $params) : lang('technical_error');
+    }
+
     public static function requestContext(array $request): array
     {
         $target = $request['target'] ?? 'video';
         if (!in_array($target, ['video', 'collection'], true)) {
-            throw new Exception(lang('technical_error'));
+            throw new Exception(self::validationError('tmdb_invalid_target'));
         }
         $values = [];
         foreach (['videoid', 'tmdb_video_id', 'season', 'episode'] as $key) {
             $value = $request[$key] ?? null;
             if ($value !== null && (is_array($value) || !preg_match('/^[0-9]+$/D', (string)$value))) {
-                throw new Exception(lang('technical_error'));
+                throw new Exception(self::validationError('tmdb_invalid_number'));
             }
             $values[$key] = $value === null ? null : (int)$value;
         }
@@ -389,12 +394,22 @@ class Tmdb
      */
     public function importDataFromTmdb(int $videoid, int $tmdb_id, string $type = 'movie', string $target = 'video', ?int $season = null, ?int $episode = null): array
     {
-        if ($tmdb_id <= 0 || !in_array($target, ['video', 'collection'], true)
-            || !in_array($type, $target === 'video' ? ['movie', 'episode'] : ['series', 'season'], true)
-            || (in_array($type, ['season', 'episode'], true) && ($season === null || $season < 0))
-            || ($type === 'episode' && ($episode === null || $episode < 0))) {
-            e(lang('technical_error'));
-            return[];
+        $error = null;
+        $allowed_types = $target === 'video' ? ['movie', 'episode'] : ['series', 'season'];
+        if (!in_array($target, ['video', 'collection'], true)) {
+            $error = self::validationError('tmdb_invalid_target');
+        } elseif (!in_array($type, $allowed_types, true)) {
+            $error = self::validationError('unknown_type');
+        } elseif (
+            (in_array($type, ['season', 'episode'], true) && ($season === null || $season < 0))
+            || ($type === 'episode' && ($episode === null || $episode < 0))
+            || ($tmdb_id <= 0)
+        ) {
+            $error = self::validationError('tmdb_invalid_number');
+        }
+        if ($error !== null) {
+            e($error);
+            return [];
         }
         $video_info = $this->getTarget($videoid, $target);
         $user = User::getInstance();
@@ -494,9 +509,27 @@ class Tmdb
         $check_language = $translations_enabled && $language_id !== Language::$english_id;
         $details = $this->requestAPI($endpoint, $check_language ? ['append_to_response' => 'translations'] : [])['response'] ?? [];
         if ($check_language) {
-            if ($this->detailsUseEnglish($details, $title_field)) {
-                $language_id = Language::$english_id;
+            $fields = [];
+            if (config('tmdb_get_title') == 'yes' && !empty($details[$title_field])) {
+                $fields[$title_field] = $details[$title_field];
             }
+            if (config('tmdb_get_description') == 'yes' && !empty($details['overview'])) {
+                $fields['overview'] = $details['overview'];
+            }
+
+            if ($fields) {
+                $requested = strtolower(explode('-', $this->language)[0]);
+                $languages = [];
+                foreach ($details['translations']['translations'] ?? [] as $tmdb_translation) {
+                    if (!array_diff_assoc($fields, $tmdb_translation['data'] ?? [])) {
+                        $languages[] = $tmdb_translation['iso_639_1'];
+                    }
+                }
+                if (in_array('en', $languages, true) && !in_array($requested, $languages, true)) {
+                    $language_id = Language::$english_id;
+                }
+            }
+
             if (empty($details[$title_field]) || (config('tmdb_get_description') == 'yes' && empty($details['overview']))) {
                 $english = $this->requestAPI($endpoint, ['language' => 'en'])['response'] ?? [];
                 if (!empty($english[$title_field]) && (empty($details[$title_field]) || !empty($english['overview']))) {
@@ -732,29 +765,6 @@ class Tmdb
             'action_obj_id' => $videoid,
         ]);
         return $translations_enabled && $translation ? ['language_id' => $language_id, 'fields' => $translation] : [];
-    }
-
-    private function detailsUseEnglish(array $details, string $title_field): bool
-    {
-        $fields = [];
-        if (config('tmdb_get_title') == 'yes' && !empty($details[$title_field])) {
-            $fields[$title_field] = $details[$title_field];
-        }
-        if (config('tmdb_get_description') == 'yes' && !empty($details['overview'])) {
-            $fields['overview'] = $details['overview'];
-        }
-        if (!$fields) {
-            return false;
-        }
-
-        $requested = strtolower(explode('-', $this->language)[0]);
-        $languages = [];
-        foreach ($details['translations']['translations'] ?? [] as $translation) {
-            if (!array_diff_assoc($fields, $translation['data'] ?? [])) {
-                $languages[] = $translation['iso_639_1'];
-            }
-        }
-        return in_array('en', $languages, true) && !in_array($requested, $languages, true);
     }
 
     /**
