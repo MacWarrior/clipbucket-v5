@@ -6,12 +6,6 @@ require_once \DirPath::get('classes') . DIRECTORY_SEPARATOR . 'migration' . DIRE
 
 class MWIP extends \Migration
 {
-    public function __construct()
-    {
-        if (basename(__FILE__) !== 'MWIP.php') {
-            parent::__construct();
-        }
-    }
 
     /**
      * @throws \Exception

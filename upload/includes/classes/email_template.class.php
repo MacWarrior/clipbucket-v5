@@ -182,6 +182,9 @@ class EmailTemplate
         return $fields;
     }
 
+    /**
+     * @return bool
+     */
     public static function supportsPlainText(): bool
     {
         return Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999');
@@ -199,7 +202,7 @@ class EmailTemplate
 
     /**
      * @param array $email_template
-     * @return bool|mysqli_result
+     * @return bool
      * @throws Exception
      */
     public static function insertEmailTemplate(array $email_template)
@@ -228,7 +231,7 @@ class EmailTemplate
 
     /**
      * @param array $email
-     * @return bool|mysqli_result
+     * @return bool
      * @throws Exception
      */
     public static function insertEmail(array $email)
@@ -658,6 +661,7 @@ class EmailTemplate
      * @param array $variables
      * @param bool $plain_text
      * @return string
+     * @throws Exception
      */
     public static function fillVariable(string $string, array $variables, bool $plain_text = false): string
     {
@@ -854,6 +858,7 @@ class EmailTemplate
     }
 
     /**
+     * @return array
      * @throws Exception
      */
     private static function getGlobalVariablesArray(): array
@@ -869,11 +874,25 @@ class EmailTemplate
         ];
     }
 
+    /**
+     * @param $content
+     * @param array $variables
+     * @return string
+     * @throws Exception
+     */
     public static function getRenderedContent($content, array $variables = []): string
     {
         return self::fillVariable(trim(stripcslashes($content)), $variables);
     }
 
+    /**
+     * @param string $template
+     * @param string $body
+     * @param array $variables
+     * @param bool $plain_text
+     * @return string
+     * @throws Exception
+     */
     public static function renderEmailContent(string $template, string $body, array $variables = [], bool $plain_text = false): string
     {
         unset($variables['email_content']);
@@ -887,6 +906,10 @@ class EmailTemplate
     }
 
     /**
+     * @param int $id_email_template
+     * @param $content
+     * @param bool $plain_text
+     * @return string
      * @throws Exception
      */
     public static function getRenderedEmail(int $id_email_template, $content, bool $plain_text = false): string
@@ -980,6 +1003,7 @@ class EmailTemplate
     }
 
     /**
+     * @return array|int|mixed
      * @throws Exception
      */
     public static function getDefault()
@@ -990,6 +1014,7 @@ class EmailTemplate
     }
 
     /**
+     * @return int
      * @throws Exception
      */
     public static function getDefaultId(): int
@@ -997,6 +1022,9 @@ class EmailTemplate
         return self::getDefault()['id_email_template'] ?? 0;
     }
 
+    /**
+     * @return HTMLPurifier
+     */
     private static function getHTMLPurifierConfig()
     {
         $config = HTMLPurifier_Config::createDefault();

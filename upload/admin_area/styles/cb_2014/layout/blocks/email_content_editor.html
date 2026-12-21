@@ -4,15 +4,15 @@
         {if $plain_text}
             <span class="fa fa-question-circle tips" title="{display_clean(lang('email_content_txt_hint'))}"></span>
         {/if}
-        <textarea name="{$field_name}" id="{$field_id}" class="form-control" style="min-height:200px;resize:vertical;">
+        <textarea name="{$field_name}" id="{$field_id}" class="form-control email-content-panel" data-email-preview="{$preview_id}">
 {display_clean($field_value)}</textarea>
     </div>
     <div class="col-md-6">
-        <b>{display_clean(lang('rendered'))}</b>
+        <label><b>{display_clean(lang('rendered'))}</b></label>
         {if $plain_text}
-            <div id="{$preview_id}" class="well well-sm" style="min-height:200px;white-space:pre-wrap;overflow-wrap:anywhere;">{display_clean($preview)}</div>
+            <div id="{$preview_id}" class="well well-sm email-content-panel" style="white-space:pre-wrap;overflow-wrap:anywhere;">{display_clean($preview)}</div>
         {else}
-            <div id="{$preview_id}" class="tab-content" style="min-height:200px;padding:0;">{EmailTemplate::purify($preview)}</div>
+            <div id="{$preview_id}" class="tab-content email-content-panel" style="padding:0;">{EmailTemplate::purify($preview)}</div>
         {/if}
     </div>
 </div>
