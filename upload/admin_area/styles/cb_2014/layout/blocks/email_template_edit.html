@@ -13,9 +13,8 @@
             <span class="btn btn-primary back_to_template_list pull-right">{lang('back_to_list')}</span>
         </div>
     </div>
-    {assign var=supports_plain_text value=EmailTemplate::supportsPlainText()}
     {include file="$layout_dir/blocks/email_translation_editor.html" edit_email=false template_id=0}
     <div class="row">
-        {{include file="$layout_dir/blocks/email_list_variable.html"}}
+        {include file="$layout_dir/blocks/email_list_variable.html" is_template=true}
     </div>
 </form>

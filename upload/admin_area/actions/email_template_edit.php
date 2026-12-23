@@ -8,7 +8,6 @@ User::getInstance()->hasPermissionOrRedirect('email_template_management');
 //get template
 $template = EmailTemplate::getOneTemplate(['id_email_template' => $_POST['id_email_template'] ?? 0]);
 assign('template', $template);
-assign('content_html', stripcslashes($template['content'] ?? ''));
 assign('languages', EmailTemplate::translationsEnabled()
     ? EmailTemplate::getTemplateEditorTranslations((int)($template['id_email_template'] ?? 0))
     : EmailTemplate::getLegacyEditorTranslations((array)$template));

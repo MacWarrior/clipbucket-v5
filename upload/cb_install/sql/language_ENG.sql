@@ -5004,10 +5004,6 @@ VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language
 INSERT INTO `{tbl_prefix}languages_translations` (id_language_key, translation, language_id)
 VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'email_language_in_use'), 'This language is still referenced and cannot be deleted.', @language_id);
 INSERT INTO `{tbl_prefix}languages_translations` (id_language_key, translation, language_id)
-VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'email_txt_fallback'), 'When the text version is empty, it is generated from the HTML when available.', @language_id);
-INSERT INTO `{tbl_prefix}languages_translations` (id_language_key, translation, language_id)
-VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'email_template_requires_content_variable'), 'Each non-empty template format must contain {{email_content}}.', @language_id);
-INSERT INTO `{tbl_prefix}languages_translations` (id_language_key, translation, language_id)
 VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'email_add_translation'), 'Add a new translation', @language_id);
 INSERT INTO `{tbl_prefix}languages_translations` (id_language_key, translation, language_id)
 VALUES ((SELECT id_language_key FROM `{tbl_prefix}languages_keys` WHERE language_key = 'email_template_translation_empty'), 'This email’s template is empty in this language.', @language_id);

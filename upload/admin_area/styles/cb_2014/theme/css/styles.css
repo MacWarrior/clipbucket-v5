@@ -540,6 +540,11 @@ textarea.form-control{
     overflow: auto;
 }
 
+.email-preview-txt {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 textarea.email-content-panel {
     resize: vertical;
 }

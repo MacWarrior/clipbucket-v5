@@ -30,11 +30,7 @@ if (EmailTemplate::translationsEnabled()) {
     assign('pairs', $pairs);
     assign('selected_language', $selected);
 } else {
-    $preview = EmailTemplate::renderTranslation(
-        ['title' => $email['title'] ?? '', 'content' => trim(stripcslashes($email['content'] ?? ''))],
-        ['content' => trim(stripcslashes($email['template_content'] ?? ''))],
-        $variables
-    );
+    $preview = EmailTemplate::renderLegacyEmail($email, $variables);
 }
 if ($preview) {
     $preview['content'] = EmailTemplate::purify($preview['content']);

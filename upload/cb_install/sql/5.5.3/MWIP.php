@@ -414,14 +414,6 @@ Bonne journée !\', \'\'
             'fr' => 'Cette langue est encore référencée et ne peut pas être supprimée.',
             'en' => 'This language is still referenced and cannot be deleted.'
         ]);
-        self::generateTranslation('email_txt_fallback', [
-            'fr' => 'Si la version texte est vide, elle est générée à partir du HTML disponible.',
-            'en' => 'When the text version is empty, it is generated from the HTML when available.'
-        ]);
-        self::generateTranslation('email_template_requires_content_variable', [
-            'fr' => 'Chaque format renseigné du modèle doit contenir {{email_content}}.',
-            'en' => 'Each non-empty template format must contain {{email_content}}.'
-        ]);
         self::generateTranslation('email_add_translation', [
             'fr' => 'Ajouter une nouvelle traduction',
             'en' => 'Add a new translation'

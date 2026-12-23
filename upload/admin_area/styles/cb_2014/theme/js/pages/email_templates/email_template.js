@@ -32,11 +32,11 @@ function editEmail(id_email) {
     }).always(() => hideSpinner());
 }
 
-function saveEmailTemplate(form) {
+function saveEmailTemplate(data) {
     showSpinner();
     $.post({
         url: admin_url + 'actions/email_template_save.php',
-        data: form.serialize(),
+        data: data,
         dataType: "json",
         success: (response) => {
             $('#email_template > .row').html(response.template);
@@ -47,11 +47,11 @@ function saveEmailTemplate(form) {
     }).always(() => hideSpinner());
 }
 
-function saveEmail(form) {
+function saveEmail(data) {
     showSpinner();
     $.post({
         url: admin_url + 'actions/email_save.php',
-        data: form.serialize(),
+        data: data,
         dataType: "json",
         success: (response) => {
             $('#email > .row').html(response.template);
@@ -126,8 +126,25 @@ function selectEmailLanguage(flags, selected) {
     selected.attr('aria-current', 'true').find('img').addClass('selected');
 }
 
-function initEmailTranslationEditor(form) {
-    form.on('click', '.email-editor-flag', function (event) {
+function initEmailTranslationEditor(form, save) {
+    const active = form.find('.email-translation:not([hidden])').first();
+    ['html', 'txt'].forEach(format => {
+        const preview = active.find('.email-preview-' + format)[0];
+        if (preview) {
+            form.find('.email-translation-' + format).css('height', preview.getBoundingClientRect().height + 'px');
+        }
+    });
+
+    form.on('submit', function (event) {
+        event.preventDefault();
+        if (form.find('.email-translation:not([hidden]) button[type="submit"]:enabled').length) {
+            save(form.serializeArray());
+        }
+    }).on('click', 'button[name="add_translation"]', function () {
+        const data = form.serializeArray();
+        data.push({name: this.name, value: this.value});
+        save(data);
+    }).on('click', '.email-editor-flag', function (event) {
         event.preventDefault();
         const flag = $(this);
         selectEmailLanguage(form.find('.email-editor-flag'), flag);
@@ -147,39 +164,9 @@ function initEmailTranslationEditor(form) {
     });
 }
 
-function initEmailPreviewHeight(form) {
-    $(form).find('textarea[data-email-preview]').each(function () {
-        const preview = document.getElementById(this.dataset.emailPreview);
-        this.style.height = preview.getBoundingClientRect().height + 'px';
-    });
-}
-
 function initListenerEmailTemplateEdit() {
-    initEmailPreviewHeight('#email_template_edit');
-
-    $('#email_template_content').off('keyup').on('keyup', function () {
-        let email_content = $(this).val();
-        clearTimeout(timeout);
-        timeout = setTimeout(() => {
-            $.post({
-                url: admin_url + 'actions/email_template_render.php',
-                data: {
-                    email_content: email_content
-                },
-                dataType: "json",
-                success: (response) => {
-                    $('#render').html(response.email_render);
-                }
-            });
-        }, delay);
-    });
-
     const form = $('#email_template_edit');
-    initEmailTranslationEditor(form);
-    form.on('submit', function (event) {
-        event.preventDefault();
-        saveEmailTemplate(form);
-    });
+    initEmailTranslationEditor(form, saveEmailTemplate);
 
     $('.back_to_template_list').on('click', () => {
         listEmailTemplate();
@@ -223,22 +210,8 @@ function initListenerEmailTemplateList() {
 }
 
 function initListenerEmailEdit() {
-    initEmailPreviewHeight('#email_edit');
-
-    $('#email_id_email_template').off('change').on('change', function () {
-        refreshRenderEmail();
-    });
-
-    $('#email_content').off('keyup').on('keyup', function () {
-        refreshRenderEmail();
-    });
-
     const form = $('#email_edit');
-    initEmailTranslationEditor(form);
-    form.on('submit', function (event) {
-        event.preventDefault();
-        saveEmail(form);
-    });
+    initEmailTranslationEditor(form, saveEmail);
 
     $('.back_to_email_list').off('click').on('click', () => {
         listEmail();
@@ -255,6 +228,9 @@ function refreshRenderEmail(form) {
     }
 
     form.data('previewTimeout', setTimeout(() => {
+        if (!form[0].isConnected) {
+            return;
+        }
         form.data('previewRequest', $.post({
             url: admin_url + 'actions/' + (template.length ? 'email_render.php' : 'email_template_render.php'),
             dataType: 'json',
