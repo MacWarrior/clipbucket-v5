@@ -1612,6 +1612,10 @@ class CBPhotos
         if ($this->photo_exists($id)) {
             $photo = Photo::getInstance()->getOne(['photo_id'=>$id]);
 
+            if (($photo['userid'] != User::getInstance()->getCurrentUserID() && !User::getInstance()->hasPermission('photos_moderation')) || !User::getInstance()->hasPermission('allow_photo_upload')) {
+                e(lang('insufficient_privileges'));
+                return;
+            }
             $del_photo_funcs = cb_get_functions('delete_photo');
             if (is_array($del_photo_funcs)) {
                 foreach ($del_photo_funcs as $func) {
