@@ -32,11 +32,11 @@ function editEmail(id_email) {
     }).always(() => hideSpinner());
 }
 
-function saveEmailTemplate(form) {
+function saveEmailTemplate(data) {
     showSpinner();
     $.post({
         url: admin_url + 'actions/email_template_save.php',
-        data: form.serialize(),
+        data: data,
         dataType: "json",
         success: (response) => {
             $('#email_template > .row').html(response.template);
@@ -47,11 +47,11 @@ function saveEmailTemplate(form) {
     }).always(() => hideSpinner());
 }
 
-function saveEmail(form) {
+function saveEmail(data) {
     showSpinner();
     $.post({
         url: admin_url + 'actions/email_save.php',
-        data: form.serialize(),
+        data: data,
         dataType: "json",
         success: (response) => {
             $('#email > .row').html(response.template);
@@ -74,7 +74,7 @@ function deleteEmailTemplate(id_email_template) {
             listEmailTemplate();
             updateSelect('email_id_email_template', response.email_template_list, 'email_template');
         }
-    });
+    }).always(() => hideSpinner());
 }
 
 function deleteEmail(id_email) {
@@ -89,7 +89,7 @@ function deleteEmail(id_email) {
             listEmailTemplate();
             updateSelect('select_email', response.email_list, 'email');
         }
-    });
+    }).always(() => hideSpinner());
 }
 
 function listEmailTemplate() {
@@ -120,43 +120,57 @@ function listEmail(search) {
 }
 
 var delay = 500;
-var timeout;
 
-function initEmailPreviewHeight(form) {
-    $(form).find('textarea[data-email-preview]').each(function () {
-        const preview = document.getElementById(this.dataset.emailPreview);
-        this.style.height = preview.getBoundingClientRect().height + 'px';
+function selectEmailLanguage(flags, selected) {
+    flags.attr('aria-current', 'false').find('img').removeClass('selected');
+    selected.attr('aria-current', 'true').find('img').addClass('selected');
+}
+
+function initEmailTranslationEditor(form, save) {
+    const active = form.find('.email-translation:not([hidden])').first();
+    ['html', 'txt'].forEach(format => {
+        const preview = active.find('.email-preview-' + format)[0];
+        if (preview) {
+            form.find('.email-translation-' + format).css('height', preview.getBoundingClientRect().height + 'px');
+        }
+    });
+
+    form.on('submit', function (event) {
+        event.preventDefault();
+        if (form.find('.email-translation:not([hidden]) button[type="submit"]:enabled').length) {
+            save(form.serializeArray());
+        }
+    }).on('click', 'button[name="add_translation"]', function () {
+        const data = form.serializeArray();
+        data.push({name: this.name, value: this.value});
+        save(data);
+    }).on('click', '.email-editor-flag', function (event) {
+        event.preventDefault();
+        const flag = $(this);
+        selectEmailLanguage(form.find('.email-editor-flag'), flag);
+        form.find('.email-translation').prop('hidden', true);
+        const panel = form.find(flag.attr('href')).prop('hidden', false);
+        panel.find('[data-prefill]').each(function () {
+            const field = $(this);
+            field.val(field.attr('data-prefill')).removeAttr('data-prefill');
+        });
+        panel.find('[name$="[opened]"]').val('1');
+        form.find('[name="editor_language"]').val(panel.data('language'));
+        refreshRenderEmail(form);
+    }).on('input', '.email-translation-html, .email-translation-txt', function () {
+        refreshRenderEmail(form);
+    }).on('change', '#email_id_email_template', function () {
+        refreshRenderEmail(form);
     });
 }
 
 function initListenerEmailTemplateEdit() {
-    initEmailPreviewHeight('#email_template_edit');
-
-    $('#email_template_content').off('keyup').on('keyup', function () {
-        let email_content = $(this).val();
-        clearTimeout(timeout);
-        timeout = setTimeout(() => {
-            $.post({
-                url: admin_url + 'actions/email_template_render.php',
-                data: {
-                    email_content: email_content
-                },
-                dataType: "json",
-                success: (response) => {
-                    $('#render').html(response.email_render);
-                }
-            });
-        }, delay);
-    });
-
-    $('#email_template_edit').off('submit').on('submit', function (event) {
-        event.preventDefault();
-        saveEmailTemplate($(this));
-    });
+    const form = $('#email_template_edit');
+    initEmailTranslationEditor(form, saveEmailTemplate);
 
     $('.back_to_template_list').on('click', () => {
         listEmailTemplate();
-    })
+    });
 }
 
 function initListenerEmailTemplateList() {
@@ -176,9 +190,9 @@ function initListenerEmailTemplateList() {
                 complete(0);
             });
         });
-        showSpinner();
         var data = $('#default_template').serializeArray();
         data.push({name:'default_all', value:change_all});
+        showSpinner();
         $.post({
             url: admin_url + 'actions/email_make_default.php',
             data: data,
@@ -196,44 +210,45 @@ function initListenerEmailTemplateList() {
 }
 
 function initListenerEmailEdit() {
-    initEmailPreviewHeight('#email_edit');
-
-    $('#email_id_email_template').off('change').on('change', function () {
-        refreshRenderEmail();
-    });
-
-    $('#email_content').off('keyup').on('keyup', function () {
-        refreshRenderEmail();
-    });
-
-    $('#email_edit').off('submit').on('submit', function (event) {
-        event.preventDefault();
-        saveEmail($(this));
-    });
+    const form = $('#email_edit');
+    initEmailTranslationEditor(form, saveEmail);
 
     $('.back_to_email_list').off('click').on('click', () => {
         listEmail();
     });
 }
 
-function refreshRenderEmail()
-{
-    let email_content = $('#email_content').val();
-    let id_email_template = $('#email_id_email_template').val();
-    clearTimeout(timeout);
-    timeout = setTimeout(() => {
-        $.post({
-            url: admin_url + 'actions/email_render.php',
+function refreshRenderEmail(form) {
+    const panel = form.find('.email-translation:not([hidden])');
+    const template = form.find('#email_id_email_template');
+    clearTimeout(form.data('previewTimeout'));
+    const request = form.data('previewRequest');
+    if (request) {
+        request.abort();
+    }
+
+    form.data('previewTimeout', setTimeout(() => {
+        if (!form[0].isConnected) {
+            return;
+        }
+        form.data('previewRequest', $.post({
+            url: admin_url + 'actions/' + (template.length ? 'email_render.php' : 'email_template_render.php'),
+            dataType: 'json',
             data: {
-                email_content: email_content
-                ,id_email_template: id_email_template
+                id_email_template: template.val(),
+                id_language: panel.data('language'),
+                email_content: panel.find('.email-translation-html').val(),
+                email_content_txt: panel.find('.email-translation-txt').val()
             },
-            dataType: "json",
-            success: (response) => {
-                $('#render_email').html(response.email_render);
+            success: response => {
+                if (response.success) {
+                    panel.find('.email-preview-html').html(response.email_render);
+                    panel.find('.email-preview-txt').text(response.email_render_txt);
+                    panel.find('.email-template-warning').prop('hidden', !response.template_is_empty);
+                }
             }
-        });
-    }, delay);
+        }));
+    }, delay));
 }
 
 function initListenerEmailList() {
@@ -247,31 +262,80 @@ function initListenerEmailList() {
     });
 }
 
-function displayVariable(id_email) {
+let testerRequest;
+let testerTimeout;
+
+function displayVariable(id_email, language, flag) {
+    const tester = $('#email_tester_form');
+    const fields = tester.find('#edit_variable');
+    const send = tester.find('.send_email');
+    clearTimeout(testerTimeout);
+    if (testerRequest) {
+        testerRequest.abort();
+    }
+    send.prop('disabled', true);
+
+    const previewOnly = language !== undefined;
+    let data = {id_email: id_email};
+    if (previewOnly) {
+        data = tester.serializeArray().filter(field => field.name === 'id_email' || field.name.startsWith('variables['));
+        data.push({name: 'id_language', value: language}, {name: 'preview_only', value: 1});
+    } else {
+        fields.empty();
+    }
+    if (!id_email) {
+        return;
+    }
+
     showSpinner();
-    $.post({
+    testerRequest = $.post({
         url: admin_url + 'actions/variables_display.php',
         dataType: 'json',
-        data: {id_email: id_email},
+        data: data,
         success: function (response) {
-            $('#edit_variable').html(response.template);
+            if (previewOnly) {
+                const preview = fields.find('#email_tester_preview').html(response.template || '');
+                const valid = preview.find('[data-email-preview]').length > 0;
+                if (valid && flag) {
+                    selectEmailLanguage(fields.find('.email-tester-flag'), flag);
+                }
+                fields.find('[name="id_language"]').val(valid ? language : '');
+            } else {
+                fields.html(response.template || '');
+            }
+            send.prop('disabled', !fields.find('[name="id_language"]').val());
             $('.page-content').prepend(response.msg);
         }
     }).always(() => hideSpinner());
 }
 
 function initListenerEmailTester() {
-    $('#select_email').off('change').on('change', function () {
-        displayVariable($(this).val());
+    const tester = $('#email_tester_form');
+    const email = tester.find('#select_email');
+    email.on('change', function () {
+        displayVariable(email.val());
     });
 
-    $('.send_email').off('click').on('click', function (e) {
-        e.preventDefault();
+    tester.on('click', '.email-tester-flag', function (event) {
+        event.preventDefault();
+        const flag = $(this);
+        displayVariable(email.val(), flag.data('language'), flag);
+    }).on('input', '#edit_variable input[type="text"]', function () {
+        const language = tester.find('[name="id_language"]').val();
+        clearTimeout(testerTimeout);
+        if (language || language === undefined) {
+            testerTimeout = setTimeout(() => displayVariable(email.val(), language ?? ''), delay);
+        }
+    }).on('submit', function (event) {
+        event.preventDefault();
+        if (tester.find('.send_email').prop('disabled')) {
+            return;
+        }
         showSpinner();
         $.post({
             url: admin_url + 'actions/email_tester_send.php',
             dataType: 'json',
-            data: $('#email_tester_form').serialize(),
+            data: tester.serialize(),
             success: function (response) {
                 $('.page-content').prepend(response.msg);
             }
@@ -282,7 +346,8 @@ function initListenerEmailTester() {
 function updateSelect(select_id, options, type) {
     var id;
     var text;
-    $('#' + select_id + ' option').remove();
+    const select = $('#' + select_id);
+    select.empty();
     $.each(options, function (i, item) {
         if (type == 'email') {
             id = item.id_email;
@@ -291,9 +356,12 @@ function updateSelect(select_id, options, type) {
             id = item.id_email_template;
             text = item.code;
         }
-        $('#' + select_id).append($('<option>', {
+        select.append($('<option>', {
             value: id,
             text: text
         }));
-    })
+    });
+    if (type === 'email') {
+        select.val(null).trigger('change');
+    }
 }

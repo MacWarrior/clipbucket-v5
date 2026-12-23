@@ -540,6 +540,11 @@ textarea.form-control{
     overflow: auto;
 }
 
+.email-preview-txt {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 textarea.email-content-panel {
     resize: vertical;
 }
@@ -647,6 +652,13 @@ a[role='menuitem'] {
 }
 .row.display-flex > [class*='col-'] {
     flex-grow: 1;
+}
+
+@media (min-width: 992px) {
+    .email-field-row {
+        display: flex;
+        align-items: center;
+    }
 }
 
 .conversion_log p.title{

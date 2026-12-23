@@ -11,6 +11,7 @@ $breadcrumb[1] = ['title' => lang('email_template_management'), 'url' => DirPath
 
 EmailTemplate::assignListEmailTemplate('email_template');
 EmailTemplate::assignListEmailTemplate('email');
+assign('tester_emails', EmailTemplate::getTesterEmails());
 
 $min_suffixe = System::isInDev() ? '' : '.min';
 ClipBucket::getInstance()->addAdminJS(['pages/email_templates/email_template'.$min_suffixe.'.js' => 'admin']);

@@ -10,6 +10,20 @@ if( !Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.1', '275') ){
 User::getInstance()->hasPermissionOrRedirect($permission,true);
 pages::getInstance()->page_redir();
 
+if (isset($_POST['activate_language']) || isset($_POST['deactivate_language'])) {
+    $id = filter_var($_POST['activate_language'] ?? $_POST['deactivate_language'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!$id || !Language::getLangById($id)) {
+        e(lang('language_does_not_exist'));
+    } else {
+        $active = isset($_POST['activate_language']) ? 'yes' : 'no';
+        if (Clipbucket_db::getInstance()->update(tbl('languages'), ['language_active'], [$active], 'language_id = ' . $id)) {
+            CacheRedis::flushAll();
+            Language::getInstance()->init();
+            e(lang('lang_updated'), 'm');
+        }
+    }
+}
+
 /* Generating breadcrumb */
 global $breadcrumb;
 $breadcrumb[0] = ['title' => lang('configurations'), 'url' => ''];

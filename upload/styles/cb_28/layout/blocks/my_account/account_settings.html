@@ -1,9 +1,24 @@
 <div class="accountSettings">
     <form method="post" name="edit_profile">
         <h2>{lang code='account_details'}</h2>
+        {if !empty($account_languages)}
+            <div class="row">
+                <div class="form-group col-md-6">
+                    <label for="selected_language">{lang('language')}</label>
+                    <select class="form-control" name="selected_language" id="selected_language">
+                        {if !isset($account_languages[$account_language])}
+                            <option value="" selected></option>
+                        {/if}
+                        {foreach $account_languages as $language}
+                            <option value="{$language.language_id}" {if $account_language == $language.language_id}selected{/if}>{display_clean($language.language_name)}</option>
+                        {/foreach}
+                    </select>
+                </div>
+            </div>
+        {/if}
         {if config('enable_country')=='yes'}
             <div class="row">
-                <div class="form-group">
+                <div class="form-group ">
                     <label for="country">{lang code='country'}</label>
                     <select class="form-control" name="country" id="country">
                         {assign var='countries' value=ClipBucket::getInstance()->get_countries(iso2)}
