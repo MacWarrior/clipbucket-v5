@@ -122,7 +122,16 @@ function listEmail(search) {
 var delay = 500;
 var timeout;
 
+function initEmailPreviewHeight(form) {
+    $(form).find('textarea[data-email-preview]').each(function () {
+        const preview = document.getElementById(this.dataset.emailPreview);
+        this.style.height = preview.getBoundingClientRect().height + 'px';
+    });
+}
+
 function initListenerEmailTemplateEdit() {
+    initEmailPreviewHeight('#email_template_edit');
+
     $('#email_template_content').off('keyup').on('keyup', function () {
         let email_content = $(this).val();
         clearTimeout(timeout);
@@ -187,6 +196,8 @@ function initListenerEmailTemplateList() {
 }
 
 function initListenerEmailEdit() {
+    initEmailPreviewHeight('#email_edit');
+
     $('#email_id_email_template').off('change').on('change', function () {
         refreshRenderEmail();
     });
