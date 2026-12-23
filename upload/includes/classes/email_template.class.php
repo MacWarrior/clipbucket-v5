@@ -187,7 +187,7 @@ class EmailTemplate
      */
     public static function supportsPlainText(): bool
     {
-        return Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999');
+        return Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '264');
     }
 
     private static function updateContentFields(): void
