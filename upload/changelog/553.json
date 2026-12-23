@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"261",
+  "revision":"262",
   "status":"stable",
   "detail":[
     {
@@ -274,6 +274,7 @@
         ,"Fix possible SSRF (Thanks @Takumi142857 !)"
         ,"Fix possible IDOR (Thanks @iys8, @de3erve-hunter, @Bnyt7, @Mr-In4inci3le, @sy460129, @QwesiRED, @kats1123 & @Tryhard999 !) (<i>#922</i>)"
         ,"Update password reset email security (Thanks @p-w !)"
+        ,"Fix possible path traversal"
       ]
     }
   ]
