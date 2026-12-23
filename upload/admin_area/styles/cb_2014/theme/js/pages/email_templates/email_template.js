@@ -147,7 +147,33 @@ function initEmailTranslationEditor(form) {
     });
 }
 
+function initEmailPreviewHeight(form) {
+    $(form).find('textarea[data-email-preview]').each(function () {
+        const preview = document.getElementById(this.dataset.emailPreview);
+        this.style.height = preview.getBoundingClientRect().height + 'px';
+    });
+}
+
 function initListenerEmailTemplateEdit() {
+    initEmailPreviewHeight('#email_template_edit');
+
+    $('#email_template_content').off('keyup').on('keyup', function () {
+        let email_content = $(this).val();
+        clearTimeout(timeout);
+        timeout = setTimeout(() => {
+            $.post({
+                url: admin_url + 'actions/email_template_render.php',
+                data: {
+                    email_content: email_content
+                },
+                dataType: "json",
+                success: (response) => {
+                    $('#render').html(response.email_render);
+                }
+            });
+        }, delay);
+    });
+
     const form = $('#email_template_edit');
     initEmailTranslationEditor(form);
     form.on('submit', function (event) {
@@ -197,6 +223,16 @@ function initListenerEmailTemplateList() {
 }
 
 function initListenerEmailEdit() {
+    initEmailPreviewHeight('#email_edit');
+
+    $('#email_id_email_template').off('change').on('change', function () {
+        refreshRenderEmail();
+    });
+
+    $('#email_content').off('keyup').on('keyup', function () {
+        refreshRenderEmail();
+    });
+
     const form = $('#email_edit');
     initEmailTranslationEditor(form);
     form.on('submit', function (event) {

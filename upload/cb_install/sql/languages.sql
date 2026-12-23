@@ -2507,4 +2507,9 @@ VALUES ('theater_mode'),
         ('settings_description_audio_api_notification'),
         ('settings_description_enable_theater_mode'),
         ('settings_description_remember_theater_mode'),
-       ('preview');
+       ('preview'),
+       ('email_content_html'),
+       ('email_content_txt'),
+       ('email_content_txt_hint'),
+       ('email_content_required'),
+       ('email_content_variable_required');

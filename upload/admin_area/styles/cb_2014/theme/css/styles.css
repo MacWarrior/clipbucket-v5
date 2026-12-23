@@ -534,6 +534,16 @@ textarea.form-control{
 	height: 99px;
 }
 
+.email-content-panel {
+    min-height: min(200px, 80vh);
+    max-height: 80vh;
+    overflow: auto;
+}
+
+textarea.email-content-panel {
+    resize: vertical;
+}
+
 .well.changelog{
 	background-color:inherit;
 	border:none;

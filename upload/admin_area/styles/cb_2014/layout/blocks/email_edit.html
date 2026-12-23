@@ -5,7 +5,7 @@
             <label for="email_id_email_template">{lang('email_template')}</label>
         </div>
         <div class="col-md-8">
-            <select name="id_email_template" id="email_id_email_template">
+            <select name="id_email_template" id="email_id_email_template" data-email-template-select>
                 {foreach from=$email_templates item=template}
                     <option value="{$template.id_email_template}"{if $template.id_email_template == $email.id_email_template || (!$email.id_email_template && $template.id_email_template == EmailTemplate::getDefaultId())} selected="selected"{/if}>{$template.code}</option>
                 {/foreach}

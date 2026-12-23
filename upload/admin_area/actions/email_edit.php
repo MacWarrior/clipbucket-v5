@@ -12,6 +12,7 @@ assign('email', $email);
 assign('languages', EmailTemplate::translationsEnabled()
     ? EmailTemplate::getEmailEditorTranslations((int)($email['id_email'] ?? 0))
     : EmailTemplate::getLegacyEditorTranslations((array)$email));
+assign('content_html', stripcslashes($email['content'] ?? ''));
 assign('global_vars', EmailTemplate::getGlobalVariables());
 assign('content_vars', EmailTemplate::getVariablesFromEmail(!empty($email['id_email']) ? $email['id_email'] : 0));
 echo templateWithMsgJson('blocks/email_edit.html');

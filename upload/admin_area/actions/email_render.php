@@ -5,6 +5,17 @@ require_once dirname(__FILE__, 3) . '/includes/admin_config.php';
 require_once DirPath::get('libs') . 'htmlpurifier' . DIRECTORY_SEPARATOR . 'library' . DIRECTORY_SEPARATOR . 'HTMLPurifier.auto.php';
 User::getInstance()->hasPermissionOrRedirect('email_template_management');
 
+$content = $_POST['email_content'] ?? '';
+$plain_text = ($_POST['format'] ?? '') === 'txt';
+if (!is_string($content) || ($plain_text && !EmailTemplate::supportsPlainText())) {
+    echo json_encode([
+        'success' => false,
+        'msg'     => lang('technical_error')
+    ]);
+    die();
+}
+
+$render = EmailTemplate::getRenderedEmail((int)($_POST['id_email_template'] ?? 0), $content, $plain_text);
 $translation = [
     'content' => (string)($_POST['email_content'] ?? ''),
     'content_txt' => (string)($_POST['email_content_txt'] ?? '')
