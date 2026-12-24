@@ -5,6 +5,10 @@
 .main-content, .breadcrumbs{
     overflow: hidden;
 }
+.main-content:has(.manageUsersTable .open > .dropdown-menu) {
+    display: flow-root;
+    overflow: visible;
+}
 .page-content{
     padding: 8px 20px 100px !important;
 }
@@ -90,10 +94,6 @@
 
 .navbar-container {
     width: 100%;
-}
-
-#category[] {
-    margin-top: 20px;
 }
 
 /* 
@@ -532,6 +532,16 @@ span.lbl{
 
 textarea.form-control{
 	height: 99px;
+}
+
+.email-content-panel {
+    min-height: min(200px, 80vh);
+    max-height: 80vh;
+    overflow: auto;
+}
+
+textarea.email-content-panel {
+    resize: vertical;
 }
 
 .well.changelog{

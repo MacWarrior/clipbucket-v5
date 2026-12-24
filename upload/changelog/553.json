@@ -1,6 +1,6 @@
 {
   "version":"5.5.3",
-  "revision":"252",
+  "revision":"264",
   "status":"stable",
   "detail":[
     {
@@ -26,6 +26,7 @@
         ,"Implement languages flags selection"
         ,"Implement setting search engine"
         ,"Implement videos addition directly from collections"
+        ,"Implement text emails overwrite"
         ,"Update advanced settings display"
         ,"Update video & photos thumbs regeneration tools"
         ,"Update video allowed extensions display"
@@ -76,6 +77,7 @@
         ,"Fix categories creation display"
         ,"Fix settings display"
         ,"Fix collection management display"
+        ,"Fix possible submenu display issue"
       ]
     },
     {
@@ -186,6 +188,7 @@
         ,"Fix .htaccess rules"
         ,"Fix PHP 8.5 compatibility (<i>#905</i>)"
         ,"Fix possible SQL error on collections"
+        ,"Fix possible SQL error on videos"
       ]
     },
     {
@@ -230,6 +233,7 @@
         "Translate hardcoded texts"
         ,"Fix possible not-updated translations"
         ,"Fix missing translation"
+        ,"Implement video pages translations"
       ]
     },
     {
@@ -244,6 +248,8 @@
         "Implement fullscreen toggle through double click"
         ,"Implement multilangue with MP4 files"
         ,"Implement theater mod"
+        ,"Fix chromecast button on mobile (<i>#981</i>)"
+        ,"Integrate cast lib"
       ]
     },
     {
@@ -267,8 +273,9 @@
         ,"Fix possible SQL injection (Thanks @drkim-dev, @FutureBuildingEN, @Bnyt7, @de3erve-hunter, @QwesiRED, @manus-use & @leediay153 !)"
         ,"Fix possible XSS injection (Thanks @sy460129, @leediay153 & @KoseceMehmet !)"
         ,"Fix possible SSRF (Thanks @Takumi142857 !)"
-        ,"Fix possible IDOR (Thanks @iys8, @de3erve-hunter, @Bnyt7, @Mr-In4inci3le, @sy460129, @QwesiRED & @kats1123 !) (<i>#922</i>)"
+        ,"Fix possible IDOR (Thanks @iys8, @de3erve-hunter, @Bnyt7, @Mr-In4inci3le, @sy460129, @QwesiRED, @kats1123 & @Tryhard999 !) (<i>#922</i>)"
         ,"Update password reset email security (Thanks @p-w !)"
+        ,"Fix possible path traversal"
       ]
     }
   ]
