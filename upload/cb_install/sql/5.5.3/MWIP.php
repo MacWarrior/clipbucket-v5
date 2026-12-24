@@ -20,6 +20,10 @@ class MWIP extends \Migration
             'fr' => 'Masquer',
             'en' => 'Hide'
         ]);
+        self::generateTranslation('show', [
+            'fr' => 'Afficher',
+            'en' => 'Show'
+        ]);
 
         self::generateTranslation('audio_track_hidden', [
             'fr' => 'Masquée',

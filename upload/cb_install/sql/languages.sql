@@ -2511,4 +2511,5 @@ VALUES ('theater_mode'),
        ('regenerate_audio_tracks_label'),
        ('regenerate_audio_tracks_description'),
        ('hide'),
-       ('audio_track_hidden');
+       ('audio_track_hidden'),
+       ('show');
