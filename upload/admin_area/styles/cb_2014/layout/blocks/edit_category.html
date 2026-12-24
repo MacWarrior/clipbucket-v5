@@ -25,6 +25,19 @@
                 </select>
             </div>
         </div>
+        {if Category::supportsDefaultSort() && !empty($category_sort_list)}
+            <div class="row marginTopLarge">
+                <div class="col-md-4">
+                    <label for="default_sort_id">{display_clean(lang('default_sort'))}</label>
+                    <select class="form-control" name="default_sort_id" id="default_sort_id">
+                        <option value="">{display_clean(lang('global'))}</option>
+                        {foreach from=$category_sort_list key=sort_id item=sort_label}
+                            <option value="{$sort_id|intval}" {if !empty($categ.default_sort_id) && $categ.default_sort_id == $sort_id}selected{/if}>{display_clean($sort_label)}</option>
+                        {/foreach}
+                    </select>
+                </div>
+            </div>
+        {/if}
         <div class="row marginTopLarge">
             <div class="col-md-12">
                 <label>{lang code='description'}</label>

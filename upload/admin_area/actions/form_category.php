@@ -19,4 +19,7 @@ if (!empty($_POST['category_id'])) {
 }
 
 assign('type', $type);
+if (Category::supportsDefaultSort()) {
+    assign('category_sort_list', display_sort_lang_array(Category::getSortList($type)));
+}
 display_categ_form();

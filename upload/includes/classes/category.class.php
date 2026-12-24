@@ -31,6 +31,9 @@ class Category
             ,'category_thumb'
             ,'is_default'
         ];
+        if (self::supportsDefaultSort()) {
+            $this->fields[] = 'default_sort_id';
+        }
         $this->cat_thumb_height = '125';
         $this->cat_thumb_width = '125';
         $this->default_thumb = 'no_thumb.jpg';
@@ -51,6 +54,47 @@ class Category
     public static function clearInstance()
     {
         self::$category = new self();
+    }
+
+    public static function supportsDefaultSort(): bool
+    {
+        return Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '999');
+    }
+
+    public static function getSortList(string $type): array
+    {
+        return match ($type) {
+            'video'      => Video::getInstance()->getSortList(),
+            'photo'      => Photo::getInstance()->getSortList(),
+            'collection' => Collection::getInstance()->getSortList(),
+            'user'       => User::getInstance()->getSortList(),
+            default      => []
+        };
+    }
+
+    public static function resolveSortId(string $type, array $sort_list, $category_id, $requested_sort): int
+    {
+        if ((is_string($requested_sort) || is_int($requested_sort)) && isset($sort_list[$requested_sort])) {
+            return (int)$requested_sort;
+        }
+
+        if (!self::supportsDefaultSort() || empty($category_id) || !is_numeric($category_id)) {
+            return 0;
+        }
+
+        $category = self::getInstance();
+        $category_type = $category->getIdsCategoriesType($type);
+        if (!$category_type) {
+            return 0;
+        }
+
+        $details = $category->getAll([
+            'category_id'   => (int)$category_id,
+            'category_type' => $category_type,
+            'first_only'    => true
+        ]);
+        $sort_id = $details['default_sort_id'] ?? 0;
+        return isset($sort_list[$sort_id]) ? (int)$sort_id : 0;
     }
 
     private function getAllFields(): array
@@ -541,7 +585,9 @@ class Category
         $sets = [];
         foreach ($this->fields as $field) {
             if (isset($param[$field]) && $field != $this->primary_key) {
-                if ($field == 'parent_id' && (int)$param[$field] === 0) {
+                if ($field == 'default_sort_id') {
+                    $sets[] = $field . ' = ' . ($param[$field] === '' ? 'NULL' : (int)$param[$field]);
+                } elseif ($field == 'parent_id' && (int)$param[$field] === 0) {
                     $sets[] = $field . ' = NULL';
                 } else {
                     $sets[] = $field . ' = \'' . mysql_clean($param[$field]) . '\'';

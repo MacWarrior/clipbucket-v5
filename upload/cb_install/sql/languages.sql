@@ -2504,4 +2504,5 @@ VALUES ('theater_mode'),
        ('email_content_txt'),
        ('email_content_txt_hint'),
        ('email_content_required'),
-       ('email_content_variable_required');
+       ('email_content_variable_required'),
+       ('update_category_order');
