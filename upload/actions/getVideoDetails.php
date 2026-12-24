@@ -13,7 +13,12 @@ if (!User::getInstance()->hasPermission('view_video')) {
 }
 
 $vid = $_POST['vid'];
-$video = CBvideo::getInstance()->get_video($vid);
+if (is_numeric($vid)) {
+    $param = ['videoid' => $vid];
+} else {
+    $param = ['videokey' => $vid];
+}
+$video = Video::getInstance()->getOne($param);
 
 if( !video_playable($video) ) {
     echo json_encode(['video' => false]);
