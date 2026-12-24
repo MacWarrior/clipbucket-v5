@@ -15,13 +15,12 @@
 
 <div class="row">
     <h4>Category List</h4>
-
-{if $total > 1}
+{if count($total) > 0}
     <form  name="category" action="?update_order" method="post">
         <div id="category_list">
             {include file="$style_dir/blocks/category_list.html"}
         </div>
-        <input type="submit" value="{lang('update_category_order')}" name="update_order" class="btn btn-primary btn-sm" style="margin-top:10px;"/>
+        <input type="submit" value="{lang('update_category_order')}" name="update_order" class="btn btn-primary btn-sm" style="margin-top:10px;{if count($total) <= 1} display: none;" disabled="disabled{/if}"/>
     </form>
 {else}
     No Category Has Been Created Yet
