@@ -341,7 +341,14 @@ class Language
         } elseif ($lang['language_default'] == 'yes' || $i == 1) {
             e(lang('default_lang_del_error'));
         } else {
+            $videos_to_change_translations = array_column(VideoTranslations::getVideoIdsWithOneTranslation($i), 'videoid');
+            foreach ($videos_to_change_translations as $videoid) {
+                $sql = 'UPDATE ' . tbl(VideoTranslations::getTablename()) . ' SET language_id = ' . self::getInstance()->lang_id . ' WHERE videoid = ' . $videoid;
+                Clipbucket_db::getInstance()->execute($sql);
+            }
             Clipbucket_db::getInstance()->delete(tbl('languages_translations'), ['language_id'], [$lang['language_id']]);
+            Clipbucket_db::getInstance()->delete(tbl(VideoTranslations::getTablename()), ['language_id'], [$lang['language_id']]);
+            Clipbucket_db::getInstance()->delete(tbl('pages_translations'), ['language_id'], [$lang['language_id']]);
             Clipbucket_db::getInstance()->delete(tbl('languages'), ['language_id'], [$lang['language_id']]);
             e(lang('lang_deleted'), 'm');
             CacheRedis::flushAll();
