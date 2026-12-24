@@ -2504,4 +2504,12 @@ VALUES ('theater_mode'),
        ('email_content_txt'),
        ('email_content_txt_hint'),
        ('email_content_required'),
-       ('email_content_variable_required');
+       ('email_content_variable_required'),
+       ('regenerate_audio_tracks'),
+       ('selected_video_have_their_audio_track_regenerate'),
+       ('regenerate_audio_tracks_failed'),
+       ('regenerate_audio_tracks_label'),
+       ('regenerate_audio_tracks_description'),
+       ('hide'),
+       ('audio_track_hidden'),
+       ('show');

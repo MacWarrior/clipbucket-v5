@@ -1,6 +1,6 @@
 <?php
 
-if (empty($_POST['videoid']) || !isset($_POST['track_number'])) {
+if (empty($_POST['videoid']) || !isset($_POST['track_number']) || !in_array($_POST['hidden'] ?? null, ['0', '1'], true)) {
     e(lang('missing_params'));
     echo json_encode(['success' => false, 'msg'=>getTemplateMsg()]);
     die();
@@ -15,5 +15,5 @@ if (empty($data) || ($data['userid'] != User::getInstance()->getCurrentUserID() 
     die();
 }
 
-$success = VideoAudioTrack::deleteAudioTrack(['videoid' => $video, 'track_number' => $number]);
+$success = VideoAudioTrack::setAudioTrackHidden(['videoid' => $video, 'track_number' => $number, 'hidden' => $_POST['hidden']]);
 echo json_encode(['success' => $success, 'msg'=>getTemplateMsg()]);
