@@ -20,10 +20,10 @@ $dbpass = $_POST['dbpass'];
 $dbuser = $_POST['dbuser'];
 $dbname = $_POST['dbname'];
 $dbprefix = $_POST['dbprefix'];
-$dbport = $_POST['dbport'];
+$dbport = trim($_POST['dbport']);
 $reset_db = $_POST['reset_db'] ?? false;
 $fields = [$dbhost, $dbname, $dbuser, $dbprefix];
-if (!is_numeric($dbport)) {
+if (preg_match('/[^0-9]/', $dbport)) {
     $result['err'][] = "<span class='alert'>Invalid character in : " . $dbport . '</span>';
 }
 foreach ($fields as $field) {
@@ -31,7 +31,7 @@ foreach ($fields as $field) {
         $result['err'][] = "<span class='alert'>Invalid character in : " . $field . '</span>';
     }
 }
-if ($result['err']) {
+if (isset($result['err'])) {
     die(json_encode($result));
 }
 try{
