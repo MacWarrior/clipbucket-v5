@@ -368,7 +368,7 @@ class Photo extends Objects
             $conditions[] = $this->getTableName() . '.userid = ' . (int)$param_userid;
         }
         if( $param_filename ){
-            $conditions[] = $this->getTableName() . '.file_name = \''.mysql_clean($param_filename).'\'';
+            $conditions[] = $this->getTableName() . '.filename = \''.mysql_clean($param_filename).'\'';
         }
         if( $param_active ){
             $conditions[] = $this->getTableName() . '.active = LOWER(\''.mysql_clean($param_active).'\')';
@@ -1612,6 +1612,10 @@ class CBPhotos
         if ($this->photo_exists($id)) {
             $photo = Photo::getInstance()->getOne(['photo_id'=>$id]);
 
+            if (($photo['userid'] != User::getInstance()->getCurrentUserID() && !User::getInstance()->hasPermission('photos_moderation')) || !User::getInstance()->hasPermission('allow_photo_upload')) {
+                e(lang('insufficient_privileges'));
+                return;
+            }
             $del_photo_funcs = cb_get_functions('delete_photo');
             if (is_array($del_photo_funcs)) {
                 foreach ($del_photo_funcs as $func) {
@@ -1670,7 +1674,7 @@ class CBPhotos
         }
 
         $file_dir = DirPath::get('photos') . $photo['file_directory'] . DIRECTORY_SEPARATOR . $photo['filename'] . '.' . $photo['ext'];
-        if (file_exists($file_dir)) {
+        if (file_exists($file_dir) && realpath($file_dir) && str_starts_with(realpath($file_dir), realpath(DirPath::get('photos')))) {
             unlink($file_dir);
         }
         remove_empty_parent_directory(DirPath::get('photos') . DIRECTORY_SEPARATOR . $photo['file_directory'], DirPath::get('thumbs'));

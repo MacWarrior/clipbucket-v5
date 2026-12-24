@@ -1090,7 +1090,7 @@ class Collection extends Objects
             return false;
         }
         $collection = self::getInstance()->getOne(['collection_id' => $collection_id]);
-        if ((!$collection['userid'] == User::getInstance()->getCurrentUserID() && !User::getInstance()->hasAdminAccess()) || !User::getInstance()->hasPermission('view_collections')) {
+        if (($collection['userid'] != User::getInstance()->getCurrentUserID() && !User::getInstance()->hasPermission('collection_moderation')) || !User::getInstance()->hasPermission('view_collections')) {
             e(lang('cant_perform_action_collect'));
             return false;
         }
