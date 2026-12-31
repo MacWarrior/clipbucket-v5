@@ -3,7 +3,19 @@ const THIS_PAGE = 'admin_import_tmdb';
 const IS_AJAX = true;
 require_once dirname(__FILE__, 3) . '/includes/admin_config.php';
 
-User::getInstance()->hasPermissionAjax('video_moderation');
+if ($_POST['target'] == 'collection') {
+    User::getInstance()->hasPermissionAjax('collection_moderation');
+    if (config('enable_search_tmdb') != 'yes' || config('enable_tmdb') != 'yes' || config('tmdb_token') == '') {
+        echo json_encode(['success' => false]);
+        return;
+    }
+} else {
+    User::getInstance()->hasPermissionAjax('video_moderation');
+    if (config('enable_tmdb') != 'yes' || config('tmdb_token') == '') {
+        echo json_encode(['success' => false]);
+        return;
+    }
+}
 try {
     $context = Tmdb::requestContext($_POST);
     Tmdb::getInstance()->importDataFromTmdb(

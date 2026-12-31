@@ -51,7 +51,7 @@
                             <h1>{if $mode == "edit_collection"}{lang code='update_collection'}{else}{lang code='add_new_collection'}{/if}</h1>
                             <div class="clearfix"></div>
 
-                            {if $c.collection_id && $c.type == 'videos' && config('enable_tmdb') == 'yes' && config('tmdb_token') != '' && config('tmdb_enable_on_front_end') == 'yes'}
+                            {if $c.collection_id && $c.type == 'videos' && config('enable_search_tmdb_fo') == 'yes' && config('tmdb_token') != '' }
                                 <button type="button" class="btn btn-primary" onclick="openCollectionTmdb(this)" data-id="{$c.collection_id|intval}" data-url="{DirPath::getUrl('root')}actions/">{lang('tmdb_search')|escape:'html'}</button>
                             {/if}
                             {if $c.collection_id}

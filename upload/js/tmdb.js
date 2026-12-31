@@ -215,13 +215,12 @@ $(function () {
                     } else {
                         modal.modal('hide');
                         error(result);
+                        lock(false);
                     }
                 });
             }
             request.fail(function () {
                 error();
-            }).always(function () {
-                lock(false);
             });
         });
     }

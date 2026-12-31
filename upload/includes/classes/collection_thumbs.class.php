@@ -472,7 +472,7 @@ class CollectionThumbs
      */
     public static function importImage(array $collection, array $file, string $type = 'thumbnail', bool $is_auto = false): int
     {
-        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '227')) {
+        if (Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '227') && config('enable_collection_' . $type) == 'yes') {
             if (!self::isTypeAllowed($collection, $type)) {
                 e(lang('technical_error'));
                 return 0;

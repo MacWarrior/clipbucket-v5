@@ -24,12 +24,13 @@
                 {/if}
                 <li><a href="{Collections::getInstance()->collection_links($data,'view')}">{lang('view_collection')}</a></li>
                 <li>
-                    <a href="javascript:void(0);" onClick="if (confirm('{lang('confirm_collection_delete')}')) document.location = 'collection_manager.php?delete_collection={$data.collection_id}'">{lang code='delete'}</a>
-                </li>
-                <li>
-                    {if $data.collection_id && $data.type == 'videos' && config('enable_tmdb') == 'yes' && config('tmdb_token') != ''}
+                    {if $data.collection_id && $data.type == 'videos' && config('enable_search_tmdb') == 'yes' && config('tmdb_token') != ''}
                         <a href="javascript:void(0);" onclick="openCollectionTmdb(this)" data-id="{(int)$data.collection_id}" data-url="{DirPath::getUrl('admin_area')}actions/">{lang('get_data_tmdb')}</a>
                     {/if}
+                </li>
+                <li class="divider"></li>
+                <li>
+                    <a href="javascript:void(0);" onClick="if (confirm('{lang('confirm_collection_delete')}')) document.location = 'collection_manager.php?delete_collection={$data.collection_id}'">{lang code='delete'}</a>
                 </li>
             </ul>
         </div>
