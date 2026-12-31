@@ -668,8 +668,9 @@ class VideoThumbs
             return $is_multi ? [self::getDefaultMissingThumb($return_type, $return_with_num)] : self::getDefaultMissingThumb($return_type, $return_with_num);
         }
 
-        $video = Video::getInstance()->getOne(['videoid' => $videoid]);
-        if (empty($video)) {
+        $video = Video::getInstance()->getOne(['videoid' => $videoid, 'disable_generic_constraints' => true]);
+        //add new line to check password videos
+        if (empty($video) || !video_playable($video['videoid'])) {
             e(lang('technical_error'));
             $msg ='getDefaultThumbFile - called on empty vdetails';
             error_log($msg);

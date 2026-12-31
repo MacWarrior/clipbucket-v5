@@ -6,7 +6,7 @@
 		<meta name="copyright" content="ClipBucketV5, {lang code='maintained_by'} Oxygenz">
 
 		<meta property="og:site_name" content="{config('site_title')}" />
-		{if THIS_PAGE == 'watch_video' && isSectionEnabled('videos') && User::getInstance()->hasPermission('view_video') && video_playable($vdo)}
+		{if THIS_PAGE == 'watch_video' && isSectionEnabled('videos') && User::getInstance()->hasPermission('view_video') && video_playable($vdo, false)}
 			<!-- Open Graph -->
 			<meta property="og:title" content="🎬 {display_clean($vdo.title)|truncate:60}" />
 			<meta property="og:description" content="{display_clean($vdo.description)|truncate:200}" />

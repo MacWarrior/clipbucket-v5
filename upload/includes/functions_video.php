@@ -13,7 +13,7 @@ function get_video_fields($extra = null)
  * @return bool : { boolean } { true if playable, else false }
  * @throws Exception
  */
-function video_playable($id): bool
+function video_playable($id, $show_error = true): bool
 {
     if (isset($_POST['watch_protected_video'])) {
         $video_password = mysql_clean(post('video_password'));
@@ -28,7 +28,7 @@ function video_playable($id): bool
     }
     $uid = User::getInstance()->getCurrentUserID();
     if (!$vdo) {
-        e(lang('video_not_exist_or_cant_access'));
+        if ($show_error) e(lang('video_not_exist_or_cant_access'));
         return false;
     }
 
@@ -43,7 +43,7 @@ function video_playable($id): bool
         && !is_video_user($vdo)
         && !User::getInstance()->hasPermission('video_moderation')
         && $vdo['userid'] != $uid) {
-        e(lang('video_not_exist_or_cant_access'));
+        if ($show_error) e(lang('video_not_exist_or_cant_access'));
         return false;
     }
 
@@ -51,7 +51,7 @@ function video_playable($id): bool
         && !$uid
         && !User::getInstance()->hasPermission('video_moderation')
         && $vdo['userid'] != $uid) {
-        e(lang('video_not_exist_or_cant_access'));
+        if ($show_error) e(lang('video_not_exist_or_cant_access'));
         return false;
     }
     if ($vdo['active'] == 'no' && $vdo['userid'] != $uid) {
@@ -66,8 +66,9 @@ function video_playable($id): bool
         && $vdo['video_password'] != $video_password
         && !User::getInstance()->hasPermission('video_moderation')
         && $vdo['userid'] != $uid) {
-        e(lang('video_not_exist_or_cant_access'));
+        assign('title', $vdo['title']);
         template_files('blocks/watch_video/video_password.html', false, false);
+        return false;
     } else {
         $funcs = cb_get_functions('watch_video');
 
@@ -85,7 +86,7 @@ function video_playable($id): bool
         && config('enable_age_restriction') == 'yes'
         && Video::getInstance()->isCurrentUserRestricted($vdo['videoid'])
     ){
-        e(lang('error_age_restriction'));
+        if ($show_error) e(lang('error_age_restriction'));
         return false;
     }
 
