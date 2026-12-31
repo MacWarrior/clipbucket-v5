@@ -28,7 +28,6 @@ switch ($mode) {
         $_POST['photo_tags'] = genTags(str_replace([' ', '_', '-'], ', ', $_POST['photo_tags']));
         $_POST['server_url'] = 'undefined';
         $_POST['active'] = config('photo_activation') || (config('photo_enable_nsfw_check') =='yes' && AIVision::isAvailable()) ? 'no' : 'yes';
-        $_POST['folder'] = str_replace('..', '', mysql_clean($_POST['folder']));
         $_POST['folder'] = create_dated_folder(DirPath::get('photos'));
         $_POST['filename'] = mysql_clean($_POST['file_name']);
         $insert_id = CBPhotos::getInstance()->insert_photo();

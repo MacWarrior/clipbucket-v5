@@ -411,6 +411,15 @@ class Tmdb
             e($error);
             return [];
         }
+        $video_info = Video::getInstance()->getOne([
+            'videoid' => $videoid,
+            'get_detail'=> true
+        ]);
+
+        if (empty($video_info) || ($video_info['userid'] != User::getInstance()->getCurrentUserID() && !User::getInstance()->hasPermission('video_moderation')) ){
+            e(lang('class_vdo_del_err'));
+            return [];
+        }
         $video_info = $this->getTarget($videoid, $target);
         $user = User::getInstance();
         $current_user_id = $user->getCurrentUserID();

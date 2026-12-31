@@ -352,15 +352,14 @@
                     </div>
 
                     <div id="playlist_items" style="padding:10px 0;">
-                        {$cur_playlist = $smarty.get.play_list}
-                        {$total_items = CBvideo::getInstance()->action->count_playlist_items($cur_playlist)}
+                        {$total_items = CBvideo::getInstance()->action->count_playlist_items($playlist.playlist_id)}
                         {section name=plist loop=$playlist_items}
                             {include file="$style_dir/blocks/manage/account_video.html" video=$playlist_items[plist] control="onWatch" pid=$playlist.playlist_id}
                         {/section}
                     </div>
                     {if $total_items > 10}
                         <div style="text-align:center;margin-bottom:5px;">
-                            <button class="btn btn-primary text-centre" id="playlist-pull" dataList={$cur_playlist} dataLimit="10" dataHit="2">{lang code='load_more'}</button>
+                            <button class="btn btn-primary text-centre" id="playlist-pull" dataList="{display_clean($playlist.playlist_id)}" dataLimit="10" dataHit="2">{lang code='load_more'}</button>
                         </div>
                     {/if}
                 </div>

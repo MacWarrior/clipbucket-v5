@@ -3,6 +3,7 @@ const THIS_PAGE = 'admin_import_tmdb';
 const IS_AJAX = true;
 require_once dirname(__FILE__, 3) . '/includes/admin_config.php';
 
+User::getInstance()->hasPermissionAjax('video_moderation');
 try {
     $context = Tmdb::requestContext($_POST);
     Tmdb::getInstance()->importDataFromTmdb(

@@ -6,6 +6,7 @@ require_once dirname(__FILE__, 2) . '/includes/config.inc.php';
 if (config('tmdb_enable_on_front_end') != 'yes' || config('enable_tmdb') != 'yes' || config('tmdb_token') == '') {
     return false;
 }
+User::getInstance()->hasPermissionAjax('edit_video');
 $translation = [];
 try {
     $context = Tmdb::requestContext($_POST);

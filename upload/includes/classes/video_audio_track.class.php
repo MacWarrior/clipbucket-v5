@@ -10,6 +10,9 @@ class VideoAudioTrack
      */
     public static function getAudioTracks(int $videoid): array
     {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '246')) {
+            return [];
+        }
         $sql = 'SELECT * FROM ' . tbl(self::$tablename) . ' WHERE videoid = ' . $videoid . ' ORDER BY `order` ';
         return Clipbucket_db::getInstance()->_select($sql);
     }
@@ -19,6 +22,9 @@ class VideoAudioTrack
      */
     public static function insertFromFile(int $videoid, string $filepath): void
     {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '246')) {
+            return;
+        }
         $existing_tracks = self::getAudioTracks($videoid);
         $existing_numbers = array_column($existing_tracks, 'track_number');
         $order = empty($existing_tracks) ? 0 : max(array_column($existing_tracks, 'order')) + 1;
@@ -53,6 +59,9 @@ class VideoAudioTrack
      */
     public static function saveAudioTrack($params): bool
     {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '246')) {
+            return false;
+        }
         $sql = 'UPDATE ' . tbl(self::$tablename) . ' SET `title` = \'' . mysql_clean($params['title']) . '\' WHERE `videoid` = ' . (int)$params['videoid'] . ' AND `track_number` = ' . (int)$params['track_number'];
         return (bool)Clipbucket_db::getInstance()->execute($sql);
     }
@@ -64,6 +73,9 @@ class VideoAudioTrack
      */
     public static function deleteAudioTrack($params): bool
     {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '246')) {
+            return false;
+        }
         $sql = 'DELETE FROM ' . tbl(self::$tablename) . ' WHERE `videoid` = ' . (int)$params['videoid'] . ' AND `track_number` = ' . (int)$params['track_number'];
         return (bool)Clipbucket_db::getInstance()->execute($sql);
     }
@@ -75,6 +87,9 @@ class VideoAudioTrack
      */
     public static function deleteAudioTracks($videoid): bool
     {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '246')) {
+            return false;
+        }
         $sql = 'DELETE FROM ' . tbl(self::$tablename) . ' WHERE `videoid` = ' . (int)$videoid;
         return (bool)Clipbucket_db::getInstance()->execute($sql);
     }
@@ -87,6 +102,9 @@ class VideoAudioTrack
      */
     public static function updateAudioTrackOrder($videoid, $lines): bool
     {
+        if (!Update::IsCurrentDBVersionIsHigherOrEqualTo('5.5.3', '246')) {
+            return false;
+        }
         foreach ($lines as $order => $number) {
             $sql = 'UPDATE ' . tbl(self::$tablename) . ' SET `order` =' . (int)$order . ' WHERE `videoid` = ' . (int)$videoid . ' AND `track_number` = ' . (int)$number;
             Clipbucket_db::getInstance()->execute($sql);
